@@ -1,0 +1,7 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}<section><h2>Entrar</h2>
+<form method="post">{% csrf_token %}
+{% if form.errors %}<div class="erro">Usuário ou senha incorretos.</div>{% endif %}
+<label for="id_username">Usuário</label>{{ form.username }}
+<label for="id_password">Senha</label>{{ form.password }}
+<input type="hidden" name="next" value="{{ next }}"><div><input type="submit" value="Entrar"></div></form></section>{% endblock %}

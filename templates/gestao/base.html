@@ -1,0 +1,19 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Gestão · Invest POA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<style>
+body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#f4f6fa;color:#1c2b45}
+header{background:#204f9d;color:#fff;padding:.8rem 1.5rem;display:flex;justify-content:space-between;align-items:center}
+header a,header button{color:#fff;background:none;border:0;font:inherit;cursor:pointer;text-decoration:underline}
+main{max-width:860px;margin:1.5rem auto;padding:0 1rem}
+section{background:#fff;border-radius:8px;padding:1rem 1.25rem;margin-bottom:1.25rem;box-shadow:0 1px 3px #0001}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.35rem .5rem;border-bottom:1px solid #e3e8f0}
+.ok{background:#e3f5e8;padding:.6rem 1rem;border-radius:6px;margin-bottom:1rem}.erro{background:#fde5e5;padding:.6rem 1rem;border-radius:6px;margin-bottom:1rem}
+label{display:block;margin:.6rem 0 .2rem}button.p,input[type=submit]{background:#204f9d;color:#fff;border:0;border-radius:6px;padding:.5rem 1rem;margin-top:.8rem;cursor:pointer}
+input{font:inherit}
+</style></head><body>
+<header><strong>Invest POA · Gestão</strong>
+{% if user.is_authenticated %}<form method="post" action="{% url 'gestao_sair' %}">{% csrf_token %}<button>Sair ({{ user.get_username }})</button></form>{% endif %}</header>
+<main>{% for msg in messages %}<div class="{% if msg.tags == 'error' %}erro{% else %}ok{% endif %}">{{ msg }}</div>{% endfor %}
+{% block conteudo %}{% endblock %}</main></body></html>

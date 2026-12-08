@@ -1,0 +1,172 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panorama das empresas · Invest POA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+</head>
+<body class="pagina">
+<header class="topo">
+  <div class="topo-miolo">
+    <a class="marca" href="./" aria-label="Invest POA, início">
+      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+      <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+    </a>
+    <nav class="menu" aria-label="Navegação principal">
+      <a href="./">Início</a>
+      <a href="mapa">Mapa dos bairros</a>
+      <a href="panorama" aria-current="page">Empresas</a>
+      <a href="emprego">Emprego e renda</a>
+    </nav>
+    <div class="topo-direita">
+      <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
+      <button type="button" id="abrir-sobre" class="discreto"><span class="topo-info" aria-hidden="true">i</span><span class="topo-info-texto">Sobre os dados</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="conteudo conteudo-painel">
+  <header class="heroi cabecalho-painel">
+    <div class="painel-apresentacao">
+      <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
+      <div>
+        <h1>Panorama das empresas</h1>
+        <p class="intro">Acompanhe aberturas, saídas, porte e formalização dos negócios em Porto Alegre. Use o filtro para analisar bairros específicos.</p>
+      </div>
+    </div>
+  </header>
+
+
+  <section class="filtro" aria-label="Filtro de bairros">
+    <div>
+      <h2>Recorte territorial</h2>
+      <div class="resumo" id="resumo-filtro" aria-live="polite"></div>
+    </div>
+    <details class="seletor-bairros">
+      <summary>Filtrar por bairro</summary>
+      <div class="seletor-miolo">
+        <label for="buscar-bairro">Buscar bairro</label>
+        <input id="buscar-bairro" type="search" autocomplete="off" placeholder="Digite o nome do bairro">
+        <fieldset id="bairros"><legend>Selecione os bairros</legend></fieldset>
+        <p id="sem-bairros" class="nota" hidden>Nenhum bairro encontrado.</p>
+        <div class="botoes">
+          <button type="button" class="leve" id="todos">Selecionar todos</button>
+          <button type="button" class="leve" id="limpar">Cidade inteira</button>
+        </div>
+      </div>
+    </details>
+  </section>
+
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="abas" role="tablist" aria-label="Seções do panorama">
+    <button role="tab" data-aba="visao" aria-selected="true">Visão geral</button>
+    <button role="tab" data-aba="evolucao" aria-selected="false">Evolução</button>
+    <button role="tab" data-aba="mei" aria-selected="false">MEI e Simples</button>
+    <button role="tab" data-aba="detalhe" aria-selected="false">Bairro a bairro</button>
+    <button role="tab" data-aba="mapas" aria-selected="false">Mapas</button>
+  </div>
+
+  <section id="aba-visao">
+    <div class="grade2">
+      <div class="cartao"><h3>Empresas por porte</h3><p class="nota">Estabelecimentos ativos.</p><div class="g"><canvas id="g-portes"></canvas></div></div>
+      <div class="cartao"><h3>Idade das empresas</h3><p class="nota">Tempo desde o início de atividade.</p><div class="g"><canvas id="g-idades"></canvas></div></div>
+      <div class="cartao"><h3>Setores com mais empresas</h3><p class="nota">Participação no total de empresas ativas.</p><div class="g alto"><canvas id="g-setores"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="aba-evolucao" hidden>
+    <p class="aviso" id="aviso-anos"></p>
+    <div class="grade2">
+      <div class="cartao"><h3>Empresas ativas no fim de cada ano</h3><div class="g"><canvas id="g-estoque"></canvas></div></div>
+      <div class="cartao"><h3>Aberturas, saídas e saldo</h3><p class="nota">Saída é a empresa que deixou de estar ativa (baixa, suspensão ou inaptidão) no ano.</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
+      <div class="cartao"><h3>Natalidade e mortalidade</h3><p class="nota">Aberturas e saídas do ano, em % das empresas ativas no fim do ano anterior.</p><div class="g"><canvas id="g-taxas"></canvas></div></div>
+      <div class="cartao"><h3>Variação do ano</h3><p class="nota">Quanto o número de empresas ativas variou em relação ao fim do ano anterior.</p><div class="g"><canvas id="g-variacao"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Números por ano</h3><div class="tabela-rolagem" id="t-evolucao"></div></div>
+  </section>
+
+  <section id="aba-mei" hidden>
+    <div class="grade2">
+      <div class="cartao"><h3>Empresas ativas por regime</h3><p class="nota">MEI, demais optantes pelo Simples Nacional e empresas fora do Simples.</p><div class="g"><canvas id="g-regime"></canvas></div></div>
+      <div class="cartao"><h3>Peso do MEI e do Simples</h3><p class="nota">Em % das empresas ativas.</p><div class="g"><canvas id="g-pesomei"></canvas></div></div>
+      <div class="cartao"><h3>MEI: entradas e saídas</h3><p class="nota">Opções pelo MEI no ano de abertura e exclusões do MEI no ano.</p><div class="g"><canvas id="g-meifluxo"></canvas></div></div>
+      <div class="cartao"><h3>Quem abre já como MEI</h3><p class="nota">Parte das aberturas do ano que já nasceram MEI.</p><div class="g"><canvas id="g-meinasce"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Números por ano</h3><div class="tabela-rolagem" id="t-mei"></div></div>
+  </section>
+
+  <section id="aba-detalhe" hidden>
+    <div class="cartao"><h3>Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
+    <div class="grade2" style="margin-top:14px">
+      <div class="cartao"><h3>Capital social</h3><p class="nota">Mediana e média com teto no percentil 99 da cidade (para que poucas empresas gigantes não distorçam). Os 15 bairros com mais empresas entre os escolhidos.</p><div class="g alto"><canvas id="g-capital"></canvas></div></div>
+      <div class="cartao"><h3>Setores mais fortes</h3><p class="nota">Os cinco setores com mais empresas em cada um dos 10 maiores bairros escolhidos, em % do bairro.</p><div class="g alto"><canvas id="g-densidade"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="aba-mapas" hidden>
+    <div class="barra-mapa"><label for="mapa-ind" style="margin:0">Colorir por</label><select id="mapa-ind"></select></div>
+    <div id="mapa-pan" class="mapa-painel"></div>
+    <p class="nota">Os mapas sempre mostram a cidade inteira.</p>
+  </section>
+
+  <p class="rodape">Fonte: Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>; dados gerados em <span id="gerado"></span>.</p>
+</main>
+
+<footer class="rodape-site">
+  <div class="rodape-miolo">
+    <div class="rodape-identidade">
+      <a class="marca" href="./" aria-label="Invest POA, início">
+        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+      </a>
+      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <ul>
+        <li><a href="mapa">Mapa dos bairros</a></li>
+        <li><a href="panorama">Panorama das empresas</a></li>
+        <li><a href="emprego">Emprego e renda</a></li>
+        <li><a href="./#projeto">Sobre o Invest POA</a></li>
+        <li><a href="./#fontes">Fontes dos dados</a></li>
+      </ul>
+    </nav>
+    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
+  </div>
+</footer>
+
+<dialog id="sobre" aria-labelledby="titulo-sobre">
+  <h2 id="titulo-sobre">Sobre os dados</h2>
+  <ul>
+    <li><strong>Empresa ativa em uma data:</strong> estabelecimento com início de atividade até a data e que ainda estava com situação ativa (ou só deixou de estar depois dela). Contam matrizes e filiais com endereço em Porto Alegre.</li>
+    <li><strong>Limite da base:</strong> a Receita guarda apenas parte das empresas que fecharam há muito tempo. Por isso as saídas de 2019 e 2020 estão subestimadas, e as taxas de mortalidade só usam 2022 em diante.</li>
+    <li><strong>Último ano:</strong> vai até o fim da edição do cadastro, não até 31 de dezembro.</li>
+    <li><strong>MEI e Simples:</strong> datas de opção e exclusão do Simples Nacional, por raiz do CNPJ; estabelecimentos de uma mesma empresa contam juntos.</li>
+    <li><strong>Capital social:</strong> o declarado pela empresa; é só uma referência, não o patrimônio.</li>
+    <li>Um CNPJ ativo não garante que o negócio esteja funcionando.</li>
+  </ul>
+  <div class="realizacao">
+    <span>Realização</span>
+    <a href="https://fundomanha.com/"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a>
+    <a href="https://prefeitura.poa.br/"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a>
+  </div>
+  <form method="dialog"><button>Fechar</button></form>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% url 'dados_js' arquivo='territorial' %}"></script>
+<script src="{% url 'dados_js' arquivo='dados' %}"></script>
+<script src="{% static 'painel.js' %}"></script>
+<script src="panorama.js"></script>
+<script src="{% static 'efeitos-painel.js' %}"></script>
+<script src="{% static 'efeitos-painel-conteudo.js' %}"></script>
+</body>
+</html>

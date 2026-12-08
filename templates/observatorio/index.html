@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore dados sobre empresas, bairros, emprego e renda em Porto Alegre.">
+<title>Invest POA · Observatório Econômico de Porto Alegre</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+</head>
+<body class="pagina inicio">
+<header class="topo">
+  <div class="topo-miolo">
+    <a class="marca" href="./" aria-label="Invest POA, início">
+      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+      <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+    </a>
+    <nav class="menu" aria-label="Navegação principal">
+      <a href="./" aria-current="page">Início</a>
+      <a href="mapa">Mapa dos bairros</a>
+      <a href="panorama">Empresas</a>
+      <a href="emprego">Emprego e renda</a>
+    </nav>
+    <div class="topo-direita">
+      <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
+      <a class="discreto" href="#fontes"><span class="topo-info" aria-hidden="true">i</span><span class="topo-info-texto">Sobre os dados</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo">
+  <section class="heroi" aria-labelledby="titulo">
+    <div class="heroi-miolo">
+      <div class="heroi-texto">
+        <p class="sobretitulo">Invest POA · Observatório Econômico</p>
+        <h1 id="titulo">Porto Alegre <em>empreende.</em></h1>
+        <p class="chamada">Compare bairros, conheça o perfil das empresas e acompanhe o emprego formal para decidir onde abrir ou expandir seu negócio.</p>
+        <a class="botao" href="mapa"><span class="icone icone-mapa" aria-hidden="true"></span> Explorar o mapa</a>
+        <p class="institucional">Uma iniciativa do <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong></p>
+      </div>
+      <section class="atlas" aria-labelledby="titulo-atlas">
+        <div class="atlas-topo">
+          <h2 id="titulo-atlas">Porto Alegre por bairro (Empresas Ativas)</h2>
+          <div class="atlas-metricas" hidden role="group" aria-label="Indicador do mapa">
+            <button type="button" data-metrica="empresas" aria-pressed="true">Empresas</button>
+            <button type="button" data-metrica="moradores" aria-pressed="false">Moradores</button>
+            <button type="button" data-metrica="renda" aria-pressed="false">Renda</button>
+          </div>
+        </div>
+        <div class="atlas-territorio">
+          <canvas id="atlas" width="620" height="476" aria-hidden="true"></canvas>
+          <span class="atlas-norte" aria-hidden="true">N</span>
+          <span class="atlas-lago" aria-hidden="true">Lago Guaíba</span>
+          <div id="atlas-pino" class="atlas-pino" aria-hidden="true"></div>
+          <span id="atlas-tooltip" class="atlas-tooltip" aria-hidden="true" hidden></span>
+        </div>
+        <div class="atlas-consulta atlas-consulta-so-link">
+          <div hidden>
+            <label for="atlas-bairro">Bairro em destaque</label>
+            <select id="atlas-bairro"></select>
+          </div>
+          <div class="atlas-leitura" hidden>
+            <output id="atlas-valor" for="atlas-bairro"></output>
+            <span id="atlas-rotulo"></span>
+          </div>
+          <a class="atlas-perfil" id="atlas-perfil" href="mapa">Ver perfil do bairro</a>
+        </div>
+        <div class="atlas-legenda">
+          <span>Menor valor</span>
+          <span class="atlas-escala" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>Maior valor</span>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <div class="conteudo">
+    <section class="indicadores-inicio" aria-labelledby="titulo-indicadores">
+      <h2 id="titulo-indicadores">A cidade em números</h2>
+      <div class="kpis" id="numeros-inicio"></div>
+    </section>
+
+    <section class="explorar" aria-labelledby="titulo-explorar">
+      <h2 id="titulo-explorar" class="titulo">Explore os painéis</h2>
+      <div class="trio">
+        <a class="porta" href="mapa">
+          <span class="porta-icone icone icone-mapa" aria-hidden="true"></span>
+          <h3>Mapa dos bairros</h3>
+          <span class="porta-dado" id="porta-territorio"></span>
+          <p>Compare população, renda e negócios em dois bairros. Busque uma atividade para saber quantas empresas semelhantes já estão na região.</p>
+          <span class="vai">Abrir mapa</span>
+        </a>
+        <a class="porta" href="panorama">
+          <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
+          <h3>Panorama das empresas</h3>
+          <canvas class="porta-grafico" id="pulso-empresas" width="320" height="84" role="img"></canvas>
+          <p>Acompanhe aberturas, saídas e evolução dos negócios desde 2019. Consulte indicadores de porte, MEI, Simples e capital social.</p>
+          <span class="vai">Abrir panorama</span>
+        </a>
+        <a class="porta" href="emprego">
+          <span class="porta-icone icone icone-emprego" aria-hidden="true"></span>
+          <h3>Emprego e renda</h3>
+          <canvas class="porta-grafico" id="pulso-emprego" width="320" height="84" role="img"></canvas>
+          <p>Explore o perfil de quem trabalha com carteira assinada, a remuneração por setor e o movimento mensal de admissões e desligamentos.</p>
+          <span class="vai">Abrir painel</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="fontes" id="fontes" aria-labelledby="titulo-fontes">
+      <div>
+        <h2 class="titulo" id="titulo-fontes">Sobre os dados</h2>
+        <p>Os painéis usam totais agregados. As estimativas e os períodos de referência estão indicados junto aos dados.</p>
+        <p class="nota">Dados gerados em <time id="gerado"></time>.</p>
+      </div>
+      <dl class="fontes-lista">
+        <div><dt>Empresas</dt><dd>CNPJ · Receita Federal</dd></div>
+        <div><dt>População, domicílios e renda</dt><dd>Censo 2022 · IBGE</dd></div>
+        <div><dt>Emprego formal</dt><dd>RAIS e Novo CAGED · Ministério do Trabalho e Emprego</dd></div>
+        <div><dt>Limites dos bairros</dt><dd>Malha territorial oficial de Porto Alegre</dd></div>
+      </dl>
+      <div class="realizacao">
+        <span>Realização</span>
+        <a href="https://fundomanha.com/"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a>
+        <a href="https://prefeitura.poa.br/"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a>
+      </div>
+    </section>
+
+    <section class="projeto" id="projeto" aria-labelledby="titulo-projeto">
+      <div class="projeto-texto">
+        <h2 class="titulo" id="titulo-projeto">Sobre o Invest POA</h2>
+        <p>O Invest POA, Observatório Econômico de Porto Alegre, foi desenvolvido pelo <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong>.</p>
+        <p>A plataforma reúne dados públicos sobre empresas, população e trabalho formal. Quem planeja abrir ou expandir um negócio pode comparar bairros, conhecer as atividades que já estão na região e avaliar o contexto econômico antes de decidir.</p>
+        <p>Os indicadores também ajudam equipes públicas e organizações de apoio ao empreendedorismo a acompanhar mudanças na economia local e entender as diferenças entre os bairros.</p>
+      </div>
+      <div class="projeto-instituicoes">
+        <a class="projeto-instituicao" href="https://fundomanha.com/">
+          <span>Desenvolvimento</span>
+          <img src="{% static 'imagens/fundo-amanha.png' %}" width="1024" height="486" alt="Fundo Amanhã" loading="lazy">
+        </a>
+        <a class="projeto-instituicao" href="https://prefeitura.poa.br/">
+          <span>Parceria institucional</span>
+          <img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" width="750" height="500" alt="Prefeitura de Porto Alegre" loading="lazy">
+        </a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="rodape-site">
+  <div class="rodape-miolo">
+    <div class="rodape-identidade">
+      <a class="marca" href="./" aria-label="Invest POA, início">
+        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+      </a>
+      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <ul>
+        <li><a href="mapa">Mapa dos bairros</a></li>
+        <li><a href="panorama">Panorama das empresas</a></li>
+        <li><a href="emprego">Emprego e renda</a></li>
+        <li><a href="./#projeto">Sobre o Invest POA</a></li>
+        <li><a href="./#fontes">Fontes dos dados</a></li>
+      </ul>
+    </nav>
+    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
+  </div>
+</footer>
+
+<script src="{% url 'dados_js' arquivo='territorial' %}"></script>
+<script src="{% url 'dados_js' arquivo='emprego' %}"></script>
+<script src="{% url 'dados_js' arquivo='dados' %}"></script>
+<script src="{% static 'inicio.js' %}"></script>
+<script src="{% static 'efeitos.js' %}"></script>
+</body>
+</html>

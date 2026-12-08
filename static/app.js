@@ -1,0 +1,642 @@
+(function () {
+  'use strict';
+  var D = window.DADOS, T = window.TERRITORIAL, E = window.EMPREGO;
+  var R = D.resumo;
+  var fmt = new Intl.NumberFormat('pt-BR');
+  var fmt1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  var reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  var CORES = { concorrente: '#ac304e', parecida: '#3866ae' };
+  var ESCALA_COR = ['#e6effe', '#c6d8f5', '#8daee6', '#4e78c0', '#204f9d'];
+  var COR_SELECAO = '#9c4e21';
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function codigoFmt(c) { return c.length === 7 ? c.slice(0, 4) + '-' + c[4] + '/' + c.slice(5) : c; }
+  function nomeCnae(c) { return D.cnaes[c] || 'Atividade ' + codigoFmt(c); }
+  function competenciaTexto(c) {
+    var p = (c || '').split('-');
+    var meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    return p.length === 2 ? meses[+p[1] - 1] + ' de ' + p[0] : c;
+  }
+
+  // ------------------------------------------------------------------ dados de empresas (CNPJ) e de emprego (RAIS) por bairro
+  var N = T.anos.length, ULT = N - 1, COMPLETO = N - 2, I21 = T.anos.indexOf(2021);
+  var terr = {};
+  T.bairros.forEach(function (b) { terr[b.c] = b; });
+  function soma(a) { return a.reduce(function (s, x) { return s + (x || 0); }, 0); }
+  function pctDe(parte, todo) { return todo ? 100 * parte / todo : null; }
+  // Medidas de empresas de um bairro (ou de toda a cidade, somando os bairros).
+  function medidasEmpresas(lista) {
+    var est = new Array(N).fill(0), ab = new Array(N).fill(0), sai = new Array(N).fill(0);
+    var mei = 0, sn = 0, idade = [0, 0, 0, 0];
+    lista.forEach(function (b) {
+      for (var i = 0; i < N; i++) { est[i] += b.est[i]; ab[i] += b.ab[i]; sai[i] += b.sai[i]; }
+      mei += b.mei[ULT]; sn += b.sn[ULT];
+      for (var k = 0; k < 4; k++) idade[k] += b.idade[k];
+    });
+    return {
+      mei: pctDe(mei, est[ULT]), simples: pctDe(sn, est[ULT]), idade: idade,
+      cresc: est[I21] > 0 ? 100 * (Math.pow(est[COMPLETO] / est[I21], 1 / (COMPLETO - I21)) - 1) : null,
+      saldo: ab[COMPLETO] - sai[COMPLETO], ab: ab[COMPLETO], sai: sai[COMPLETO],
+      capMed: lista.length === 1 ? lista[0].cap_med : null
+    };
+  }
+  var cidadeEmp = medidasEmpresas(T.bairros);
+  function medidasTrabalho(codigo) { return (E && E.bairros[codigo]) || null; }
+  var ROTULO_IDADE = ['Menos de 2 anos', '2 a 5 anos', '5 a 10 anos', '10 anos ou mais'];
+  function sinal(v) { return (v >= 0 ? '+' : '−') + fmt.format(Math.abs(Math.round(v))); }
+
+  // ------------------------------------------------------------------ indicadores (painel, cores e comparação)
+  var INDICADORES = [
+    { id: 'pop', rotulo: 'Moradores (Censo 2022)', fmt: function (v) { return fmt.format(v); } },
+    { id: 'dom', rotulo: 'Domicílios ocupados', semComparar: true, fmt: function (v) { return fmt.format(v); } },
+    { id: 'empresas', rotulo: 'Empresas ativas', fmt: function (v) { return fmt.format(v); } },
+    { id: 'empresasMil', rotulo: 'Empresas por mil moradores', fmt: function (v) { return fmt1.format(v); } },
+    { id: 'aberturas', rotulo: 'Aberturas nos últimos 12 meses', fmt: function (v) { return fmt.format(v); } },
+    { id: 'idadeMedia', rotulo: 'Idade média das empresas', fmt: function (v) { return fmt1.format(v) + ' anos'; },
+      cidade: function () { return fmt1.format(R.idade_media_empresas_cidade) + ' anos'; } },
+    { id: 'mei', rotulo: 'Empresas que são MEI', fmt: function (v) { return fmt1.format(v) + '%'; },
+      cidade: function () { return fmt1.format(cidadeEmp.mei) + '%'; } },
+    { id: 'simples', rotulo: 'Empresas no Simples (não MEI)', fmt: function (v) { return fmt1.format(v) + '%'; },
+      cidade: function () { return fmt1.format(cidadeEmp.simples) + '%'; } },
+    { id: 'cresc', rotulo: 'Crescimento médio das empresas por ano (' + T.anos[I21] + ' a ' + T.anos[COMPLETO] + ')', fmt: function (v) { return fmt1.format(v) + '%'; },
+      cidade: function () { return fmt1.format(cidadeEmp.cresc) + '%'; } },
+    { id: 'saldo', rotulo: 'Saldo de empresas em ' + T.anos[COMPLETO] + ' (aberturas menos saídas)', fmt: sinal,
+      cidade: function () { return sinal(cidadeEmp.saldo); } },
+    { id: 'capMed', rotulo: 'Capital social mediano', fmt: function (v) { return reais.format(v); } },
+    { id: 'vinculos', rotulo: 'Vínculos formais (RAIS ' + (E ? E.ano_rais : '') + ')', fmt: function (v) { return fmt.format(v); } },
+    { id: 'remMedia', rotulo: 'Remuneração média estimada dos empregos', fmt: function (v) { return reais.format(v); },
+      cidade: function () { return reais.format(E.remuneracao.resumo.media); } }
+  ];
+  function indicadorPor(id) { return INDICADORES.filter(function (i) { return i.id === id; })[0]; }
+  function valorInd(m, id) { var v = m[id]; return v === null || v === undefined || isNaN(v) ? null : v; }
+  function numeroInd(m, id, comCidade) {
+    var ind = indicadorPor(id), v = valorInd(m, id);
+    var r = ind.rotulo + (comCidade && ind.cidade ? ' (cidade: ' + ind.cidade() + ')' : '');
+    return numero(v === null ? '–' : ind.fmt(v), r);
+  }
+
+  // ------------------------------------------------------------------ busca de atividade econômica
+  var campoAtividade = document.getElementById('atividade');
+  var lista = document.getElementById('lista-cnaes');
+  var avisoAtividade = document.getElementById('atividade-escolhida');
+  var limparAtividade = document.getElementById('limpar-atividade');
+  var limiteSugestoes = 5;
+  var atividades = Object.keys(D.cnaes).map(function (codigo) {
+    var nome = nomeCnae(codigo);
+    return { codigo: codigo, nome: nome, busca: normalizar(nome) };
+  });
+  var atividade = null;
+  var selecionada = -1;
+
+  function normalizar(texto) {
+    return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
+  }
+  function definirAtividade(codigo) {
+    if (atividade === codigo) return;
+    atividade = codigo;
+    sincronizarAtividadeNoMapa();
+    atualizar();
+  }
+  function fecharSugestoes() {
+    selecionada = -1;
+    lista.hidden = true;
+    campoAtividade.setAttribute('aria-expanded', 'false');
+    campoAtividade.removeAttribute('aria-activedescendant');
+    lista.replaceChildren();
+  }
+  function escolherAtividade(codigo) {
+    campoAtividade.value = nomeCnae(codigo);
+    limparAtividade.hidden = false;
+    fecharSugestoes();
+    avisoAtividade.textContent = 'CNAE ' + codigoFmt(codigo) + ' selecionado.';
+    definirAtividade(codigo);
+  }
+  function sugerirAtividades() {
+    fecharSugestoes();
+    var busca = normalizar(campoAtividade.value);
+    limparAtividade.hidden = !campoAtividade.value;
+    if (busca.length < 2) {
+      avisoAtividade.textContent = 'Digite pelo menos 2 caracteres.';
+      return;
+    }
+    var completo = busca.match(/^(\d{4})\s*-?\s*(\d)\s*\/?\s*(\d{2})(?=\s|$)/);
+    var codigoCompleto = completo ? completo.slice(1).join('') : '';
+    if (Object.hasOwn(D.cnaes, codigoCompleto)) {
+      escolherAtividade(codigoCompleto);
+      return;
+    }
+    var codigo = /^[\d\s/-]+$/.test(busca) ? busca.replace(/\D/g, '') : '';
+    var termos = busca.split(/\s+/);
+    var resultados = atividades.filter(function (item) {
+      return codigo ? item.codigo.startsWith(codigo) : termos.every(function (termo) { return item.busca.includes(termo); });
+    });
+    resultados.sort(function (a, b) {
+      return Number(b.busca.startsWith(busca)) - Number(a.busca.startsWith(busca));
+    });
+    if (!resultados.length) {
+      avisoAtividade.textContent = 'Nenhuma atividade encontrada.';
+      return;
+    }
+    resultados.slice(0, limiteSugestoes).forEach(function (item, indice) {
+      var opcao = document.createElement('li');
+      var nome = document.createElement('span');
+      var cnae = document.createElement('span');
+      opcao.id = 'sugestao-cnae-' + indice;
+      opcao.dataset.codigo = item.codigo;
+      opcao.setAttribute('role', 'option');
+      opcao.setAttribute('aria-selected', 'false');
+      nome.textContent = item.nome;
+      cnae.className = 'busca-codigo';
+      cnae.textContent = codigoFmt(item.codigo);
+      opcao.append(nome, cnae);
+      lista.append(opcao);
+    });
+    lista.hidden = false;
+    campoAtividade.setAttribute('aria-expanded', 'true');
+    avisoAtividade.textContent = resultados.length > limiteSugestoes ? 'Refine a busca para ver outras atividades.' : 'Selecione uma sugestão.';
+  }
+  campoAtividade.addEventListener('input', function () {
+    definirAtividade(null);
+    sugerirAtividades();
+  });
+  campoAtividade.addEventListener('focus', function () {
+    if (!atividade) sugerirAtividades();
+  });
+  campoAtividade.addEventListener('blur', fecharSugestoes);
+  campoAtividade.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !lista.hidden) {
+      e.preventDefault();
+      fecharSugestoes();
+    } else if (e.key === 'Enter' && selecionada >= 0) {
+      e.preventDefault();
+      escolherAtividade(lista.children[selecionada].dataset.codigo);
+    } else if (!atividade && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      if (lista.hidden) sugerirAtividades();
+      if (lista.hidden) return;
+      e.preventDefault();
+      var direcao = e.key === 'ArrowDown' ? 1 : -1;
+      if (selecionada >= 0) lista.children[selecionada].setAttribute('aria-selected', 'false');
+      selecionada = (selecionada < 0 && direcao < 0) ? lista.children.length - 1 :
+        (selecionada + direcao + lista.children.length) % lista.children.length;
+      var opcao = lista.children[selecionada];
+      opcao.setAttribute('aria-selected', 'true');
+      campoAtividade.setAttribute('aria-activedescendant', opcao.id);
+      opcao.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  lista.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  lista.addEventListener('click', function (e) {
+    var opcao = e.target.closest('[data-codigo]');
+    if (opcao) escolherAtividade(opcao.dataset.codigo);
+  });
+  limparAtividade.addEventListener('click', function () {
+    campoAtividade.value = '';
+    definirAtividade(null);
+    sugerirAtividades();
+    campoAtividade.focus();
+  });
+
+  function relacoes() {
+    if (!atividade) return null;
+    return {
+      tipo: function (c) {
+        if (c === atividade) return 'concorrente';
+        if (c.slice(0, 3) === atividade.slice(0, 3)) return 'parecida';
+        return null;
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------ mapa
+  var mapa = L.map('mapa', { preferCanvas: true, zoomSnap: 0.25, zoomControl: false });
+  L.control.zoom({ position: 'bottomleft' }).addTo(mapa);
+  // Mapa base: OpenStreetMap quando a página é servida por um site; aberta direto do disco (file://), o
+  // OpenStreetMap recusa os pedidos (sem endereço de origem), e então se usa o mapa de ruas da Esri.
+  var camadaImagem;
+  if (location.protocol === 'file:') {
+    camadaImagem = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Mapa base © Esri e colaboradores'
+    });
+  } else {
+    camadaImagem = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    });
+  }
+  // Tudo o que não é Porto Alegre fica coberto por uma máscara.
+  mapa.createPane('mascara').style.zIndex = 350;
+  mapa.getPane('mascara').style.pointerEvents = 'none';
+  var camadaMascara = L.geoJSON(D.mascara, { pane: 'mascara', interactive: false,
+    style: { stroke: false, fillColor: '#ebeff7', fillOpacity: 0.94 } }).addTo(mapa);
+
+  // Fundo do mapa: azul com detalhes (padrão) ou imagem do mapa ao redor dos bairros.
+  var fundo = 'azul';
+  try { fundo = localStorage.getItem('investpoa-fundo') === 'imagem' ? 'imagem' : 'azul'; } catch (e) {}
+  var controleFundo = L.control({ position: 'topright' });
+  controleFundo.onAdd = function () {
+    var div = L.DomUtil.create('div', 'fundo-ctl');
+    div.setAttribute('role', 'group');
+    div.setAttribute('aria-label', 'Fundo do mapa');
+    div.innerHTML = '<button type="button" data-fundo="azul">Azul</button><button type="button" data-fundo="imagem">Imagem</button>';
+    L.DomEvent.disableClickPropagation(div);
+    div.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b) aplicarFundo(b.dataset.fundo);
+    });
+    return div;
+  };
+  controleFundo.addTo(mapa);
+  function aplicarFundo(modo) {
+    fundo = modo;
+    try { localStorage.setItem('investpoa-fundo', modo); } catch (e) {}
+    var imagem = modo === 'imagem';
+    if (imagem) camadaImagem.addTo(mapa); else mapa.removeLayer(camadaImagem);
+    camadaMascara.setStyle(imagem ? { fillColor: '#173f9c', fillOpacity: 0.28 } : { fillOpacity: 0 });
+    mapa.getContainer().classList.toggle('fundo-azul', !imagem);
+    mapa.getContainer().parentNode.classList.toggle('fundo-azul', !imagem);
+    controleFundo.getContainer().querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.fundo === modo);
+    });
+  }
+  aplicarFundo(fundo);
+
+  var colorirPor = 'empresasMil';
+  var cortes = [];
+  var DADOS_COR = {
+    densidade: { rotulo: 'Moradores por km²', valor: function (p) { return p.area_km2 ? p.populacao / p.area_km2 : null; }, fmt: function (v) { return fmt.format(Math.round(v)); } },
+    empresasMil: { rotulo: 'Empresas por mil moradores', valor: function (p) { return p.populacao ? 1000 * p.ativas / p.populacao : null; }, fmt: function (v) { return fmt1.format(v); } },
+    idadeMedia: { rotulo: 'Idade média das empresas', valor: function (p) { return p.idade_media_empresas; }, fmt: function (v) { return fmt1.format(v) + ' anos'; } },
+    ativas: { rotulo: 'Empresas ativas', valor: function (p) { return p.ativas; }, fmt: function (v) { return fmt.format(v); } },
+    mei: { rotulo: '% de MEI', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).mei : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    simples: { rotulo: '% no Simples (não MEI)', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).simples : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    cresc: { rotulo: 'Crescimento médio por ano', valor: function (p) { return terr[p.codigo] && terr[p.codigo].est[ULT] >= 30 ? medidasEmpresas([terr[p.codigo]]).cresc : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    saldo: { rotulo: 'Saldo de empresas em ' + T.anos[COMPLETO], valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).saldo : null; }, fmt: sinal },
+    capMed: { rotulo: 'Capital social mediano', valor: function (p) { return terr[p.codigo] ? terr[p.codigo].cap_med : null; }, fmt: function (v) { return reais.format(v); } },
+    remMedia: { rotulo: 'Remuneração média estimada', valor: function (p) { var t = medidasTrabalho(p.codigo); return t && t.vinculos >= 100 ? t.media : null; }, fmt: function (v) { return reais.format(v); } },
+    atvIgual: { rotulo: 'Empresas com a mesma atividade', valor: function (p) { return contagemAtividade(p.codigo, 'concorrente'); }, fmt: function (v) { return fmt.format(v); } },
+    atvParecida: { rotulo: 'Empresas parecidas (mesmo grupo da CNAE)', valor: function (p) { return contagemAtividade(p.codigo, 'parecida'); }, fmt: function (v) { return fmt.format(v); } },
+    nenhum: { rotulo: 'Sem cores', valor: function () { return null; } }
+  };
+  var seletorCor = document.getElementById('colorir');
+  [['empresasMil', 'Empresas por mil moradores'], ['densidade', 'Moradores por km²'],
+   ['ativas', 'Empresas ativas'], ['idadeMedia', 'Idade média das empresas'], ['mei', '% de MEI'], ['simples', '% no Simples (não MEI)'],
+   ['cresc', 'Crescimento médio por ano'], ['saldo', 'Saldo de empresas no último ano'], ['capMed', 'Capital social mediano'],
+   ['remMedia', 'Remuneração média estimada'], ['nenhum', 'Sem cores']].forEach(function (o) {
+    var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; seletorCor.appendChild(op);
+  });
+  // Com uma atividade escolhida, o mapa passa a ser pintado pelo número de empresas dela em cada bairro.
+  var cacheAtividade = {};
+  function contagemAtividade(codigo, tipo) {
+    if (!atividade) return null;
+    var n = cacheAtividade[codigo] || (cacheAtividade[codigo] = varrer(codigo).n);
+    return n[tipo];
+  }
+  function sincronizarAtividadeNoMapa() {
+    cacheAtividade = {};
+    Array.prototype.slice.call(seletorCor.options).forEach(function (o) { if (o.value.indexOf('atv') === 0) o.remove(); });
+    if (atividade) {
+      [['atvParecida', 'Empresas parecidas (mesmo grupo da CNAE)'], ['atvIgual', 'Empresas com a mesma atividade']].forEach(function (o) {
+        var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; seletorCor.insertBefore(op, seletorCor.firstChild);
+      });
+      colorirPor = 'atvIgual';
+    } else if (colorirPor.indexOf('atv') === 0) {
+      colorirPor = 'empresasMil';
+    }
+    seletorCor.value = colorirPor;
+    recolorir();
+  }
+  function calcularCortes() {
+    var def = DADOS_COR[colorirPor];
+    var v = D.bairros.features.map(function (f) { return def.valor(f.properties); })
+      .filter(function (x) { return x !== null && !isNaN(x); }).sort(function (a, b) { return a - b; });
+    cortes = v.length ? [1, 2, 3, 4].map(function (k) { return v[Math.floor(k * (v.length - 1) / 5)]; }) : [];
+  }
+  function corDe(x) {
+    if (x === null || isNaN(x)) return '#ffffff';
+    var i = 0;
+    while (i < cortes.length && x > cortes[i]) i++;
+    return ESCALA_COR[i];
+  }
+  function estiloBairro(f) {
+    var sem = colorirPor === 'nenhum';
+    return { color: '#204f9d', weight: 1, opacity: 0.8, fillColor: sem ? '#ffffff' : corDe(DADOS_COR[colorirPor].valor(f.properties)),
+             fillOpacity: sem ? 0.05 : 0.7 };
+  }
+  var camadaBairros = L.geoJSON(D.bairros, {
+    style: estiloBairro,
+    onEachFeature: function (f, l) {
+      l.on('mouseover', function () { l.setStyle({ weight: 2.5, color: '#14213a', opacity: 1 }); });
+      l.on('mouseout', function () { camadaBairros.resetStyle(l); });
+      l.bindTooltip(function () {
+        var p = f.properties, def = DADOS_COR[colorirPor], v = def.valor(p);
+        return '<strong>' + esc(p.nome) + '</strong>' + (v !== null && def.fmt ? '<br>' + def.rotulo + ': ' + def.fmt(v) : '');
+      }, { sticky: true, direction: 'top' });
+    }
+  }).addTo(mapa);
+  var limitesPoa = camadaBairros.getBounds();
+  var limitesMapa = L.latLngBounds([-30.36, -51.45], [-29.84, -50.92]);
+  mapa.setMaxBounds(limitesMapa);
+  function ajustarZoomMinimo() {
+    mapa.invalidateSize();
+    mapa.setMinZoom(Math.min(Math.max(mapa.getBoundsZoom(limitesMapa, true), 9), 13));
+  }
+  ajustarZoomMinimo();
+  mapa.fitBounds(limitesPoa, { padding: [10, 10] });
+  window.addEventListener('load', function () {
+    ajustarZoomMinimo();
+    if (!selecao) mapa.fitBounds(limitesPoa, { padding: [10, 10] });
+  });
+  window.addEventListener('resize', ajustarZoomMinimo);
+
+  var legendaCtl = L.control({ position: 'bottomright' });
+  legendaCtl.onAdd = function () { this._div = L.DomUtil.create('div', 'legenda'); return this._div; };
+  legendaCtl.addTo(mapa);
+  function desenharLegenda() {
+    var div = legendaCtl._div, def = DADOS_COR[colorirPor];
+    if (colorirPor === 'nenhum') { div.style.display = 'none'; return; }
+    div.style.display = '';
+    var f = def.fmt;
+    var h = '<strong>' + def.rotulo + '</strong>';
+    ESCALA_COR.forEach(function (c, i) {
+      var txt = i === 0 ? 'até ' + f(cortes[0]) : (i < cortes.length ? 'até ' + f(cortes[i]) : 'acima de ' + f(cortes[cortes.length - 1]));
+      h += '<div><i style="background:' + c + '"></i>' + txt + '</div>';
+    });
+    div.innerHTML = h;
+  }
+  function recolorir() { calcularCortes(); camadaBairros.setStyle(estiloBairro); desenharLegenda(); }
+  seletorCor.addEventListener('change', function () { colorirPor = seletorCor.value; recolorir(); });
+  recolorir();
+
+  var camadaSelecao = L.featureGroup().addTo(mapa);
+  var camadaComparacao = L.layerGroup().addTo(mapa);
+
+  // ------------------------------------------------------------------ geometria
+  function noAnel(x, y, anel) {
+    var dentro = false;
+    for (var i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+      var xi = anel[i][0], yi = anel[i][1], xj = anel[j][0], yj = anel[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) dentro = !dentro;
+    }
+    return dentro;
+  }
+  function naFeicao(lon, lat, f) {
+    var g = f.geometry;
+    var polis = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    return polis.some(function (p) {
+      return noAnel(lon, lat, p[0]) && !p.slice(1).some(function (furo) { return noAnel(lon, lat, furo); });
+    });
+  }
+  function bairroEm(lon, lat) {
+    for (var i = 0; i < D.bairros.features.length; i++) {
+      if (naFeicao(lon, lat, D.bairros.features[i])) return D.bairros.features[i];
+    }
+    return null;
+  }
+  // ------------------------------------------------------------------ medidas de um bairro
+  function varrer(codigo) {
+    // Empresas ativas do bairro, por atividade (contagens).
+    var rel = relacoes();
+    var r = { total: 0, atividades: {}, grupos: { concorrente: {}, parecida: {} }, n: { concorrente: 0, parecida: 0 } };
+    var cont = D.atividades_bairro[codigo] || {};
+    Object.keys(cont).forEach(function (c) {
+      r.total += cont[c];
+      var tipo = rel ? rel.tipo(c) : null;
+      if (!tipo) return;
+      r.n[tipo] += cont[c];
+      r.grupos[tipo][c] = cont[c];
+    });
+    return r;
+  }
+
+  function medidasBairro(f) {
+    var b = f.properties;
+    var m = { tipo: 'bairro', titulo: b.nome, sub: 'Bairro', pop: b.populacao, dom: b.domicilios,
+              empresas: b.ativas, empresasMil: b.populacao ? 1000 * b.ativas / b.populacao : null,
+              aberturas: b.aberturas_12m, idadeMedia: b.idade_media_empresas, area: b.area_km2,
+              portes: b.portes, secoes: b.secoes, atividades: b.atividades, onde: 'no bairro' };
+    var te = terr[b.codigo], tr = medidasTrabalho(b.codigo);
+    if (te) {
+      var me = medidasEmpresas([te]);
+      m.mei = me.mei; m.simples = me.simples; m.cresc = te.est[I21] > 0 ? me.cresc : null; m.saldo = me.saldo;
+      m.ab = me.ab; m.sai = me.sai; m.capMed = me.capMed; m.faixasIdade = me.idade;
+    }
+    if (tr) { m.vinculos = tr.vinculos; m.estabRais = tr.estabelecimentos; m.remMedia = tr.media || null; }
+    m.r = atividade ? varrer(b.codigo) : null;
+    return m;
+  }
+
+  // ------------------------------------------------------------------ painel de resultado
+  function numero(valor, rotulo, classe) {
+    return '<div class="numero ' + (classe || '') + '"><div class="v">' + valor + '</div><div class="r">' + rotulo + '</div></div>';
+  }
+  function listaHtml(pares, total) {
+    return '<ul class="lista">' + pares.map(function (p) {
+      return '<li><span>' + esc(p[0]) + '</span><span>' + fmt.format(p[1]) +
+        (total ? ' (' + fmt1.format(100 * p[1] / total) + '%)' : '') + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function maiores(obj, n) {
+    return Object.keys(obj).map(function (k) { return [k, obj[k]]; })
+      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, n);
+  }
+  function portesHtml(portes, total) {
+    return listaHtml(Object.keys(D.portes).filter(function (k) { return portes[k]; })
+      .map(function (k) { return [D.portes[k], portes[k]]; }), total);
+  }
+  function blocoAtividade(m) {
+    if (!atividade) return '<h4>Atividade econômica</h4><p class="dica">Informe uma atividade para consultar empresas com o mesmo CNAE ou do mesmo grupo ' + m.onde + '.</p>';
+    var r = m.r;
+    var h = '<h4>' + esc(codigoFmt(atividade) + ' ' + nomeCnae(atividade)) + '</h4><div class="numeros">';
+    h += numero(fmt.format(r.n.concorrente), '<span class="bolinha" style="background:' + CORES.concorrente + '"></span>empresas com a mesma atividade', 'concorrente');
+    h += numero(fmt.format(r.n.parecida), '<span class="bolinha" style="background:' + CORES.parecida + '"></span>parecidas (mesmo grupo da CNAE)', 'parecida');
+    h += '</div>';
+    var par = maiores(r.grupos.parecida, 6);
+    if (par.length) h += '<h4>Parecidas ' + m.onde + '</h4>' + listaHtml(par.map(function (p) { return [nomeCnae(p[0]), p[1]]; }));
+    return h;
+  }
+  function htmlMedidas(m) {
+    var h = '<h3>' + esc(m.titulo) + '</h3><p class="nota">' + esc(m.sub) + '</p><div class="numeros">';
+    ['pop', 'dom', 'empresas', 'empresasMil', 'aberturas', 'idadeMedia'].forEach(function (id) {
+      h += numeroInd(m, id, true);
+    });
+    h += numero(fmt1.format(m.area) + ' km²', fmt.format(Math.round(m.pop / m.area)) + ' moradores por km²');
+    h += '</div>';
+    h += blocoAtividade(m);
+    h += '<h4>Empresas por porte</h4>' + portesHtml(m.portes, m.empresas);
+    h += blocoEmpresas(m);
+    h += '<h4>Setores com mais empresas</h4>' + listaHtml(maiores(m.secoes, 5).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas);
+    h += '<h4>Atividades mais comuns</h4>' + listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas);
+    h += blocoTrabalho(m);
+    return h;
+  }
+  function blocoEmpresas(m) {
+    if (m.mei === undefined) return '';
+    var h = '<h4>Idade das empresas</h4>' + listaHtml(ROTULO_IDADE.map(function (r, i) { return [r, m.faixasIdade[i]]; }), m.empresas);
+    h += '<h4>MEI e Simples</h4><div class="numeros">' + numeroInd(m, 'mei', true) + numeroInd(m, 'simples', true) + '</div>';
+    h += '<h4>Crescimento e capital</h4><div class="numeros">' + numeroInd(m, 'cresc', true) + numeroInd(m, 'saldo', true) +
+      numero(fmt.format(m.ab) + ' / ' + fmt.format(m.sai), 'aberturas / saídas em ' + T.anos[COMPLETO]) +
+      numeroInd(m, 'capMed', false) + '</div>';
+    return h;
+  }
+  function barrasSaldo() {
+    var meses = E.caged.meses.map(function (x) { return { mes: x[0], saldo: x[1] - x[2] }; });
+    var max = Math.max.apply(null, meses.map(function (x) { return Math.abs(x.saldo); })) || 1;
+    var nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    return '<ul class="barras-saldo">' + meses.map(function (x) {
+      var p = x.mes.split('-');
+      return '<li><span>' + nomes[+p[1] - 1] + '/' + p[0].slice(2) + '</span><span class="trilho"><i class="' + (x.saldo >= 0 ? 'pos' : 'neg') +
+        '" style="width:' + Math.max(2, 100 * Math.abs(x.saldo) / max) + '%"></i></span><span>' + sinal(x.saldo) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function percentuais(lista) {
+    var t = soma(lista.map(function (x) { return x[1]; }));
+    return '<ul class="lista">' + lista.filter(function (x) { return x[1] > 0; }).map(function (x) {
+      return '<li><span>' + esc(x[0]) + '</span><span>' + fmt1.format(100 * x[1] / t) + '%</span></li>';
+    }).join('') + '</ul>';
+  }
+  function blocoTrabalho(m) {
+    if (!E) return '';
+    var h = '<h4>Mercado de trabalho formal (RAIS ' + E.ano_rais + ')</h4>';
+    if (m.vinculos !== undefined) {
+      h += '<div class="numeros">' + numeroInd(m, 'vinculos', false) + numero(fmt.format(m.estabRais), 'estabelecimentos com empregados') +
+        numeroInd(m, 'remMedia', true) + '</div>';
+      h += '<p class="nota">A remuneração do bairro é uma estimativa, a partir do CEP do estabelecimento.</p>';
+    } else {
+      h += '<p class="dica">Sem dados de emprego formal para este bairro.</p>';
+    }
+    h += '<h4>Saldo de empregos por mês · Porto Alegre</h4>' + barrasSaldo();
+    h += '<p class="nota">Admissões menos desligamentos (Novo CAGED). O CAGED não está separado por bairro neste painel: o saldo é o da cidade.</p>';
+    var pf = E.perfil;
+    h += '<h4>Perfil dos trabalhadores · Porto Alegre</h4><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>';
+    h += '<h5>Sexo</h5>' + percentuais(pf.sexo) + '<h5>Faixa etária</h5>' + percentuais(pf.faixa_etaria) +
+      '<h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego);
+    return h;
+  }
+  // ------------------------------------------------------------------ seleção
+  var selecao = null;
+  var seletorBairro = document.getElementById('bairro');
+  var bairrosPorCodigo = new Map();
+  D.bairros.features.slice().sort(function (a, b) {
+    return a.properties.nome.localeCompare(b.properties.nome, 'pt-BR');
+  }).forEach(function (bairro) {
+    var codigo = String(bairro.properties.codigo);
+    bairrosPorCodigo.set(codigo, bairro);
+    seletorBairro.add(new Option(bairro.properties.nome, codigo));
+  });
+  function selecionarBairro() {
+    var bairro = bairrosPorCodigo.get(seletorBairro.value);
+    selecao = bairro ? { bairro: bairro } : null;
+    atualizar();
+    if (bairro) mapa.fitBounds(camadaSelecao.getBounds(), { padding: [24, 24], maxZoom: 13 });
+  }
+  seletorBairro.addEventListener('change', selecionarBairro);
+  function dica() { mostrar('<p class="dica">Selecione um bairro para consultar seus indicadores.</p>'); }
+  function mostrar(html) { document.getElementById('resultado').innerHTML = html; }
+  mapa.on('click', function (e) {
+    selecao = { bairro: bairroEm(e.latlng.lng, e.latlng.lat) };
+    seletorBairro.value = selecao.bairro ? String(selecao.bairro.properties.codigo) : '';
+    atualizar();
+  });
+
+  var botaoAdicionar = document.getElementById('adicionar-bairro');
+  botaoAdicionar.addEventListener('click', adicionarComparacao);
+
+  var atual = null;  // medidas do que está no painel
+  function atualizar() {
+    camadaSelecao.clearLayers();
+    atual = null;
+    atualizarBotaoAdicionar();
+    if (!selecao) return dica();
+    if (!selecao.bairro) return mostrar('<p class="dica">Esse ponto fica fora dos bairros de Porto Alegre. Clique dentro da cidade.</p>');
+    L.geoJSON(selecao.bairro, { style: { color: COR_SELECAO, weight: 4, fillOpacity: 0 }, interactive: false }).addTo(camadaSelecao);
+    atual = medidasBairro(selecao.bairro);
+    mostrar(htmlMedidas(atual));
+  }
+
+  // ------------------------------------------------------------------ comparação
+  var comparacao = [];  // { letra, codigo, latlng, nome }
+  var LETRAS = ['A', 'B'];
+  function atualizarBotaoAdicionar() {
+    var bairro = selecao && selecao.bairro;
+    var adicionado = bairro && comparacao.some(function (item) { return item.codigo === bairro.properties.codigo; });
+    botaoAdicionar.disabled = !bairro || adicionado || comparacao.length >= 2;
+    botaoAdicionar.textContent = adicionado ? 'Bairro adicionado' : 'Adicionar bairro';
+  }
+  function adicionarComparacao() {
+    if (!atual || comparacao.length >= 2) return;
+    var letra = LETRAS.filter(function (l) { return !comparacao.some(function (c) { return c.letra === l; }); })[0];
+    if (comparacao.some(function (c) { return c.codigo === selecao.bairro.properties.codigo; })) return;
+    comparacao.push({ letra: letra, codigo: selecao.bairro.properties.codigo,
+      latlng: camadaSelecao.getBounds().getCenter(), nome: atual.titulo });
+    comparacao.sort(function (a, b) { return a.letra < b.letra ? -1 : 1; });
+    redesenharComparacao();
+  }
+  function removerComparacao(letra) {
+    comparacao = comparacao.filter(function (c) { return c.letra !== letra; });
+    redesenharComparacao();
+  }
+  function redesenharComparacao() {
+    atualizarBotaoAdicionar();
+    var chips = document.getElementById('chips');
+    chips.innerHTML = comparacao.map(function (c) {
+      return '<span class="chip"><b>' + c.letra + '</b>' + esc(c.nome) +
+        '<button type="button" data-remover="' + c.letra + '" aria-label="Tirar ' + esc(c.nome) + ' da comparação">×</button></span>';
+    }).join('');
+    document.getElementById('abrir-comparar').disabled = comparacao.length < 2;
+    camadaComparacao.clearLayers();
+    comparacao.forEach(function (c) {
+      L.marker(c.latlng, { icon: L.divIcon({ className: '', html: '<div class="marca-letra">' + c.letra + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
+        interactive: false, keyboard: false }).addTo(camadaComparacao);
+    });
+  }
+  document.getElementById('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-remover]');
+    if (b) removerComparacao(b.getAttribute('data-remover'));
+  });
+  document.getElementById('abrir-comparar').addEventListener('click', function () {
+    var cols = comparacao.map(function (c) {
+      var f = D.bairros.features.filter(function (x) { return x.properties.codigo === c.codigo; })[0];
+      return { c: c, m: medidasBairro(f) };
+    });
+    var h = '<table class="comp"><thead><tr><th></th>' + cols.map(function (x) {
+      return '<th><span class="letra">' + x.c.letra + '</span><br>' + esc(x.c.nome) +
+        '<small>Bairro</small></th>';
+    }).join('') + '<th>Cidade</th></tr></thead><tbody>';
+    function linha(rotulo, fn, ref) {
+      return '<tr><td>' + rotulo + '</td>' + cols.map(function (x) { return '<td>' + fn(x.m) + '</td>'; }).join('') +
+        '<td class="ref">' + (ref || '') + '</td></tr>';
+    }
+    INDICADORES.filter(function (ind) { return !ind.semComparar; }).forEach(function (ind) {
+      h += linha(ind.rotulo, function (m) { var v = valorInd(m, ind.id); return v === null ? '–' : ind.fmt(v); }, ind.cidade ? ind.cidade() : '');
+    });
+    if (atividade) {
+      h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">' + esc(codigoFmt(atividade) + ' ' + nomeCnae(atividade)) + '</td></tr>';
+      h += linha('Empresas com a mesma atividade', function (m) { return fmt.format(m.r.n.concorrente); });
+      h += linha('Parecidas (mesmo grupo da CNAE)', function (m) { return fmt.format(m.r.n.parecida); });
+    } else {
+      h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">Informe a atividade no painel para comparar as empresas da mesma atividade e as parecidas</td></tr>';
+    }
+    h += '</tbody></table>';
+    document.getElementById('tabela-comparar').innerHTML = h;
+    document.getElementById('comparar').showModal();
+  });
+
+  // ------------------------------------------------------------------ sobre os dados
+  var dlg = document.getElementById('sobre');
+  document.getElementById('abrir-sobre').addEventListener('click', function () { dlg.showModal(); });
+  document.getElementById('sobre-competencia').textContent = competenciaTexto(R.competencia_cnpj);
+  document.getElementById('sobre-malha').textContent = R.malha_bairros ?
+    R.malha_bairros.descricao + ' (' + R.malha_bairros.referencia + ')' : 'malha oficial de bairros';
+  document.getElementById('sobre-gerado').textContent = R.gerado_em.split('-').reverse().join('/');
+  redesenharComparacao();
+  var bairroInicial = new URLSearchParams(location.search).get('bairro');
+  if (bairrosPorCodigo.has(bairroInicial)) {
+    seletorBairro.value = bairroInicial;
+    selecionarBairro();
+  } else {
+    dica();
+  }
+})();

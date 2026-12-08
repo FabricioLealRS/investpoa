@@ -1,0 +1,139 @@
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import render
+from django.views.decorators.cache import cache_control
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
+
+from . import models as m
+from . import payloads
+
+
+def pagina(nome):
+    def view(request):
+        return render(request, f'observatorio/{nome}.html')
+    return view
+
+
+@require_GET
+@cache_control(public=True, max_age=300)
+def dados_js(request, arquivo):
+    if arquivo not in payloads.CONSTRUTORES:
+        raise Http404
+    try:
+        texto = payloads.js(arquivo)
+    except m.ResumoCidade.DoesNotExist:
+        raise Http404('Dados ainda não carregados (rode manage.py carregar_dados).')
+    return HttpResponse(texto, content_type='application/javascript; charset=utf-8')
+
+
+# API JSON somente leitura. Só agregados por bairro; "sem informação" é null.
+
+def _bairro_resumo(b):
+    return {'codigo': b.codigo, 'nome': b.nome, 'area_km2': b.area_km2, 'populacao': b.populacao,
+            'domicilios': b.domicilios, 'renda_media': b.renda_media, 'pct_20a59': b.pct_20a59,
+            'empresas_ativas': b.ativas, 'aberturas_12m': b.aberturas_12m,
+            'empresas_por_mil_moradores': round(1000 * b.ativas / b.populacao, 1) if b.ativas is not None and b.populacao else None}
+
+
+@require_GET
+def api_bairros(request):
+    return JsonResponse({'bairros': [_bairro_resumo(b) for b in m.Bairro.objects.all()]})
+
+
+@require_GET
+def api_bairro(request, codigo):
+    try:
+        b = m.Bairro.objects.get(codigo=codigo)
+    except m.Bairro.DoesNotExist:
+        raise Http404
+    d = _bairro_resumo(b)
+    d.update(portes=b.portes, secoes=b.secoes, atividades_mais_comuns=b.atividades_top,
+             serie=[{'ano': s.ano, 'ativas': s.ativas, 'aberturas': s.aberturas, 'saidas': s.saidas, 'mei': s.mei,
+                     'simples': s.simples} for s in b.serie.all()],
+             emprego=[{'ano': e.ano, 'vinculos': e.vinculos, 'estabelecimentos': e.estabelecimentos,
+                       'remuneracao_media': e.remuneracao_media} for e in b.emprego.all()])
+    return JsonResponse(d)
+
+
+INDICADORES = {'populacao', 'domicilios', 'renda_media', 'pct_20a59', 'empresas_ativas', 'aberturas_12m',
+               'empresas_por_mil_moradores'}
+
+
+@require_GET
+def api_ranking(request):
+    ind = request.GET.get('indicador', 'empresas_ativas')
+    if ind not in INDICADORES:
+        return JsonResponse({'erro': 'indicador inválido', 'validos': sorted(INDICADORES)}, status=400)
+    linhas = [_bairro_resumo(b) for b in m.Bairro.objects.all()]
+    com = sorted((l for l in linhas if l[ind] is not None), key=lambda l: l[ind], reverse=True)
+    sem = [l['nome'] for l in linhas if l[ind] is None]
+    return JsonResponse({'indicador': ind, 'ranking': [{'codigo': l['codigo'], 'nome': l['nome'], 'valor': l[ind]} for l in com],
+                         'sem_informacao': sem})
+
+
+@require_GET
+def api_comparar(request):
+    codigos = [request.GET.get('a'), request.GET.get('b')]
+    achados = {b.codigo: b for b in m.Bairro.objects.filter(codigo__in=[c for c in codigos if c])}
+    if len(achados) != 2:
+        return JsonResponse({'erro': 'informe a e b com códigos de bairros diferentes'}, status=400)
+    return JsonResponse({'a': _bairro_resumo(achados[codigos[0]]), 'b': _bairro_resumo(achados[codigos[1]])})
+
+
+@require_GET
+def api_atividade(request, cnae):
+    try:
+        a = m.Atividade.objects.get(codigo=cnae)
+    except m.Atividade.DoesNotExist:
+        raise Http404
+    mesma = {c: n for c, n in m.EmpresasBairroAtividade.objects.filter(atividade=a).values_list('bairro__codigo', 'ativas')}
+    grupo = {}
+    for cod, n in m.EmpresasBairroAtividade.objects.filter(atividade__codigo__startswith=a.codigo[:3]).exclude(
+            atividade=a).values_list('bairro__codigo', 'ativas'):
+        grupo[cod] = grupo.get(cod, 0) + n
+    return JsonResponse({'codigo': a.codigo, 'descricao': a.descricao, 'grupo': a.codigo[:3],
+                         'bairros': [{'codigo': b.codigo, 'nome': b.nome, 'mesma_atividade': mesma.get(b.codigo, 0),
+                                      'parecidas': grupo.get(b.codigo, 0)} for b in m.Bairro.objects.all()]})
+
+
+# Assistente (roteador de perguntas). Anônimo usa só as camadas gratuitas; usuário logado também as camadas 3 e 4.
+
+def _csrf_ok(request):
+    from django.middleware.csrf import CsrfViewMiddleware
+    return CsrfViewMiddleware(lambda r: None).process_view(request, None, (), {}) is None
+
+
+def _ip(request):
+    # O último valor de X-Forwarded-For é o que o Nginx acrescentou (o anterior pode ser forjado).
+    xff = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    return xff.split(',')[-1].strip() if xff else request.META.get('REMOTE_ADDR', '')
+
+
+def _limite_ritmo(request, por_minuto=20):
+    from django.core.cache import cache
+    chave = f'assistente:ritmo:{_ip(request)}'
+    cache.add(chave, 0, 60)
+    try:
+        return cache.incr(chave) <= por_minuto
+    except ValueError:
+        return True
+
+
+@csrf_exempt
+@require_POST
+def api_assistente(request):
+    import json
+    from . import assistente
+    logado = request.user.is_authenticated
+    if logado and not _csrf_ok(request):
+        return JsonResponse({'erro': 'CSRF inválido'}, status=403)
+    if not _limite_ritmo(request):
+        return JsonResponse({'erro': 'Muitas perguntas seguidas. Aguarde um minuto.'}, status=429)
+    try:
+        pergunta = json.loads(request.body or b'{}').get('pergunta', '')
+    except (ValueError, AttributeError):
+        return JsonResponse({'erro': 'envie JSON {"pergunta": "..."}'}, status=400)
+    if not isinstance(pergunta, str):
+        return JsonResponse({'erro': 'pergunta deve ser texto'}, status=400)
+    r = assistente.obter_roteador().responder(pergunta, f'u{request.user.pk}' if logado else None)
+    return JsonResponse({'texto': r.texto, 'camada': int(r.camada), 'fontes': r.fontes})

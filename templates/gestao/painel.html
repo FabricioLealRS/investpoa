@@ -1,0 +1,13 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<section><h2>Dados no ar</h2>
+<table><tr><th>Fonte</th><th>Referência</th><th>Descrição</th><th>Gerada em</th><th>Carregada em</th></tr>
+{% for e in edicoes %}<tr><td>{{ e.get_fonte_display }}</td><td>{{ e.referencia }}</td><td>{{ e.descricao }}</td><td>{{ e.gerada_em|date:"d/m/Y"|default:"sem informação" }}</td><td>{{ e.carregada_em|date:"d/m/Y H:i" }}</td></tr>
+{% empty %}<tr><td colspan="5">Nenhum dado carregado ainda.</td></tr>{% endfor %}</table></section>
+<section><h2>Registros</h2><table>{% for nome, n in contagens %}<tr><td>{{ nome }}</td><td>{{ n }}</td></tr>{% endfor %}</table></section>
+<section><h2>Carregar dados novos</h2>
+<p>Envie os três arquivos gerados por <code>extracao/gerar_*.py</code>. A carga substitui os dados atuais e só vale se os três forem lidos sem erro.</p>
+<form method="post" action="{% url 'gestao_carregar' %}" enctype="multipart/form-data">{% csrf_token %}
+{% for chave, nome, desc in arquivos %}<label for="f_{{ chave }}">{{ nome }} <small>({{ desc }})</small></label><input id="f_{{ chave }}" type="file" name="{{ chave }}" accept=".js" required>{% endfor %}
+<div><input type="submit" value="Carregar"></div></form></section>
+{% endblock %}

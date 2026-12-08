@@ -1,0 +1,257 @@
+"""Liga o roteador ao Django: indicadores lidos do banco, cota diária e registro de uso em UsoAssistente.
+
+Variáveis do .env (todas opcionais):
+  ANTHROPIC_API_KEY                 sem ela, a camada 3 fica desligada
+  INVESTPOA_MODELO_CLAUDE           padrão claude-sonnet-5-5
+  INVESTPOA_MODELO_ABERTO_URL / _MODELO / _KEY   servidor compatível com a API da OpenAI (Ollama, vLLM)
+  INVESTPOA_LIMITE_CLAUDE           consultas por usuário e dia (padrão 10)
+  INVESTPOA_TETO_CLAUDE             consultas do site inteiro por dia (padrão 200)
+"""
+import logging
+import os
+import threading
+
+from django.core.cache import cache
+from django.db.models import Max, Sum
+from django.utils import timezone
+
+from . import models as m
+from .roteador import (Camada, ClaudeAPI, Dado, Indicador, ModeloAbertoHTTP, Parametros, Roteador)
+
+log = logging.getLogger('investpoa.assistente')
+
+FONTES = {'cnpj': 'Cadastro CNPJ (Receita Federal)', 'censo': 'Censo 2022 (IBGE)', 'rais': 'RAIS (MTE)'}
+
+
+def _int(nome, padrao):
+    try:
+        return int(os.environ.get(nome, padrao))
+    except ValueError:
+        return padrao
+
+
+# --------------------------------------------------------------------------- cota e registro
+
+class CotaBanco:
+    """Cota por usuário/dia e teto do site/dia, contados em UsoAssistente (vale para todos os workers)."""
+
+    def __init__(self):
+        self.limites = {Camada.CLAUDE: _int('INVESTPOA_LIMITE_CLAUDE', 10)}
+        self.tetos = {Camada.CLAUDE: _int('INVESTPOA_TETO_CLAUDE', 200)}
+
+    def reservar(self, usuario_id, camada):
+        hoje = timezone.localdate()
+        linha = m.UsoAssistente.objects.create(usuario=usuario_id, dia=hoje, camada=int(camada), motivo='reserva')
+        base = m.UsoAssistente.objects.filter(dia=hoje, camada=int(camada))
+        # Cria primeiro e confere depois: duas requisições simultâneas não passam juntas do limite.
+        if base.filter(usuario=usuario_id).count() > self.limites[camada] or base.count() > self.tetos[camada]:
+            linha.delete()
+            return False
+        return True
+
+    def devolver(self, usuario_id, camada):
+        ultima = (m.UsoAssistente.objects.filter(usuario=usuario_id, dia=timezone.localdate(),
+                                                 camada=int(camada), motivo='reserva')
+                  .order_by('-id').first())
+        if ultima:
+            ultima.delete()
+
+
+def registrar_uso(resposta, usuario_id):
+    dados = dict(camada=int(resposta.camada), motivo=resposta.motivo[:200], ms=int(resposta.ms),
+                 tokens_in=resposta.tokens_in, tokens_out=resposta.tokens_out)
+    hoje = timezone.localdate()
+    if resposta.camada >= Camada.CLAUDE and usuario_id:
+        # Completa a linha da reserva (que já conta na cota) em vez de criar outra.
+        reserva = m.UsoAssistente.objects.filter(usuario=usuario_id, dia=hoje, camada=int(resposta.camada),
+                                                 motivo='reserva').order_by('-id').first()
+        if reserva:
+            m.UsoAssistente.objects.filter(pk=reserva.pk).update(**dados)
+            return
+    m.UsoAssistente.objects.create(usuario=usuario_id or '', dia=hoje, **dados)
+
+
+# --------------------------------------------------------------------------- indicadores
+
+def _versao():
+    """Muda a cada carga de dados; invalida o cache das consultas."""
+    v = cache.get('assistente:versao')
+    if v is None:
+        ultima = m.EdicaoDados.objects.aggregate(u=Max('carregada_em'))['u']
+        v = ultima.isoformat() if ultima else 'sem-dados'
+        cache.set('assistente:versao', v, 60)
+    return v
+
+
+def _edicao(fonte):
+    e = m.EdicaoDados.objects.filter(fonte=fonte).first()
+    if not e:
+        return FONTES[fonte], '', ''
+    return FONTES[fonte], e.referencia, e.gerada_em.strftime('%d/%m/%Y') if e.gerada_em else ''
+
+
+def _dado(valor, unidade, fonte, periodo=None, nota=''):
+    """None (sem informação) continua None; nunca vira zero."""
+    if valor is None:
+        return None
+    nome, ref, gerada = _edicao(fonte)
+    return Dado(valor, (unidade + nota).strip(), nome, gerada, periodo or ref)
+
+
+def _bairro(p):
+    return m.Bairro.objects.filter(nome=p.bairro).first()
+
+
+def _soma(campo):
+    return m.Bairro.objects.exclude(**{campo: None}).aggregate(s=Sum(campo))['s']
+
+
+def _resumo(chave):
+    r = m.ResumoCidade.objects.filter(chave=chave).first()
+    return r.dados if r else {}
+
+
+def _campo_bairro(campo, unidade, fonte, soma_cidade=False, chave_cidade=None):
+    """Indicador que vem de uma coluna de Bairro; na cidade usa o resumo ou, se pedido, a soma dos bairros."""
+    def consulta(p):
+        if p.bairro:
+            b = _bairro(p)
+            return _dado(getattr(b, campo) if b else None, unidade, fonte)
+        if chave_cidade:
+            return _dado(_resumo(chave_cidade[0]).get(chave_cidade[1]), unidade, fonte)
+        if soma_cidade:
+            return _dado(_soma(campo), unidade, fonte, nota=' (soma dos bairros)')
+        return None
+    return consulta
+
+
+def _serie(campo):
+    """Empresas ativas / aberturas em um ano do panorama."""
+    def consulta(p):
+        qs = m.SerieEmpresasAno.objects.filter(ano=p.ano)
+        if p.bairro:
+            qs = qs.filter(bairro__nome=p.bairro)
+        valor = qs.aggregate(s=Sum(campo))['s']
+        return _dado(valor, 'empresas', 'cnpj', periodo=str(p.ano),
+                     nota='' if p.bairro else ' (soma dos bairros)')
+    return consulta
+
+
+def _empresas_ativas(p):
+    if p.ano:
+        return _serie('ativas')(p)
+    if p.bairro:
+        return _campo_bairro('ativas', 'empresas ativas', 'cnpj')(p)
+    return _dado(_resumo('mapa').get('total_ativas'), 'empresas ativas', 'cnpj')
+
+
+def _aberturas(p):
+    if p.ano:
+        return _serie('aberturas')(p)
+    return _campo_bairro('aberturas_12m', 'aberturas', 'cnpj', soma_cidade=True)(p)
+
+
+def _por_mil(p):
+    if p.bairro:
+        b = _bairro(p)
+        if b and b.ativas is not None and b.populacao:
+            return _dado(round(1000 * b.ativas / b.populacao, 1), 'empresas por mil moradores', 'cnpj')
+        return None
+    r = _resumo('mapa')
+    if r.get('total_ativas') is not None and r.get('populacao'):
+        return _dado(round(1000 * r['total_ativas'] / r['populacao'], 1), 'empresas por mil moradores', 'cnpj')
+    return None
+
+
+def _emprego_bairro(campo, unidade):
+    def consulta(p):
+        if p.bairro:
+            e = (m.EmpregoBairro.objects.filter(bairro__nome=p.bairro).exclude(**{campo: None})
+                 .order_by('-ano').first())
+            return _dado(getattr(e, campo) if e else None, unidade, 'rais', periodo=str(e.ano) if e else None)
+        return None
+    return consulta
+
+
+def _vinculos(p):
+    if p.bairro:
+        return _emprego_bairro('vinculos', 'vínculos')(p)
+    return _dado(_resumo('emprego').get('vinculos_ativos'), 'vínculos formais', 'rais',
+                 periodo=str(_resumo('emprego').get('ano_rais') or ''))
+
+
+def _remuneracao(p):
+    if p.bairro:
+        return _emprego_bairro('remuneracao_media', 'R$')(p)
+    return _dado(_resumo('remuneracao').get('media'), 'R$', 'rais')
+
+
+def indicadores():
+    I = Indicador
+    return [
+        I('empresas_ativas', 'Empresas ativas', ['empresas', 'quantas empresas', 'numero de empresas'],
+          _empresas_ativas, aceita_ano=True),
+        I('aberturas', 'Aberturas de empresas em 12 meses',
+          ['aberturas', 'empresas abertas', 'novas empresas', 'aberturas em 12 meses'], _aberturas, aceita_ano=True),
+        I('empresas_por_mil', 'Empresas por mil moradores', ['densidade empresarial'], _por_mil),
+        I('idade_empresas', 'Idade média das empresas', ['idade das empresas'],
+          _campo_bairro('idade_media_empresas', 'anos', 'cnpj', chave_cidade=('mapa', 'idade_media_empresas_cidade'))),
+        I('populacao', 'População', ['habitantes', 'moradores', 'quantas pessoas'],
+          _campo_bairro('populacao', 'habitantes', 'censo', chave_cidade=('mapa', 'populacao'))),
+        I('domicilios', 'Domicílios', ['casas', 'residencias'],
+          _campo_bairro('domicilios', 'domicílios', 'censo', soma_cidade=True)),
+        I('renda_media', 'Renda média do responsável pelo domicílio', ['renda media', 'renda'],
+          _campo_bairro('renda_media', 'R$', 'censo', chave_cidade=('mapa', 'renda_media_cidade'))),
+        I('pct_20a59', 'População de 20 a 59 anos', ['20 a 59 anos', 'populacao em idade ativa'],
+          _campo_bairro('pct_20a59', '%', 'censo', chave_cidade=('mapa', 'pct_20a59_cidade'))),
+        I('vinculos', 'Empregos formais', ['vinculos', 'vinculos de emprego', 'empregos'], _vinculos),
+        I('remuneracao', 'Remuneração média dos vínculos', ['salario medio', 'remuneracao media', 'remuneracao'],
+          _remuneracao),
+    ]
+
+
+def _com_cache(ind):
+    original = ind.consulta
+
+    def consulta(p):
+        chave = f'assistente:{_versao()}:{ind.id}:{p.bairro}:{p.ano}'
+        achado = cache.get(chave)
+        if achado is not None:
+            return achado[0]
+        dado = original(p)
+        cache.set(chave, (dado,), 3600)    # a tupla permite guardar "sem informação" (None)
+        return dado
+    ind.consulta = consulta
+    return ind
+
+
+# --------------------------------------------------------------------------- instância
+
+_lock = threading.Lock()
+_atual = {'versao': None, 'roteador': None}
+
+
+def _construir(com_claude=True):
+    claude = None
+    if com_claude and os.environ.get('ANTHROPIC_API_KEY'):
+        claude = ClaudeAPI(os.environ.get('INVESTPOA_MODELO_CLAUDE', 'claude-sonnet-5-5'))
+    url = os.environ.get('INVESTPOA_MODELO_ABERTO_URL')
+    aberto = ModeloAbertoHTTP(url=url, modelo=os.environ.get('INVESTPOA_MODELO_ABERTO', 'qwen2.5:7b'),
+                              api_key=os.environ.get('INVESTPOA_MODELO_ABERTO_KEY')) if url else None
+    return Roteador([_com_cache(i) for i in indicadores()],
+                    list(m.Bairro.objects.values_list('nome', flat=True)),
+                    aberto, claude, CotaBanco(), registrar_uso)
+
+
+def obter_roteador():
+    """Reconstrói quando os dados são recarregados (a lista de bairros vem do banco)."""
+    versao = _versao()
+    with _lock:
+        if _atual['versao'] != versao or _atual['roteador'] is None:
+            try:
+                _atual['roteador'] = _construir()
+            except ImportError:
+                log.error('pacote anthropic não instalado; camada 3 desligada')
+                _atual['roteador'] = _construir(com_claude=False)
+            _atual['versao'] = versao
+        return _atual['roteador']

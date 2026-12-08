@@ -1,0 +1,164 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emprego e renda · Invest POA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+</head>
+<body class="pagina">
+<header class="topo">
+  <div class="topo-miolo">
+    <a class="marca" href="./" aria-label="Invest POA, início">
+      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+      <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+    </a>
+    <nav class="menu" aria-label="Navegação principal">
+      <a href="./">Início</a>
+      <a href="mapa">Mapa dos bairros</a>
+      <a href="panorama">Empresas</a>
+      <a href="emprego" aria-current="page">Emprego e renda</a>
+    </nav>
+    <div class="topo-direita">
+      <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
+      <button type="button" id="abrir-sobre" class="discreto"><span class="topo-info" aria-hidden="true">i</span><span class="topo-info-texto">Sobre os dados</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="conteudo conteudo-painel">
+  <header class="heroi cabecalho-painel">
+    <div class="painel-apresentacao">
+      <span class="porta-icone icone icone-emprego" aria-hidden="true"></span>
+      <div>
+        <h1>Emprego e renda</h1>
+        <p class="intro">Veja onde estão os empregos formais, quanto pagam e como variam as admissões e os desligamentos em Porto Alegre.</p>
+      </div>
+    </div>
+  </header>
+
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="abas" role="tablist" aria-label="Seções de emprego e renda">
+    <button role="tab" data-aba="geral" aria-selected="true">Visão geral</button>
+    <button role="tab" data-aba="bairros" aria-selected="false">Bairros</button>
+    <button role="tab" data-aba="perfil" aria-selected="false">Perfil dos trabalhadores</button>
+    <button role="tab" data-aba="remuneracao" aria-selected="false">Remuneração</button>
+    <button role="tab" data-aba="setores" aria-selected="false">Setores</button>
+    <button role="tab" data-aba="cruzamento" aria-selected="false">Empresas e empregos</button>
+  </div>
+
+  <section id="aba-geral">
+    <div class="grade2">
+      <div class="cartao"><h3>Admissões e desligamentos por mês</h3><p class="nota">Empregos formais (CAGED).</p><div class="g"><canvas id="g-caged"></canvas></div></div>
+      <div class="cartao"><h3>Saldo de empregos por mês</h3><p class="nota">Admissões menos desligamentos.</p><div class="g"><canvas id="g-saldo"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Números por mês</h3><div class="tabela-rolagem" id="t-caged"></div></div>
+  </section>
+
+  <section id="aba-bairros" hidden>
+    <p class="aviso">Os números por bairro são <strong>estimativas</strong>: o estabelecimento é localizado pelo CEP. Entram só os CEPs que ficam inteiros num bairro, e bairros com poucos estabelecimentos ficam sem valor.</p>
+    <div class="grade2">
+      <div class="cartao"><h3>Vínculos formais por bairro</h3><p class="nota">Os 20 bairros com mais empregos formais (no local de trabalho).</p><div class="g alto"><canvas id="g-bairros"></canvas></div></div>
+      <div class="cartao"><h3>Remuneração média estimada</h3><p class="nota">Os 20 bairros com maior remuneração, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
+  </section>
+
+  <section id="aba-perfil" hidden>
+    <div class="grade2">
+      <div class="cartao"><h3>Por sexo</h3><div class="g"><canvas id="g-sexo"></canvas></div></div>
+      <div class="cartao"><h3>Por faixa etária</h3><div class="g"><canvas id="g-idade"></canvas></div></div>
+      <div class="cartao"><h3>Por escolaridade</h3><div class="g"><canvas id="g-escolaridade"></canvas></div></div>
+      <div class="cartao"><h3>Por tempo no emprego</h3><div class="g"><canvas id="g-tempo"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="aba-remuneracao" hidden>
+    <div class="grade2">
+      <div class="cartao"><h3>Quanto ganham, em salários mínimos</h3><p class="nota">Remuneração média do ano de cada vínculo.</p><div class="g"><canvas id="g-faixas"></canvas></div></div>
+      <div class="cartao"><h3>Média e mediana por sexo</h3><div class="g"><canvas id="g-remsexo"></canvas></div></div>
+      <div class="cartao"><h3>Remuneração média por tempo no emprego</h3><div class="g"><canvas id="g-remtempo"></canvas></div></div>
+      <div class="cartao"><h3>Remuneração média por setor</h3><div class="g alto"><canvas id="g-remsetor"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Por setor</h3><div class="tabela-rolagem" id="t-remsetor"></div></div>
+  </section>
+
+  <section id="aba-setores" hidden>
+    <div class="grade2">
+      <div class="cartao"><h3>Vínculos formais por setor</h3><p class="nota">Empregos em 31 de dezembro de <span class="ano-rais"></span>.</p><div class="g alto"><canvas id="g-vinsetor"></canvas></div></div>
+      <div class="cartao"><h3>Saldo de empregos por setor</h3><p class="nota">Admissões menos desligamentos nos últimos 12 meses (CAGED).</p><div class="g alto"><canvas id="g-cagedsetor"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Por setor</h3><div class="tabela-rolagem" id="t-setores"></div></div>
+  </section>
+
+  <section id="aba-cruzamento" hidden>
+    <div class="kpis" id="kpis-cruz"></div>
+    <div class="grade2">
+      <div class="cartao"><h3>Empresas ativas × vínculos formais</h3><p class="nota">Cada ponto é um bairro. Eixos em escala logarítmica.</p><div class="g alto"><canvas id="g-cruz1"></canvas></div></div>
+      <div class="cartao"><h3>Renda dos moradores × remuneração dos empregos</h3><p class="nota">Renda média do responsável pelo domicílio (Censo 2022) e remuneração média estimada dos empregos do bairro (RAIS).</p><div class="g alto"><canvas id="g-cruz2"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Como ler</h3>
+      <ul class="metodo">
+        <li>A <strong>correlação</strong> vai de −1 a 1: perto de 1, bairros com mais empresas também têm mais empregos formais; perto de 0, uma coisa não explica a outra. É calculada sobre os bairros com dado e é uma estimativa, porque os números de emprego por bairro são estimados.</li>
+        <li><strong>Empresas sem vínculo formal</strong> é a diferença entre os estabelecimentos ativos no cadastro de CNPJ e os estabelecimentos que declararam empregados na RAIS. Boa parte são MEI e negócios sem empregados, mas as duas bases têm datas diferentes, então é só uma ordem de grandeza.</li>
+      </ul></div>
+  </section>
+
+
+  <p class="rodape">Fontes: RAIS <span class="ano-rais"></span> e CAGED (Ministério do Trabalho e Emprego), Cadastro Nacional da Pessoa Jurídica (Receita Federal) e Censo 2022 (IBGE). Dados gerados em <span id="gerado"></span>.</p>
+</main>
+
+<footer class="rodape-site">
+  <div class="rodape-miolo">
+    <div class="rodape-identidade">
+      <a class="marca" href="./" aria-label="Invest POA, início">
+        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+      </a>
+      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <ul>
+        <li><a href="mapa">Mapa dos bairros</a></li>
+        <li><a href="panorama">Panorama das empresas</a></li>
+        <li><a href="emprego">Emprego e renda</a></li>
+        <li><a href="./#projeto">Sobre o Invest POA</a></li>
+        <li><a href="./#fontes">Fontes dos dados</a></li>
+      </ul>
+    </nav>
+    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
+  </div>
+</footer>
+
+<dialog id="sobre" aria-labelledby="titulo-sobre">
+  <h2 id="titulo-sobre">Sobre os dados</h2>
+  <ul>
+    <li><strong>Vínculos:</strong> empregos formais ativos em 31 de dezembro, da RAIS, em estabelecimentos de Porto Alegre. É o emprego formal no local de trabalho, não os moradores de cada bairro. Não inclui trabalho informal nem autônomo.</li>
+    <li><strong>Remuneração:</strong> remuneração média do ano, em reais da época, dos vínculos com valor positivo. A razão entre os 90% que mais ganham e os 10% que menos ganham mostra a desigualdade; o Gini vai de 0 (todos ganham igual) a 1.</li>
+    <li><strong>Só um ano:</strong> a base de vínculos tem apenas a RAIS <span class="ano-rais"></span>, por isso não há série histórica da RAIS. O CAGED traz o movimento mensal desde janeiro de 2025.</li>
+    <li><strong>CAGED:</strong> admissões e desligamentos com carteira assinada, no município. O saldo é a diferença.</li>
+    <li><strong>Bairros:</strong> estimados pelo CEP do estabelecimento; ver o aviso na aba Bairros.</li>
+    <li><strong>Setores:</strong> seções da CNAE, pela atividade do estabelecimento.</li>
+  </ul>
+  <div class="realizacao">
+    <span>Realização</span>
+    <a href="https://fundomanha.com/"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a>
+    <a href="https://prefeitura.poa.br/"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a>
+  </div>
+  <form method="dialog"><button>Fechar</button></form>
+</dialog>
+
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% url 'dados_js' arquivo='emprego' %}"></script>
+<script src="{% url 'dados_js' arquivo='territorial' %}"></script>
+<script src="{% url 'dados_js' arquivo='dados' %}"></script>
+<script src="{% static 'painel.js' %}"></script>
+<script src="emprego.js"></script>
+<script src="{% static 'efeitos-painel.js' %}"></script>
+<script src="{% static 'efeitos-painel-conteudo.js' %}"></script>
+</body>
+</html>
