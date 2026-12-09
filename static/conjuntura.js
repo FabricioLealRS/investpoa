@@ -44,7 +44,7 @@
     P.numero(P.pct(variacao(ab12, ab12ant)), 'aberturas frente aos 12 meses anteriores', '', 'aberturasVar') +
     P.numero(P.num(desenq12), 'MEI que saíram do MEI e seguiram ativas em 12 meses (cresceram ou mudaram de regime)', '', 'desenq');
   document.getElementById('kpis').innerHTML = kP +
-    '<details class="kpis-mais" open><summary>Mais indicadores: saldo do mês, variação das aberturas e MEI que cresceram</summary><div class="kpis">' + kM + '</div></details>';
+    '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: saldo do mês, variação das aberturas e MEI que cresceram</h3><div class="kpis">' + kM + '</div></div>';
 
   var topoSetor = E.caged.setores_12m.map(function (x) { return [x[1], x[2] - x[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
   function vp(v) { return v === null ? '' : (v >= 0 ? '+' : '−') + P.pct(Math.abs(v)); }

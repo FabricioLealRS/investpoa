@@ -562,7 +562,7 @@
       h += '<p class="aviso-ficha">Bairro com mais empregos que moradores: aqui, empresas por morador mede um polo de trabalho, não a oferta para quem mora.</p>';
     }
     h += blocoAtividade(m);
-    h += '<details class="aprofundar aprofundar-bairro" open><summary><b>Ver setores, porte, idade e emprego do bairro</b><span>Para quem quer se aprofundar</span></summary><div class="ficha-grade">';
+    h += '<section class="aprofundar aprofundar-bairro"><div class="aprofundar-cab"><h2>Setores, porte, idade e emprego do bairro</h2></div><div class="ficha-grade">';
     h += cartao('Setores com mais empresas' + info('secoes'), listaHtml(maiores(m.secoes, 6).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas));
     h += cartao('Atividades mais comuns' + info('atividades'), listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas));
     h += cartao('Empresas por porte' + info('portes'), portesHtml(m.portes, m.empresas));
@@ -577,7 +577,7 @@
     }
     h += blocoTrabalho(m);
     h += '</div>';
-    return h + '</details>' + tecnico(notas + (E && E.cobertura_bairros && m.vinculos !== undefined ? '<p class="nota">Empregos localizados pelo CEP do estabelecimento (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro). A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>' : ''));
+    return h + '</section>' + tecnico(notas + (E && E.cobertura_bairros && m.vinculos !== undefined ? '<p class="nota">Empregos localizados pelo CEP do estabelecimento (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro). A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>' : ''));
   }
   function barrasSaldo() {
     var meses = E.caged.meses.map(function (x) { return { mes: x[0], saldo: x[1] - x[2] }; });
@@ -611,7 +611,7 @@
       h += cartao('Mercado de trabalho formal (RAIS ' + E.ano_rais + ')', '<p class="dica">Sem dados de emprego formal para este bairro.</p>');
     }
     var pf = E.perfil;
-    h += '<details class="cartao-ficha larga contexto"><summary>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</summary>' +
+    h += '<details class="cartao-ficha larga contexto" open><summary>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</summary>' +
       '<h5>Saldo de empregos por mês' + info('saldoMes') + '</h5>' + barrasSaldo() +
       '<p class="nota">Admissões menos desligamentos (Novo CAGED), da cidade inteira: o CAGED não está separado por bairro neste painel.</p>' +
       '<h5>Perfil dos trabalhadores' + info('perfil') + '</h5><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>' +

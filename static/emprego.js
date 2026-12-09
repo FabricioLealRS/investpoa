@@ -44,7 +44,7 @@
     P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo, '', 'p90p10') +
     (E.massa ? P.numero(milhoes(E.massa), 'massa salarial mensal dos empregos formais (RAIS ' + E.ano_rais + ')', '', 'massa') : '');
   document.getElementById('kpis').innerHTML = kpisPrincipais +
-    '<details class="kpis-mais" open><summary>Mais indicadores: desigualdade, administração pública e massa salarial</summary><div class="kpis">' + kpisMais + '</div></details>';
+    '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: desigualdade, administração pública e massa salarial</h3><div class="kpis">' + kpisMais + '</div></div>';
 
   var cs0 = E.caged.setores_12m.map(function (x) { return [x[1], x[2] - x[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
   var sa = E.salario_admissao && E.salario_admissao.cidade;

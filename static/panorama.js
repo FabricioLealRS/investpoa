@@ -101,10 +101,10 @@
       P.numero(P.num(met.ab), 'aberturas em ' + anos[COMPLETO], '', 'aberturasAno') +
       P.numero(P.num(met.enc), 'encerramentos declarados em ' + anos[COMPLETO], '', 'encerramentos') +
       P.numero(P.pct(met.cresc), 'crescimento médio por ano, ' + anos[I22] + ' a ' + anos[COMPLETO], '', 'cresc') +
-      '<details class="kpis-mais" open><summary>Mais indicadores: saídas administrativas, tipos de MEI e idade</summary><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
+      '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: saídas administrativas, tipos de MEI e idade</h3><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
       P.numero(P.pct(met.meiNeg), 'são MEI fora das atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiNegocio') +
       P.numero(P.pct(met.meiSrv), 'são MEI em atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiServico') +
-      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></details>';
+      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></div>';
     var topSec = Object.keys(agg.secoes).map(function (k) { return [k, agg.secoes[k]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
     var estSem = agg.est.map(function (v, i) { return agg.mei_srv && agg.mei_srv[i] !== null && agg.mei_srv[i] !== undefined && v !== null ? v - agg.mei_srv[i] : null; });
     var crescSem = estSem[I22] > 0 && estSem[COMPLETO] !== null ? 100 * (Math.pow(estSem[COMPLETO] / estSem[I22], 1 / (COMPLETO - I22)) - 1) : null;
