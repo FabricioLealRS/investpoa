@@ -519,7 +519,7 @@
   function cartao(titulo, corpo, cls) {
     return '<section class="cartao-ficha ' + (cls || '') + '"><h4>' + titulo + '</h4>' + corpo + '</section>';
   }
-  function tecnico(html) { return html ? '<details class="tecnico"><summary>Como ler estes números</summary>' + html + '</details>' : ''; }
+  function tecnico(html) { return html ? '<div class="tecnico"><h4>Como ler estes números</h4>' + html + '</div>' : ''; }
   function sinaisBairro(m) {
     var seta = { bom: '▲', atencao: '▼', neutro: '●' };
     var itens = [];
@@ -530,16 +530,16 @@
     }
     if (m.empresasMil !== null && m.empresasMil !== undefined) {
       itens.push({ p: 'Há muita empresa para o tamanho do bairro?', r: m.empresasMil >= cidMil ? 'Sim, ' + fmt1.format(m.empresasMil) + ' por mil moradores' : 'Menos que a cidade: ' + fmt1.format(m.empresasMil) + ' por mil moradores',
-        t: 'Cidade: ' + fmt1.format(cidMil) + '. Quanto mais alto, mais o bairro vive de comércio e serviços.', tom: 'neutro', i: 'empresasMil' });
+        t: 'Cidade: ' + fmt1.format(cidMil) + '. Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá. Conta só empresas ativas no cadastro.', tom: 'neutro', i: 'empresasMil' });
     }
     if (m.cresc !== null && m.cresc !== undefined && cidadeEmp.cresc !== null) {
-      itens.push({ p: 'Os negócios estão crescendo?', r: (m.cresc >= 0 ? 'Sim, ' : 'Não, ') + fmt1.format(m.cresc) + '% ao ano',
-        t: 'Média anual das empresas ativas desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.', tom: m.cresc >= cidadeEmp.cresc ? 'bom' : (m.cresc < 0 ? 'atencao' : 'neutro'), i: 'cresc' });
+      itens.push({ p: 'Os negócios estão crescendo?', r: (m.cresc >= 0 ? 'Sim, ' : 'Não, ') + fmt1.format(m.cresc) + '% ao ano, contando o MEI',
+        t: 'Média anual das empresas ativas no cadastro desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.' + (m.meiNegocio !== null && m.meiNegocio !== undefined && m.meiServico !== null && m.meiServico !== undefined ? ' Pela atividade (estimativa): ' + fmt1.format(m.meiNegocio) + '% são MEI fora de serviço a empresas e ' + fmt1.format(m.meiServico) + '% são MEI em serviço a empresas, indício de possível pejotização, não certeza.' : ' Nem todo MEI é negócio próprio.'), tom: m.cresc >= cidadeEmp.cresc ? 'bom' : (m.cresc < 0 ? 'atencao' : 'neutro'), i: 'cresc' });
     }
     if (m.aberturas !== null && m.aberturas !== undefined && m.pop) {
       var ab = 1000 * m.aberturas / m.pop, abCid = 1000 * soma(T.bairros.map(function (b) { return b.ab ? b.ab[b.ab.length - 1] : 0; })) / popCidade;
       itens.push({ p: 'Estão abrindo negócios por aqui?', r: fmt.format(m.aberturas) + ' aberturas em 12 meses',
-        t: fmt1.format(ab) + ' por mil moradores.', tom: 'neutro', i: 'aberturas' });
+        t: fmt1.format(ab) + ' por mil moradores. Inclui MEI; nem todo MEI é negócio próprio.', tom: 'neutro', i: 'aberturas' });
     }
     if (!itens.length) return '';
     return '<section class="sinais"><h2 class="sinais-titulo">Em resumo</h2><div class="sinais-grade">' + itens.map(function (x) {
@@ -562,7 +562,7 @@
       h += '<p class="aviso-ficha">Bairro com mais empregos que moradores: aqui, empresas por morador mede um polo de trabalho, não a oferta para quem mora.</p>';
     }
     h += blocoAtividade(m);
-    h += '<details class="aprofundar aprofundar-bairro"><summary><b>Ver setores, porte, idade e emprego do bairro</b><span>Para quem quer se aprofundar</span></summary><div class="ficha-grade">';
+    h += '<section class="aprofundar aprofundar-bairro"><div class="aprofundar-cab"><h2>Setores, porte, idade e emprego do bairro</h2></div><div class="ficha-grade">';
     h += cartao('Setores com mais empresas' + info('secoes'), listaHtml(maiores(m.secoes, 6).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas));
     h += cartao('Atividades mais comuns' + info('atividades'), listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas));
     h += cartao('Empresas por porte' + info('portes'), portesHtml(m.portes, m.empresas));
@@ -577,7 +577,7 @@
     }
     h += blocoTrabalho(m);
     h += '</div>';
-    return h + '</details>' + tecnico(notas + (E && E.cobertura_bairros && m.vinculos !== undefined ? '<p class="nota">Empregos localizados pelo CEP do estabelecimento (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro). A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>' : ''));
+    return h + '</section>' + tecnico(notas + (E && E.cobertura_bairros && m.vinculos !== undefined ? '<p class="nota">Empregos localizados pelo CEP do estabelecimento (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro). A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>' : ''));
   }
   function barrasSaldo() {
     var meses = E.caged.meses.map(function (x) { return { mes: x[0], saldo: x[1] - x[2] }; });
@@ -611,12 +611,12 @@
       h += cartao('Mercado de trabalho formal (RAIS ' + E.ano_rais + ')', '<p class="dica">Sem dados de emprego formal para este bairro.</p>');
     }
     var pf = E.perfil;
-    h += '<details class="cartao-ficha larga contexto"><summary>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</summary>' +
+    h += '<div class="cartao-ficha larga contexto"><h4>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</h4>' +
       '<h5>Saldo de empregos por mês' + info('saldoMes') + '</h5>' + barrasSaldo() +
       '<p class="nota">Admissões menos desligamentos (Novo CAGED), da cidade inteira: o CAGED não está separado por bairro neste painel.</p>' +
       '<h5>Perfil dos trabalhadores' + info('perfil') + '</h5><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>' +
       '<div class="ficha-grade"><div><h5>Sexo</h5>' + percentuais(pf.sexo) + '<h5>Faixa etária</h5>' + percentuais(pf.faixa_etaria) + '</div>' +
-      '<div><h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego) + '</div></div></details>';
+      '<div><h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego) + '</div></div></div>';
     return h;
   }
   // ------------------------------------------------------------------ seleção

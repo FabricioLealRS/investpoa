@@ -1119,3 +1119,12 @@ table.comp .ext-max { color: #1d5f8a; }
 table.comp .ext-min { color: #8a5a00; }
 .nota.aviso-limite { padding: 6px 9px; border-radius: 7px; background: #fff6e4; color: #6b4a00; }
 .chip-bairro { max-width: 100%; }
+
+.aprofundar-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 22px 0 12px; padding-top: 18px; border-top: 2px solid var(--linha-forte); }
+.aprofundar-cab h2 { margin: 0; font-size: 1.3rem; }
+.aprofundar-cab span { color: var(--apagado); font-size: .9rem; }
+section.aprofundar { border: 0; background: none; margin: 0; }
+section.aprofundar > :not(.aprofundar-cab) { margin-inline: 0; }
+section.aprofundar-bairro > .ficha-grade { margin: 0 0 14px; }
+.kpis-mais { border: 0; padding: 0; background: none; }
+.kpis-mais-titulo { margin: 14px 0 8px; font-size: 1rem; color: var(--apagado); }
