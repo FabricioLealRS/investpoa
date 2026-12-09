@@ -1013,14 +1013,14 @@ dialog > form { margin-top: 15px; }
 @media (max-width: 760px) { .setor-escolha { grid-template-columns: 1fr; } }
 .trio.quatro.cinco { grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
 .tabela-media { max-height: 380px; overflow: auto; }
-/* Sete itens no menu: abaixo de 1300px o menu desce para a segunda linha do topo, para não cobrir os logos. */
-@media (max-width: 1300px) {
+/* Seis itens no menu: abaixo de 1120px o menu desce para a segunda linha do topo, para não cobrir os logos. */
+@media (max-width: 1120px) {
   :root { --altura-topo: 118px; }
   .topo-miolo { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0 0; }
   .menu { grid-area: 2 / 1 / 3 / -1; gap: 17px; }
 }
-@media (min-width: 1301px) and (max-width: 1520px) {
-  .menu { gap: 14px; }
+@media (min-width: 1121px) and (max-width: 1440px) {
+  .menu { gap: 16px; }
   .menu a { font-size: .86rem; }
   .topo-logos img { height: 30px; width: auto; }
 }
