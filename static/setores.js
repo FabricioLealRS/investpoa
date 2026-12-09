@@ -104,20 +104,21 @@
     var mei = at ? 100 * g.mei / at : null, srv = at ? 100 * g.mei_srv / at : null;
     var v = vinculos(g), tam = tamanhoMedio(g), s12 = saldo12(g);
     document.getElementById('setor-resumo').innerHTML = '<strong>' + P.esc(g.n) + '</strong><br><span class="nota">Grupo ' + g.c + ' da CNAE · ' + P.esc(S.secoes[g.s] || '') + '</span>';
-    document.getElementById('kpis').innerHTML =
-      P.numero(P.num(at), 'empresas ativas (' + P.fmt1.format(100 * at / totalAtivas) + '% da cidade)', '', 'setorAtivas') +
+    var kP = P.numero(P.num(at), 'empresas ativas (' + P.fmt1.format(100 * at / totalAtivas) + '% da cidade)', '', 'setorAtivas') +
       P.numero(cr === null ? '–' : (cr >= 0 ? '+' : '−') + P.fmt1.format(Math.abs(cr)) + '%', 'crescimento médio por ano, ' + anos[iIni] + ' a ' + anos[iFim] + ' (cidade: ' + P.pct(cidadeCresc) + ')', '', 'setorCresc') +
-      P.numero(P.num(aberturasMedias(g)), 'aberturas por ano, em média (' + anos[iIni + 1] + ' a ' + anos[iFim] + ')', '', 'setorAberturas') +
       P.numero(sv3 === null ? '–' : P.fmt.format(Math.round(sv3)) + ' de 100', 'seguiam ativas 3 anos após abrir (cidade: ' + Math.round(cidadeSv3) + ')', '', 'setorSv3') +
+      P.numero(g.rais && g.rais[3] ? reais(g.rais[3]) : '–', 'remuneração mediana mensal (RAIS ' + S.ano_rais + ')', '', 'setorRem');
+    var kM = P.numero(P.num(aberturasMedias(g)), 'aberturas por ano, em média (' + anos[iIni + 1] + ' a ' + anos[iFim] + ')', '', 'setorAberturas') +
       P.numero(g.idade_media === null ? '–' : P.fmt1.format(g.idade_media) + ' anos', 'idade média das empresas ativas', '', 'setorIdade') +
       P.numero(P.pct(mei), 'são MEI' + (srv >= 1 ? ' (' + P.pct(srv) + ' em atividades de serviço a empresas, estimativa pela CNAE)' : ''), '', 'mei') +
       P.numero(P.num(v), 'empregos formais (RAIS ' + S.ano_rais + ')' + (tam ? ', ' + P.fmt1.format(tam) + ' por empregador' : ''), '', 'setorEmpregos') +
-      P.numero(g.rais && g.rais[3] ? reais(g.rais[3]) : '–', 'remuneração mediana mensal (RAIS ' + S.ano_rais + ')', '', 'setorRem') +
       P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(S.caged_periodo[1]), '', 'setorSaldo') +
       P.numero(g.caged && g.caged[2] ? reais(g.caged[2]) : '–', 'salário mediano de admissão (12 meses)', '', 'salarioAdmissao') +
       P.numero(g.cap_med_nm ? reais(g.cap_med_nm) : '–', 'capital social mediano das empresas fora do MEI' + (g.cap_med ? ' (com MEI: ' + reais(g.cap_med) + ')' : ''), '', 'setorCapital') +
       P.numero(milhoes(massa(g)), 'massa salarial mensal dos empregos formais (RAIS ' + S.ano_rais + ')' +
         (massa(g) && S.massa_cidade ? ', ' + P.fmt1.format(100 * massa(g) / S.massa_cidade) + '% da cidade' : ''), '', 'setorMassa');
+    document.getElementById('kpis').innerHTML = kP +
+      '<details class="kpis-mais"><summary>Mais indicadores do setor: aberturas, idade, MEI, empregos, capital e massa salarial</summary><div class="kpis">' + kM + '</div></details>';
 
     // Porte das empresas: o setor ao lado da cidade, em % das empresas ativas.
     if (g.portes) {
