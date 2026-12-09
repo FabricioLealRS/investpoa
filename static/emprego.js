@@ -23,6 +23,14 @@
   var empregadores = E.empregadores || null;
   var adm12 = P.soma(ult12.map(function (m) { return m[1]; })), des12 = P.soma(ult12.map(function (m) { return m[2]; }));
   var totalCnpj = P.soma(T.bairros.map(function (b) { return b.est[ULT]; }));
+  var MASSA = E.massa_salarial || { secoes: {}, bairros: {} };
+  function milhoes(v) { return v === null || v === undefined ? '–' : v >= 1e9 ? 'R$ ' + P.fmt1.format(v / 1e9) + ' bi' : 'R$ ' + P.fmt1.format(v / 1e6) + ' mi'; }
+  // Grandes grupos da CBO 2002 (primeiro dígito do código da ocupação).
+  var CBO_GG = { '0': 'Forças armadas, policiais e bombeiros militares', '1': 'Dirigentes e gerentes', '2': 'Profissionais das ciências e das artes',
+    '3': 'Técnicos de nível médio', '4': 'Trabalhadores de serviços administrativos', '5': 'Trabalhadores dos serviços e vendedores do comércio',
+    '6': 'Trabalhadores agropecuários, florestais e da pesca', '7': 'Trabalhadores da produção industrial (sistemas discretos)',
+    '8': 'Trabalhadores da produção industrial (sistemas contínuos)', '9': 'Trabalhadores de reparação e manutenção' };
+  function cboFmt(c) { return c.length === 6 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
   var Rk = RP || R;  // números do setor privado quando houver: a administração pública distorce média e desigualdade
   var sufixo = RP ? ' no setor privado' : '';
   document.getElementById('kpis').innerHTML =
@@ -34,7 +42,8 @@
     P.numero(P.fmt2.format(Rk.gini), 'índice de Gini da remuneração' + sufixo, '', 'gini') +
     P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo, '', 'p90p10') +
     P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)', '', 'saldo12') +
-    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses', '', 'salarioAdmissao') : '');
+    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses', '', 'salarioAdmissao') : '') +
+    (E.massa ? P.numero(milhoes(E.massa), 'massa salarial mensal dos empregos formais (RAIS ' + E.ano_rais + ')', '', 'massa') : '');
 
   function pares(lista) { return { labels: lista.map(function (x) { return x[0]; }), data: lista.map(function (x) { return x[1]; }) }; }
   function barraH(id, lista, cor, titulo) {
@@ -60,6 +69,20 @@
         { t: 'Desligamentos', v: function (m) { return m[2]; }, f: P.num },
         { t: 'Saldo', v: function (m) { return m[1] - m[2]; }, f: function (v) { return (v >= 0 ? '+' : '−') + P.num(Math.abs(v)); } }
       ], meses, { i: 0, d: -1 });
+      var O = E.ocupacoes;
+      if (O && O.ocupacoes && O.ocupacoes.length) {
+        document.getElementById('periodo-ocupacoes').textContent = rotuloMes(O.inicio) + ' a ' + rotuloMes(O.fim);
+        P.tabela('t-ocupacoes', [
+          { t: 'Ocupação (código CBO 2002)', esq: true, v: function (x) { return x[0]; }, f: function (v) { return cboFmt(v); } },
+          { t: 'Grande grupo da CBO', esq: true, v: function (x) { return CBO_GG[x[0][0]] || '–'; } },
+          { t: 'Admissões', v: function (x) { return x[1]; }, f: P.num },
+          { t: 'Desligamentos', v: function (x) { return x[2]; }, f: P.num },
+          { t: 'Saldo', v: function (x) { return x[1] - x[2]; }, f: function (v) { return (v >= 0 ? '+' : '−') + P.num(Math.abs(v)); } },
+          { t: 'Salário mediano de admissão', v: function (x) { return x[3]; }, f: function (v) { return v === null || v === undefined ? '–' : P.reais.format(v); } }
+        ], O.ocupacoes, { i: 2, d: -1 }, 'emprego-ocupacoes-12-meses');
+      } else {
+        document.getElementById('bloco-ocupacoes').hidden = true;
+      }
     },
     bairros: function () {
       var top = linhasBairro.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 20);
@@ -81,6 +104,24 @@
         { t: 'Empresas ativas (CNPJ)', v: function (b) { return cnpj[b.c] || null; }, f: P.num },
         { t: 'Vínculos por empresa ativa', v: function (b) { return cnpj[b.c] ? b.v / cnpj[b.c] : null; }, f: function (v) { return v === null ? '–' : P.fmt1.format(v); } }
       ], linhasBairro, { i: 1, d: -1 });
+      // Massa salarial estimada por bairro, por seção da CNAE (mesmo modelo da remuneração esperada).
+      var nomeSecao = {}; E.vinculos_setor.forEach(function (x) { nomeSecao[x[0]] = x[1]; });
+      var mb = Object.keys(MASSA.bairros).map(function (c) {
+        var s = MASSA.bairros[c], ks = Object.keys(s).sort(function (a, b) { return s[b] - s[a]; }), t = P.soma(ks.map(function (k) { return s[k]; }));
+        return { c: c, n: nomes[c] || c, t: t, s1: ks[0], p1: t ? 100 * s[ks[0]] / t : null, v: E.bairros[c] ? E.bairros[c].vinculos : null };
+      });
+      var totalMb = P.soma(mb.map(function (r) { return r.t; }));
+      if (mb.length) {
+        P.tabela('t-massabairro', [
+          { t: 'Bairro', esq: true, v: function (r) { return r.n; } },
+          { t: 'Massa salarial mensal estimada', v: function (r) { return r.t; }, f: milhoes },
+          { t: '% da massa localizada em bairros', v: function (r) { return totalMb ? 100 * r.t / totalMb : null; }, f: P.pct },
+          { t: 'Seção com a maior massa', esq: true, v: function (r) { return nomeSecao[r.s1] || r.s1; } },
+          { t: '% da massa do bairro nessa seção', v: function (r) { return r.p1; }, f: P.pct }
+        ], mb, { i: 1, d: -1 }, 'emprego-massa-salarial-bairros');
+      } else {
+        document.getElementById('bloco-massabairro').hidden = true;
+      }
     },
     perfil: function () {
       var pf = E.perfil;
@@ -141,6 +182,10 @@
         { t: 'Remuneração média', v: function (x) { return rem[x[0]] ? rem[x[0]][3] : null; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } },
         { t: 'Salário de admissão (mediana, 12 meses)', v: function (x) { var sa = E.salario_admissao && E.salario_admissao.secoes; return sa && sa[x[0]] ? sa[x[0]] : null; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } }
       ], E.vinculos_setor, { i: 1, d: -1 });
+      var ms = E.vinculos_setor.filter(function (x) { return MASSA.secoes[x[0]]; }).map(function (x) { return [x[1], +(MASSA.secoes[x[0]] / 1e6).toFixed(1)]; })
+        .sort(function (a, b) { return b[1] - a[1]; });
+      if (ms.length) barraH('g-massasetor', ms, '#237d69', 'R$ milhões por mês');
+      else document.getElementById('bloco-massasetor').hidden = true;
     },
     cruzamento: function () {
       var a = linhasBairro.filter(function (b) { return cnpj[b.c] > 0 && b.v > 0; });

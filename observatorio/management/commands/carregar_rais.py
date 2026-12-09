@@ -36,7 +36,8 @@ class Command(BaseCommand):
             if not arq.is_file():
                 raise CommandError(f'{arq} não existe; rode baixar_fontes rais.')
         self.stdout.write(f'RAIS {ano}: lendo estabelecimentos…')
-        grupos, n_estab, empregadores = emprego.ler_estabelecimentos(estab)
+        self.estoque = {}
+        grupos, n_estab, empregadores = emprego.ler_estabelecimentos(estab, self.estoque)
         self.stdout.write(f'  {n_estab:,} estabelecimentos de Porto Alegre, {empregadores:,} com vínculo ativo. Lendo vínculos (arquivo grande)…')
         r = emprego.ler_vinculos(vinc)
         self.stdout.write(f'  {r["lidas"]:,} linhas lidas; {r["ativos"]:,} vínculos ativos ({r["publicos"]:,} na administração pública; natureza '
@@ -56,7 +57,14 @@ class Command(BaseCommand):
         hoje = date.today()
         m.ResumoCidade.objects.update_or_create(chave='emprego', defaults={'dados': {
             'gerado_em': hoje.strftime('%d/%m/%Y'), 'ano_rais': ano, 'vinculos_ativos': p['ativos'], 'estabelecimentos': p['estabelecimentos'],
-            'empregadores': empregadores, 'vinculos_publicos': p['publicos'], 'cobertura_bairros': cobertura}})
+            'empregadores': empregadores, 'vinculos_publicos': p['publicos'], 'cobertura_bairros': cobertura, 'massa': p['massa']}})
+        # Vínculos CLT ativos em 31/12 no Brasil, no RS e em Porto Alegre: denominador do saldo do CAGED na conjuntura comparada.
+        m.ResumoCidade.objects.update_or_create(chave='estoque_clt', defaults={'dados': {'ano': ano, **self.estoque}})
+        # Massa salarial mensal por seção (cidade, observada) e por bairro e seção (estimada pelo CEP e pela remuneração esperada).
+        m.ResumoCidade.objects.update_or_create(chave='massa_setores', defaults={'dados': {
+            letra: d['massa'] for letra, d in p['setores'].items() if d.get('massa')}})
+        m.ResumoCidade.objects.update_or_create(chave='massa_bairros', defaults={'dados': {
+            cod: v['massa_secoes'] for cod, v in estimado.items() if v.get('massa_secoes')}})
         m.ResumoCidade.objects.update_or_create(chave='remuneracao', defaults={'dados': p['resumo']})
         m.ResumoCidade.objects.update_or_create(chave='emprego_grupos', defaults={'dados': {
             g: {**d, 'empregadores': (self.empregadores_grupo.get(g) or [None])[0]} for g, d in p['grupos'].items()}})

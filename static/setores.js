@@ -32,11 +32,17 @@
   function vinculos(g) { return g.rais ? g.rais[0] : null; }
   function tamanhoMedio(g) { return g.rais && g.rais[4] ? g.rais[0] / g.rais[4] : null; }
   function aberturasMedias(g) { return P.media(g.ab.slice(iIni + 1, iFim + 1)); }
+  function massa(g) { return g.rais && g.rais[5] ? g.rais[5] : null; }
+  function milhoes(v) { return v === null || v === undefined ? '–' : v >= 1e9 ? 'R$ ' + P.fmt1.format(v / 1e9) + ' bi' : 'R$ ' + P.fmt1.format(v / 1e6) + ' mi'; }
+  // Porte: [não informado, MEI, micro, pequeno porte, demais], só empresas ativas.
+  var PORTES = ['Não informado', 'MEI', 'Microempresa', 'Pequeno porte', 'Demais portes'];
+  function pctMicroPequena(g) { var a = ativas(g); return g.portes && a ? 100 * (g.portes[2] + g.portes[3]) / a : null; }
 
   // Cidade (soma dos setores), para comparação.
-  var cidade = { est: new Array(nAnos).fill(0), sv: { '0': new Array(2 * H.length).fill(0), '1': new Array(2 * H.length).fill(0) } };
+  var cidade = { est: new Array(nAnos).fill(0), sv: { '0': new Array(2 * H.length).fill(0), '1': new Array(2 * H.length).fill(0) }, portes: [0, 0, 0, 0, 0] };
   grupos.forEach(function (g) {
     g.est.forEach(function (x, i) { cidade.est[i] += x; });
+    if (g.portes) g.portes.forEach(function (x, i) { cidade.portes[i] += x; });
     ['0', '1'].forEach(function (k) { g.sv[k].forEach(function (x, i) { cidade.sv[k][i] += x; }); });
   });
   var cidadeCresc = crescimento(cidade), cidadeSv3 = sobrev(svTotal(cidade), 3), cidadeSv3Neg = sobrev(cidade.sv['0'], 3);
@@ -108,7 +114,23 @@
       P.numero(P.num(v), 'empregos formais (RAIS ' + S.ano_rais + ')' + (tam ? ', ' + P.fmt1.format(tam) + ' por empregador' : ''), '', 'setorEmpregos') +
       P.numero(g.rais && g.rais[3] ? reais(g.rais[3]) : '–', 'remuneração mediana mensal (RAIS ' + S.ano_rais + ')', '', 'setorRem') +
       P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(S.caged_periodo[1]), '', 'setorSaldo') +
-      P.numero(g.caged && g.caged[2] ? reais(g.caged[2]) : '–', 'salário mediano de admissão (12 meses)', '', 'salarioAdmissao');
+      P.numero(g.caged && g.caged[2] ? reais(g.caged[2]) : '–', 'salário mediano de admissão (12 meses)', '', 'salarioAdmissao') +
+      P.numero(g.cap_med_nm ? reais(g.cap_med_nm) : '–', 'capital social mediano das empresas fora do MEI' + (g.cap_med ? ' (com MEI: ' + reais(g.cap_med) + ')' : ''), '', 'setorCapital') +
+      P.numero(milhoes(massa(g)), 'massa salarial mensal dos empregos formais (RAIS ' + S.ano_rais + ')' +
+        (massa(g) && S.massa_cidade ? ', ' + P.fmt1.format(100 * massa(g) / S.massa_cidade) + '% da cidade' : ''), '', 'setorMassa');
+
+    // Porte das empresas: o setor ao lado da cidade, em % das empresas ativas.
+    if (g.portes) {
+      var pctPorte = function (arr) { var t = P.soma(arr); return arr.map(function (x) { return t ? Math.round(1000 * x / t) / 10 : null; }); };
+      var ps = pctPorte(g.portes), pc = pctPorte(cidade.portes);
+      var CORES_PORTE = ['#c9d2e3', '#9a561c', '#4675c1', '#2458ba', '#14213a'];
+      P.grafico('g-porte', { type: 'bar', data: { labels: ['Setor', 'Cidade'], datasets: PORTES.map(function (r, i) {
+        return { label: r, data: [ps[i], pc[i]], backgroundColor: CORES_PORTE[i] };
+      }) }, options: { indexAxis: 'y', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + P.fmt1.format(c.raw) + '%'; } } } },
+        scales: { x: { stacked: true, max: 100, title: { display: true, text: '% das empresas ativas' } }, y: { stacked: true } } } });
+      document.getElementById('nota-porte').textContent = P.num(g.portes[2]) + ' microempresas, ' + P.num(g.portes[3]) + ' de pequeno porte, ' +
+        P.num(g.portes[4]) + ' dos demais portes e ' + P.num(g.portes[1]) + ' MEI.';
+    }
 
     // Leitura automática: só descreve, com comparação à cidade.
     var f = [];
@@ -196,7 +218,10 @@
     { t: 'Empregos (RAIS)', v: vinculos, f: P.num },
     { t: 'Remuneração mediana', v: function (g) { return g.rais ? g.rais[3] || null : null; }, f: reais },
     { t: 'Saldo 12 meses', v: saldo12, f: sinal },
-    { t: 'Salário de admissão', v: function (g) { return g.caged ? g.caged[2] || null : null; }, f: reais }
+    { t: 'Salário de admissão', v: function (g) { return g.caged ? g.caged[2] || null : null; }, f: reais },
+    { t: '% micro e pequenas', v: pctMicroPequena, f: P.pct },
+    { t: 'Capital social mediano (fora do MEI)', v: function (g) { return g.cap_med_nm || null; }, f: reais },
+    { t: 'Massa salarial mensal (RAIS)', v: massa, f: milhoes }
   ];
   function tabelaSetores() {
     var l = selSecao.value;

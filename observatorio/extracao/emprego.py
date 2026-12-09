@@ -97,7 +97,8 @@ def ler_vinculos(caminho, escrever=lambda t: None):
          'rem': [], 'rem_secao': defaultdict(list), 'rem_tempo': defaultdict(list), 'rem_sexo': defaultdict(list),
          'faixas_sm': [0] * len(FAIXAS_SM), 'celulas': defaultdict(lambda: [0, 0.0, 0]), 'lidas': 0, 'so_trabalho': 0,
          'publicos': 0, 'rem_priv': [], 'setor_pub': Counter(), 'natureza_no_arquivo': False,
-         'grupo_n': Counter(), 'grupo_pub': Counter(), 'rem_grupo': defaultdict(list)}
+         'grupo_n': Counter(), 'grupo_pub': Counter(), 'rem_grupo': defaultdict(list),
+         'massa': 0.0, 'massa_secao': defaultdict(float), 'massa_grupo': defaultdict(float)}
     primeira = True
     v_nat = None
     for linha in leitura.linhas_7z(caminho):
@@ -143,6 +144,10 @@ def ler_vinculos(caminho, escrever=lambda t: None):
                 r['rem_priv'].append(nom)
             r['rem_secao'][sec].append(nom)
             r['rem_grupo'][grupo].append(nom)
+            # Massa salarial: soma das remunerações médias mensais dos vínculos ativos em 31/12 (um mês típico do ano).
+            r['massa'] += nom
+            r['massa_secao'][sec] += nom
+            r['massa_grupo'][grupo] += nom
             if tempo in TEMPO_EMPREGO:
                 r['rem_tempo'][tempo].append(nom)
             if sexo in SEXO:
@@ -155,11 +160,19 @@ def ler_vinculos(caminho, escrever=lambda t: None):
     return r
 
 
-def ler_estabelecimentos(caminho):
+E_VINC_CLT, E_UF = 6, 20
+UF_RS = '43'
+
+
+def ler_estabelecimentos(caminho, estoque=None):
     """Estabelecimentos de Porto Alegre agrupados por (CEP, atividade, tamanho, público): só somas, sem CNPJ nem nome.
-    Devolve (grupos, total de declarações, empregadores = estabelecimentos com pelo menos um vínculo ativo em 31/12)."""
+    Devolve (grupos, total de declarações, empregadores = estabelecimentos com pelo menos um vínculo ativo em 31/12).
+    Se `estoque` (dict) vier, soma nele os vínculos CLT ativos em 31/12 do Brasil, do RS e de Porto Alegre (denominador da conjuntura comparada:
+    o CAGED cobre só o emprego com carteira)."""
     import csv
     alvo = MUNICIPIO.encode()
+    if estoque is not None:
+        estoque.update(br=0, rs=0, poa=0)
     grupos = defaultdict(lambda: {'vinculos': 0, 'estabelecimentos': 0, 'maior': 0})
     total = empregadores = 0
     primeira = True
@@ -167,6 +180,16 @@ def ler_estabelecimentos(caminho):
         if primeira:
             primeira = False
             continue
+        if estoque is not None:
+            f = linha.split(b',')
+            if len(f) == COLUNAS_ESTAB:
+                clt = _inteiro(f[E_VINC_CLT].decode('latin-1')) or 0
+                if clt > 0:
+                    estoque['br'] += clt
+                    if f[E_UF].strip(b'" ') == UF_RS.encode():
+                        estoque['rs'] += clt
+                        if f[E_MUN].strip(b'" ') == alvo:
+                            estoque['poa'] += clt
         if alvo not in linha:
             continue
         c = next(csv.reader([linha.decode('latin-1')], delimiter=','))
@@ -203,18 +226,18 @@ def montar_painel(r, estabelecimentos_total, ano, secoes):
         resumo_privado['razao_p90_p10'] = round(resumo_privado['p90'] / resumo_privado['p10'], 1) if resumo_privado['p10'] else None
         resumo_privado['vinculos'] = r['ativos'] - r['publicos']
     return {
-        'ano': ano, 'ativos': r['ativos'], 'estabelecimentos': estabelecimentos_total, 'resumo': resumo,
+        'ano': ano, 'ativos': r['ativos'], 'estabelecimentos': estabelecimentos_total, 'resumo': resumo, 'massa': round(r['massa']),
         'resumo_privado': resumo_privado, 'publicos': r['publicos'], 'natureza_no_arquivo': r['natureza_no_arquivo'],
         'perfil': {'sexo': dist(r['sexo'], SEXO), 'faixa_etaria': dist(r['faixa'], FAIXA_ETARIA),
                    'escolaridade': dist(r['escol'], ESCOLARIDADE), 'tempo_emprego': dist(r['tempo'], TEMPO_EMPREGO)},
         'faixas_sm': [[nome, n] for (_, nome), n in zip(FAIXAS_SM, r['faixas_sm'])],
         'rem_sexo': [[SEXO[k], resumo_salarios(v)['media'], resumo_salarios(v)['p50']] for k, v in sorted(r['rem_sexo'].items())],
         'rem_tempo': [[TEMPO_EMPREGO[k], resumo_salarios(r['rem_tempo'][k])['media']] for k in TEMPO_EMPREGO if r['rem_tempo'].get(k)],
-        'setores': {s: {'vinculos': r['setor_n'].get(s) or None,
+        'setores': {s: {'vinculos': r['setor_n'].get(s) or None, 'massa': round(r['massa_secao'][s]) if r['massa_secao'].get(s) else None,
                         **({'rem_n': len(r['rem_secao'][s]), 'rem_media': resumo_salarios(r['rem_secao'][s])['media'],
                             'rem_mediana': resumo_salarios(r['rem_secao'][s])['p50']} if len(r['rem_secao'].get(s, [])) >= MIN_VINCULOS else {})}
                     for s in secoes},
-        'grupos': {g: {'vinculos': n, 'publicos': r['grupo_pub'].get(g, 0),
+        'grupos': {g: {'vinculos': n, 'publicos': r['grupo_pub'].get(g, 0), 'massa': round(r['massa_grupo'][g]) if r['massa_grupo'].get(g) else None,
                        **({'rem_n': len(r['rem_grupo'][g]), 'rem_media': resumo_salarios(r['rem_grupo'][g])['media'],
                            'rem_mediana': resumo_salarios(r['rem_grupo'][g])['p50']} if len(r['rem_grupo'].get(g, [])) >= MIN_VINCULOS else {})}
                    for g, n in r['grupo_n'].items() if g.isdigit()},
@@ -304,7 +327,7 @@ def estimar_bairros(grupos, celulas, bairros):
     de atividades e portes (médias da cidade por CNAE × tamanho), não o salário observado no bairro."""
     opcoes, _ = ceps_por_bairro()
     medias = medias_por_porte(celulas)
-    por_bairro = {b: {'porte': Counter(), 'estab': 0, 'maior': 0, 'privados': 0, 'secoes': Counter()} for b in bairros}
+    por_bairro = {b: {'porte': Counter(), 'estab': 0, 'maior': 0, 'privados': 0, 'secoes': Counter(), 'porte_secao': defaultdict(Counter)} for b in bairros}
     total = localizados_cidade = 0
     for (cep, cnae, tam, pub), g in grupos.items():
         total += g['vinculos']
@@ -319,6 +342,7 @@ def estimar_bairros(grupos, celulas, bairros):
                 b['estab'] += g['estabelecimentos']
                 b['maior'] = max(b['maior'], g['maior'])
                 b['secoes'][_secao(cnae[:5])] += g['vinculos']
+                b['porte_secao'][_secao(cnae[:5])][cnae, tam] += g['vinculos']
                 if not pub:
                     b['privados'] += g['vinculos']
     saida = {}
@@ -327,31 +351,51 @@ def estimar_bairros(grupos, celulas, bairros):
         if localizados < MIN_VINCULOS or b['estab'] < MIN_ESTABELECIMENTOS or 2 * b['maior'] > localizados:
             continue
         media = _ponderar(b['porte'], medias)
+        # Massa salarial estimada por seção: vínculos da seção × remuneração esperada da seção (mesmo modelo da remuneração do bairro).
+        massa = {}
+        for s, pesos in b['porte_secao'].items():
+            ms = _ponderar(pesos, medias)
+            if ms is not None:
+                massa[s] = round(float(ms) * sum(pesos.values()))
         saida[cod] = {'vinculos': localizados, 'estabelecimentos': b['estab'], 'media': round(media) if media is not None else None,
-                      'privados': b['privados'], 'secoes': dict(b['secoes'])}
+                      'privados': b['privados'], 'secoes': dict(b['secoes']), 'massa_secoes': massa}
     cobertura = round(100 * localizados_cidade / total, 1) if total else None
     return saida, cobertura
 
 
 # ------------------------------------------------------------------ CAGED
 
-C_COMPETENCIA, C_MUN, C_SECAO, C_SUBCLASSE, C_SALDO, C_INTERMITENTE, C_SALARIO = 0, 3, 4, 5, 6, 18, 20
+C_COMPETENCIA, C_UF, C_MUN, C_SECAO, C_SUBCLASSE, C_SALDO, C_CBO, C_INTERMITENTE, C_SALARIO = 0, 2, 3, 4, 5, 6, 7, 18, 20
 COLUNAS_CAGED = {'MOV': 28, 'FOR': 28, 'EXC': 30}
 SALARIO_MIN, SALARIO_MAX = 300, 200000  # fora disso é erro de declaração ou salário por hora/tarefa
 
 
-def ler_caged(caminho, tipo, salarios=None):
+def ler_caged(caminho, tipo, salarios=None, extra=None):
     """Admissões e desligamentos de Porto Alegre por (mês de movimentação, seção, grupo da CNAE): MOV e FOR somam, EXC retira a
-    movimentação original. Se `salarios` (dict) vier, guarda nele o salário de cada admissão (sem trabalho intermitente) por (mês, seção, grupo)."""
+    movimentação original. Se `salarios` (dict) vier, guarda nele o salário de cada admissão (sem trabalho intermitente) por (mês, seção, grupo).
+    Se `extra` (dict) vier, soma nele: 'uf' → {(mês, 'br'|'rs', ±1): movimentações} para comparar Porto Alegre com o RS e o Brasil, e
+    'cbo' → {(mês, ocupação CBO 2002, ±1): movimentações} de Porto Alegre, com os salários de admissão em 'cbo_sal' → {(mês, CBO): [salários]}."""
     import csv
     alvo = MUNICIPIO.encode()
+    rs = UF_RS.encode()
     peso = -1 if tipo == 'EXC' else 1
     saida = defaultdict(int)
+    if extra is not None:
+        for k in ('uf', 'cbo'):
+            extra.setdefault(k, defaultdict(int))
+        extra.setdefault('cbo_sal', {})
     primeira = True
     for linha in leitura.linhas_7z(caminho):
         if primeira:
             primeira = False
             continue
+        if extra is not None:
+            f = linha.split(b';', 7)
+            if len(f) >= 7 and f[C_SALDO] in (b'1', b'-1'):
+                mes, s = f[C_COMPETENCIA].decode(), int(f[C_SALDO])
+                extra['uf'][mes, 'br', s] += peso
+                if f[C_UF] == rs:
+                    extra['uf'][mes, 'rs', s] += peso
         if alvo not in linha:
             continue
         c = next(csv.reader([linha.decode('utf-8-sig')], delimiter=';'))
@@ -363,8 +407,13 @@ def ler_caged(caminho, tipo, salarios=None):
         if saldo in (1, -1):
             chave = (c[C_COMPETENCIA].strip(), c[C_SECAO].strip() or '?', c[C_SUBCLASSE].strip()[:3])
             saida[(*chave, saldo)] += peso
+            cbo = c[C_CBO].strip()
+            if extra is not None and cbo.isdigit():
+                extra['cbo'][chave[0], cbo, saldo] += peso
             if salarios is not None and saldo == 1 and tipo != 'EXC' and c[C_INTERMITENTE].strip() != '1':
                 sal = _num(c[C_SALARIO])
                 if sal is not None and SALARIO_MIN <= sal <= SALARIO_MAX:
                     salarios.setdefault(chave, []).append(sal)
+                    if extra is not None and cbo.isdigit():
+                        extra['cbo_sal'].setdefault((chave[0], cbo), []).append(sal)
     return saida

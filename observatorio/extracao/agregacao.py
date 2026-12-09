@@ -23,6 +23,7 @@ DIVISOES = [('A', 1, 3), ('B', 5, 9), ('C', 10, 33), ('D', 35, 35), ('E', 36, 39
 DIVISAO_SECAO = {d: letra for letra, ini, fim in DIVISOES for d in range(ini, fim + 1)}
 PORTE = {'01': 2, '03': 3, '05': 4}  # microempresa, pequeno porte, demais; 1 = MEI; 0 = não informado
 SOBREVIVENCIA_ANOS = (1, 2, 3, 5)
+MIN_CAPITAL = 30  # empresas com capital informado para mostrar a mediana do setor
 DESENQUADRAMENTO_FOLGA = timedelta(days=90)  # saiu do MEI e continuou ativa pelo menos 90 dias: mudou de regime, não fechou
 
 
@@ -145,7 +146,8 @@ def agregar_panorama(competencia):
     sobrev = defaultdict(lambda: {k: [0, 0] for k in SOBREVIVENCIA_ANOS})
     # Setores (grupo da CNAE, 3 dígitos), cidade inteira: série anual e sobrevivência de todas as coortes somadas, por nasceu MEI.
     G = defaultdict(lambda: {'est': [0] * n, 'ab': [0] * n, 'enc': [0] * n, 'adm': [0] * n, 'mei': 0, 'mei_srv': 0, 'filiais': 0,
-                             'soma_idade': 0.0, 'sv': {0: {k: [0, 0] for k in SOBREVIVENCIA_ANOS}, 1: {k: [0, 0] for k in SOBREVIVENCIA_ANOS}}})
+                             'soma_idade': 0.0, 'sv': {0: {k: [0, 0] for k in SOBREVIVENCIA_ANOS}, 1: {k: [0, 0] for k in SOBREVIVENCIA_ANOS}},
+                             'portes': [0] * 5, 'cap': [], 'cap_nm': []})
     todos_capitais = []
     # Estabelecimentos sem bairro identificado entram nos totais da cidade (série mensal, sobrevivência, setores), mas não nos bairros.
     sem_bairro = {**{k: [0] * n for k in chaves_serie}, 'idade': [0] * 4, 'portes': [0] * 5, 'secoes': Counter(), 'soma_idade': 0.0, 'capital': []}
@@ -221,9 +223,16 @@ def agregar_panorama(competencia):
             g['soma_idade'] += max(0.0, (hoje - ini).days / 365.25)
             if not matriz:
                 g['filiais'] += 1
-            if mei_em(s, hoje):
+            mei_hoje = mei_em(s, hoje)
+            if mei_hoje:
                 g['mei'] += 1
                 g['mei_srv'] += servico
+            # Porte e capital social do setor (cidade): porte como no bairro (MEI pelas datas de opção; os demais pelo porte declarado).
+            g['portes'][1 if mei_hoje else PORTE.get(porte, 0)] += 1
+            if capital is not None:
+                g['cap'].append(capital)
+                if not mei_hoje:
+                    g['cap_nm'].append(capital)
             anos_vida = max(0.0, (hoje - ini).days / 365.25)
             b['idade'][faixa(anos_vida)] += 1
             b['soma_idade'] += anos_vida
@@ -247,7 +256,11 @@ def agregar_panorama(competencia):
         ativas = g['est'][-1]
         grupos[cod_g] = {'est': g['est'], 'ab': g['ab'], 'enc': g['enc'], 'adm': g['adm'], 'mei': g['mei'], 'mei_srv': g['mei_srv'],
                          'filiais': g['filiais'], 'idade_media': round(g['soma_idade'] / ativas, 1) if ativas else None,
-                         'sv': {str(nm): [v for k in SOBREVIVENCIA_ANOS for v in g['sv'][nm][k]] for nm in (0, 1)}}
+                         'sv': {str(nm): [v for k in SOBREVIVENCIA_ANOS for v in g['sv'][nm][k]] for nm in (0, 1)},
+                         # [não informado, MEI, micro, pequeno porte, demais] e capital social mediano (todas e sem MEI), só com 30 empresas ou mais.
+                         'portes': g['portes'],
+                         'cap_med': round(statistics.median(g['cap'])) if len(g['cap']) >= MIN_CAPITAL else None,
+                         'cap_med_nm': round(statistics.median(g['cap_nm'])) if len(g['cap_nm']) >= MIN_CAPITAL else None}
     meta = {'competencia': competencia, 'anos': anos, 'cap_teto': round(teto),
             'sem_bairro': {'est': sem_bairro['est'], 'ab': sem_bairro['ab'], 'sai_enc': sem_bairro['sai_enc'], 'sai_adm': sem_bairro['sai_adm']},
             'mensal': {'meses': meses, **mensal},

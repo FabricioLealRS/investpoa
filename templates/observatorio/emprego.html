@@ -61,6 +61,7 @@
       <div class="cartao"><h3 data-info="saldoMes">Saldo de empregos por mês</h3><p class="nota">Admissões menos desligamentos.</p><div class="g"><canvas id="g-saldo"></canvas></div></div>
     </div>
     <div class="cartao"><h3 data-info="tabelaCaged">Números por mês</h3><div class="tabela-rolagem" id="t-caged"></div></div>
+    <div class="cartao" id="bloco-ocupacoes" style="margin-top:16px"><h3 data-info="ocupacoes">Ocupações que mais contrataram</h3><p class="nota">Admissões, desligamentos e salário mediano de admissão com carteira por ocupação (CBO 2002), de <span id="periodo-ocupacoes"></span>. Os arquivos do CAGED trazem só o código da ocupação; o grande grupo vem do primeiro dígito. Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem tabela-media" id="t-ocupacoes"></div></div>
   </section>
 
   <section id="aba-bairros" hidden>
@@ -74,6 +75,7 @@
       <div class="cartao"><h3 data-info="remMedia">Remuneração esperada dos empregos</h3><p class="nota">Os 20 bairros com maior remuneração esperada, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
     </div>
     <div class="cartao"><h3 data-info="bairrosEmprego">Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
+    <div class="cartao" id="bloco-massabairro" style="margin-top:16px"><h3 data-info="massaBairro">Massa salarial estimada por bairro</h3><p class="nota">Soma mensal da remuneração esperada dos empregos formais de cada bairro, por seção da CNAE. Só os vínculos localizados pelo CEP; descreve onde estão os salários pagos, não onde moram os trabalhadores.</p><div class="tabela-rolagem tabela-media" id="t-massabairro"></div></div>
   </section>
 
   <section id="aba-perfil" hidden>
@@ -101,6 +103,7 @@
       <div class="cartao"><h3 data-info="vinculosSetor">Vínculos formais por setor</h3><p class="nota">Empregos em 31 de dezembro de <span class="ano-rais"></span>.</p><div class="g alto"><canvas id="g-vinsetor"></canvas></div></div>
       <div class="cartao"><h3 data-info="cagedSetor">Saldo de empregos por setor</h3><p class="nota">Admissões menos desligamentos nos últimos 12 meses (CAGED).</p><div class="g alto"><canvas id="g-cagedsetor"></canvas></div></div>
     </div>
+    <div class="cartao" id="bloco-massasetor" style="margin-bottom:16px"><h3 data-info="massaSetor">Massa salarial mensal por setor</h3><p class="nota">Soma das remunerações médias mensais dos vínculos ativos em 31 de dezembro de <span class="ano-rais"></span>, pela seção da CNAE do empregador.</p><div class="g alto"><canvas id="g-massasetor"></canvas></div></div>
     <div class="cartao"><h3 data-info="vinculosSetor">Por setor</h3><p class="nota">Grandes áreas da CNAE. Para um ramo específico (restaurantes, software, construção…), com sobrevivência das empresas e salário de admissão, veja a página <a href="setores">Setores</a>.</p><div class="tabela-rolagem" id="t-setores"></div></div>
   </section>
 

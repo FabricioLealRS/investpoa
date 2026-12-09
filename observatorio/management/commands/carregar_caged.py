@@ -3,7 +3,9 @@
 Os 7z mensais são lidos em fluxo, sem descompactar em disco, guardando só o município 431490. MOV e FOR (declarações fora do prazo) somam; EXC (exclusões)
 retira a movimentação original. Meses com poucos registros (início incompleto da série) ficam de fora. O saldo conta movimentações, não estoque de empregos.
 Também guarda, nos últimos 12 meses, admissões e desligamentos por grupo da CNAE e o salário mediano de admissão (cidade, seção e grupo;
-sem trabalho intermitente; mediana só com 30 admissões ou mais). Só totais são gravados. Uso: carregar_caged"""
+sem trabalho intermitente; mediana só com 30 admissões ou mais). Nos mesmos 12 meses, admissões, desligamentos e salário mediano de admissão
+por ocupação (CBO 2002) de Porto Alegre. Para a conjuntura comparada, soma também o saldo mensal do RS e do Brasil (o arquivo é nacional).
+Só totais são gravados. Uso: carregar_caged (ou atualizar_caged, que também regrava os arquivos de dados)"""
 import re
 from collections import defaultdict
 from datetime import date
@@ -18,6 +20,7 @@ from observatorio import models as m
 from observatorio.extracao import emprego
 
 MIN_MOVIMENTOS_MES = 5000
+MAX_OCUPACOES = 60
 
 
 class Command(BaseCommand):
@@ -31,9 +34,10 @@ class Command(BaseCommand):
             raise CommandError('Nenhum arquivo CAGED em var/fontes/caged; rode baixar_fontes caged.')
         total = defaultdict(int)  # (mês, seção, grupo, saldo) → movimentações
         salarios = {}  # (mês, seção, grupo) → salários de admissão
+        extra = {}  # saldo do RS e do Brasil por mês; ocupações (CBO) de Porto Alegre
         for arq in arquivos:
             tipo = arq.name[5:8]
-            for chave, n in emprego.ler_caged(arq, tipo, salarios).items():
+            for chave, n in emprego.ler_caged(arq, tipo, salarios, extra).items():
                 total[chave] += n
             self.stdout.write(f'  {arq.name}')
         por_mes = defaultdict(lambda: [0, 0])
@@ -64,6 +68,30 @@ class Command(BaseCommand):
             'salario_admissao_cidade': mediana(sal_cidade),
             'salario_admissao_secao': {k: mediana(v) for k, v in sal_secao.items() if mediana(v) is not None},
             'grupos': {g: [adm, des, mediana(sal_grupo.get(g, []))] for g, (adm, des) in grupos.items()}}})
+        # Ocupações (CBO 2002) que mais contrataram nos últimos 12 meses em Porto Alegre.
+        cbo = defaultdict(lambda: [0, 0])
+        for (mes, ocup, saldo), n in extra.get('cbo', {}).items():
+            if mes in ultimos:
+                cbo[ocup][0 if saldo == 1 else 1] += n
+        sal_cbo = defaultdict(list)
+        for (mes, ocup), v in extra.get('cbo_sal', {}).items():
+            if mes in ultimos:
+                sal_cbo[ocup] += v
+        ocupacoes = sorted(([o, adm, des, mediana(sal_cbo.get(o, []))] for o, (adm, des) in cbo.items()), key=lambda x: -x[1])
+        grandes = defaultdict(lambda: [0, 0])
+        for o, (adm, des) in cbo.items():
+            grandes[o[0]][0] += adm
+            grandes[o[0]][1] += des
+        m.ResumoCidade.objects.update_or_create(chave='caged_ocupacoes', defaults={'dados': {
+            'inicio': f'{meses[-12][:4]}-{meses[-12][4:]}' if len(meses) >= 12 else None, 'fim': f'{meses[-1][:4]}-{meses[-1][4:]}' if meses else None,
+            'ocupacoes': ocupacoes[:MAX_OCUPACOES], 'n_ocupacoes': len(ocupacoes),
+            'grandes_grupos': {g: v for g, v in sorted(grandes.items())}}})
+        # Saldo mensal de Porto Alegre, do RS e do Brasil (mesmos meses e mesmas regras de MOV, FOR e EXC).
+        uf = extra.get('uf', {})
+        saldo = lambda esc, mes: uf.get((mes, esc, 1), 0) - uf.get((mes, esc, -1), 0)
+        m.ResumoCidade.objects.update_or_create(chave='caged_comparacao', defaults={'dados': {
+            'meses': [f'{x[:4]}-{x[4:]}' for x in meses], 'poa': [por_mes[x][0] - por_mes[x][1] for x in meses],
+            'rs': [saldo('rs', x) for x in meses], 'br': [saldo('br', x) for x in meses]}})
         m.MovimentoCaged.objects.all().delete()
         m.MovimentoCaged.objects.bulk_create([m.MovimentoCaged(mes=f'{x[:4]}-{x[4:]}', admissoes=por_mes[x][0], desligamentos=por_mes[x][1]) for x in meses])
         secoes = {s.letra: s for s in m.Secao.objects.all()}

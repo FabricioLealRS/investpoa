@@ -53,6 +53,10 @@
     <div class="cartao"><h3 data-info="saidasMes">Saídas do cadastro por mês e motivo</h3><p class="nota">Encerramento pedido pela empresa, saída administrativa (Receita em lote) e reorganização. Picos de saída administrativa são limpeza do cadastro, não crise.</p><div class="g"><canvas id="g-saidas"></canvas></div></div>
     <div class="cartao"><h3 data-info="cagedSetor">Empregos por setor nos últimos 12 meses</h3><p class="nota">Saldo do CAGED por seção da CNAE.</p><div class="g"><canvas id="g-setores12"></canvas></div></div>
   </div>
+  <section id="bloco-comparacao" class="grade2" style="margin-bottom:16px">
+    <div class="cartao"><h3 data-info="comparacaoEmprego">Empregos com carteira: Porto Alegre, RS e Brasil</h3><p class="nota">Saldo dos 12 meses até cada mês (CAGED) em % dos vínculos com carteira em 31 de dezembro (RAIS). Mesmas regras nos três recortes.</p><div class="g"><canvas id="g-comparacao"></canvas></div></div>
+    <div class="cartao"><h3 data-info="comparacaoAberturas">Porto Alegre, RS e Brasil lado a lado</h3><p class="nota">As aberturas aqui contam todos os estabelecimentos do cadastro de CNPJ (matriz e filiais, qualquer natureza), a mesma regra nos três recortes: por isso o número de Porto Alegre é maior que o de "empresas" do resto do site. <span id="nota-comparacao"></span></p><div class="tabela-rolagem" id="t-comparacao"></div></div>
+  </section>
   <div class="cartao"><h3 data-info="tabelaMensal">Números por mês</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-mensal"></div></div>
 
   <p class="rodape">Fontes: Novo CAGED (Ministério do Trabalho e Emprego) e Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>. Dados gerados em <span id="gerado"></span>.</p>

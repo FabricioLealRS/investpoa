@@ -79,7 +79,7 @@ def carregar_mapa(d):
 
 
 def carregar_panorama(t):
-    _resumo('panorama', {k: t[k] for k in ('gerado_em', 'competencia', 'anos', 'cap_teto', 'mensal', 'sobrevivencia', 'sem_bairro') if k in t})
+    _resumo('panorama', {k: t[k] for k in ('gerado_em', 'competencia', 'anos', 'cap_teto', 'mensal', 'sobrevivencia', 'sem_bairro', 'comparacao') if k in t})
     _edicao('cnpj', t['competencia'], 'Estabelecimentos, série anual', t['gerado_em'])
     anos = t['anos']
     bairros = {b.codigo: b for b in m.Bairro.objects.all()}
@@ -109,7 +109,13 @@ DISTRIBUICOES = [('sexo', ('perfil', 'sexo')), ('faixa_etaria', ('perfil', 'faix
 def carregar_emprego(e):
     ano = e['ano_rais']
     _resumo('emprego', {k: e[k] for k in ('gerado_em', 'ano_rais', 'vinculos_ativos', 'estabelecimentos', 'empregadores', 'vinculos_publicos',
-                                          'cobertura_bairros') if k in e})
+                                          'cobertura_bairros', 'massa') if k in e})
+    for chave, valor in (('massa_setores', (e.get('massa_salarial') or {}).get('secoes')), ('massa_bairros', (e.get('massa_salarial') or {}).get('bairros')),
+                         ('caged_ocupacoes', e.get('ocupacoes')),
+                         ('caged_comparacao', {k: v for k, v in (e.get('comparacao') or {}).items() if k != 'estoque'} or None),
+                         ('estoque_clt', (e.get('comparacao') or {}).get('estoque'))):
+        if valor:
+            _resumo(chave, valor)
     _resumo('remuneracao', e['remuneracao']['resumo'])
     if e['remuneracao'].get('resumo_privado'):
         _resumo('remuneracao_privada', e['remuneracao']['resumo_privado'])
@@ -154,15 +160,15 @@ def carregar_emprego(e):
 
 def carregar_setores(x):
     """Setores (grupo da CNAE): devolve ao banco os três blocos de onde o setores.js é montado. Os bairros de cada setor vêm do dados.js."""
-    chaves_cnpj = ('est', 'ab', 'enc', 'adm', 'mei', 'mei_srv', 'filiais', 'idade_media', 'sv')
+    chaves_cnpj = ('est', 'ab', 'enc', 'adm', 'mei', 'mei_srv', 'filiais', 'idade_media', 'sv', 'portes', 'cap_med', 'cap_med_nm')
     _resumo('setores', {'competencia': x['competencia'], 'anos': x['anos'], 'horizontes': x['horizontes'],
                         'grupos': {g: {k: d[k] for k in chaves_cnpj if k in d} for g, d in x['grupos'].items()}})
     rais = {}
     for g, d in x['grupos'].items():
         if d.get('rais'):
-            v, pub, media, mediana, empregadores = d['rais']
+            v, pub, media, mediana, empregadores, massa = (list(d['rais']) + [None])[:6]
             rais[g] = {k: val for k, val in (('vinculos', v), ('publicos', pub), ('rem_media', media), ('rem_mediana', mediana),
-                                             ('empregadores', empregadores)) if val is not None}
+                                             ('empregadores', empregadores), ('massa', massa)) if val is not None}
     _resumo('emprego_grupos', rais)
     inicio, fim = x.get('caged_periodo') or [None, None]
     _resumo('caged_setores', {'inicio': inicio, 'fim': fim, 'salario_admissao_cidade': x.get('salario_admissao_cidade'),

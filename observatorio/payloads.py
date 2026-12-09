@@ -76,6 +76,8 @@ def dados_emprego():
     priv = m.ResumoCidade.objects.filter(chave='remuneracao_privada').first()
     caged_setores = m.ResumoCidade.objects.filter(chave='caged_setores').first()
     cs = caged_setores.dados if caged_setores else {}
+    resumo = lambda chave: (m.ResumoCidade.objects.filter(chave=chave).first() or m.ResumoCidade(dados=None)).dados
+    comparacao = resumo('caged_comparacao')
     return {
         'salario_admissao': {'cidade': cs.get('salario_admissao_cidade'), 'secoes': cs.get('salario_admissao_secao') or {},
                              'inicio': cs.get('inicio'), 'fim': cs.get('fim')},
@@ -97,6 +99,11 @@ def dados_emprego():
                             for s in setores if s.caged_admissoes_12m is not None],
         },
         'bairros': bairros,
+        # Massa salarial mensal (RAIS): por seção na cidade e, por bairro, estimada por seção.
+        'massa_salarial': {'secoes': resumo('massa_setores') or {}, 'bairros': resumo('massa_bairros') or {}},
+        # Ocupações (CBO 2002) que mais contrataram em 12 meses (CAGED), e o saldo mensal de Porto Alegre, do RS e do Brasil com o estoque CLT da RAIS.
+        'ocupacoes': resumo('caged_ocupacoes'),
+        'comparacao': {**comparacao, 'estoque': resumo('estoque_clt')} if comparacao else None,
     }
 
 
@@ -123,7 +130,7 @@ def dados_setores():
             continue
         r, c = rais.get(g) or {}, (caged.get('grupos') or {}).get(g)
         grupos[g] = {'n': nomes[g]['nome'], 's': nomes[g]['secao'], **d,
-                     'rais': [r.get('vinculos'), r.get('publicos'), r.get('rem_media'), r.get('rem_mediana'), r.get('empregadores')] if r else None,
+                     'rais': [r.get('vinculos'), r.get('publicos'), r.get('rem_media'), r.get('rem_mediana'), r.get('empregadores'), r.get('massa')] if r else None,
                      'caged': c, 'bairros': sorted(([cod, n] for cod, n in por_bairro.get(g, {}).items()), key=lambda x: -x[1])}
     emprego = m.ResumoCidade.objects.filter(chave='emprego').first()
     return {
@@ -131,6 +138,7 @@ def dados_setores():
         'secoes': {x.letra: x.nome for x in _secoes()},
         'bairros': {b.codigo: [b.nome, b.populacao] for b in _bairros()},
         'ano_rais': emprego.dados.get('ano_rais') if emprego else None,
+        'massa_cidade': emprego.dados.get('massa') if emprego else None,
         'caged_periodo': [caged.get('inicio'), caged.get('fim')],
         'salario_admissao_cidade': caged.get('salario_admissao_cidade'),
         'salario_admissao_secao': caged.get('salario_admissao_secao') or {},

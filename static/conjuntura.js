@@ -103,6 +103,43 @@
   P.grafico('g-setores12', { type: 'bar', data: { labels: setores.map(function (x) { return x[0]; }), datasets: [{ label: 'Saldo em 12 meses', data: setores.map(function (x) { return x[1]; }), backgroundColor: setores.map(function (x) { return x[1] >= 0 ? '#4675c1' : '#b83b56'; }) }] },
     options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'empregos' } } } } });
 
+  // ------------------------------------------------------------------ Porto Alegre, RS e Brasil
+  // Emprego: saldo do CAGED em 12 meses sobre os vínculos CLT da RAIS. Aberturas: todos os estabelecimentos do CNPJ (qualquer natureza),
+  // a mesma regra nos três recortes; por isso Porto Alegre aqui não bate com as "empresas" do resto do site.
+  var C = E.comparacao, A = T.comparacao;
+  var RECORTES = [['poa', 'Porto Alegre'], ['rs', 'Rio Grande do Sul'], ['br', 'Brasil']];
+  var CORES_REC = { poa: '#2458ba', rs: '#9a561c', br: '#14213a' };
+  if (C && C.meses && C.meses.length >= 12) {
+    var nc = C.meses.length - 1, ua = A ? A.meses.length - 2 : -1;
+    var linhasComp = RECORTES.map(function (r) {
+      var k = r[0], s = somaJanela(C[k], nc, 12), est = C.estoque ? C.estoque[k] : null;
+      var a12 = A ? somaJanela(A.aberturas[k], ua, 12) : null, a12ant = A ? somaJanela(A.aberturas[k], ua - 12, 12) : null;
+      return { n: r[1], saldo: s, taxa: est && s !== null ? 100 * s / est : null, ab: a12, abVar: variacao(a12, a12ant),
+               abPor100: A && A.ativos && A.ativos[k] && a12 !== null ? 100 * a12 / A.ativos[k] : null };
+    });
+    var pct2 = function (x) { return x === null || x === undefined ? '–' : (x >= 0 ? '+' : '−') + P.fmt2.format(Math.abs(x)) + '%'; };
+    P.tabela('t-comparacao', [
+      { t: 'Recorte', esq: true, v: function (r) { return r.n; } },
+      { t: 'Saldo de empregos em 12 meses (até ' + rotuloMes(C.meses[nc]) + ')', v: function (r) { return r.saldo; }, f: sinal },
+      { t: 'Saldo em % dos empregos com carteira (RAIS ' + (C.estoque ? C.estoque.ano : '') + ')', v: function (r) { return r.taxa; }, f: pct2 },
+      { t: 'Estabelecimentos abertos em 12 meses' + (A ? ' (até ' + rotuloMes(A.meses[ua]) + ')' : ''), v: function (r) { return r.ab; }, f: P.num },
+      { t: 'Aberturas frente aos 12 meses anteriores', v: function (r) { return r.abVar; }, f: pct2 },
+      { t: 'Aberturas por 100 estabelecimentos ativos', v: function (r) { return r.abPor100; }, f: function (x) { return x === null ? '–' : P.fmt1.format(x); } }
+    ], linhasComp, { i: 0, d: 1 }, 'conjuntura-poa-rs-brasil');
+    if (C.estoque) {
+      var ini12 = 11;
+      P.grafico('g-comparacao', { type: 'line', data: { labels: C.meses.slice(ini12).map(rotuloMes), datasets: RECORTES.map(function (r) {
+        var k = r[0];
+        return { label: r[1], borderColor: CORES_REC[k], backgroundColor: CORES_REC[k], tension: .25, pointRadius: 2,
+                 data: C.meses.slice(ini12).map(function (_, j) { var s = somaJanela(C[k], j + ini12, 12); return s === null ? null : +(100 * s / C.estoque[k]).toFixed(2); }) };
+      }) }, options: { plugins: { legend: legenda, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + pct2(c.raw); } } } },
+        scales: { y: { title: { display: true, text: '% dos empregos com carteira' } } } } });
+    }
+    if (!A) document.getElementById('nota-comparacao').textContent = 'A comparação das aberturas aparece depois de rodar comparar_aberturas com os arquivos nacionais do CNPJ.';
+  } else {
+    document.getElementById('bloco-comparacao').hidden = true;
+  }
+
   // ------------------------------------------------------------------ tabela mensal (CAGED e cadastro no mesmo mês)
   var porMes = {};
   meses.forEach(function (m, i) { porMes[m[0]] = { mes: m[0], adm: m[1], des: m[2], saldo: saldoMes[i], saldo12: saldo12[i] }; });

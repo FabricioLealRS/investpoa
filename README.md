@@ -76,10 +76,11 @@ manage.py carregar_malha                                    # limite e bairros (
 manage.py carregar_enderecos                                # CNEFE e eixos de logradouros, base da geocodificação local
 manage.py carregar_cnpj                                     # CNPJ da Receita, só Porto Alegre, em fluxo, sem nome/CNPJ/contato
 manage.py geocodificar                                      # endereço → ponto → bairro (PostGIS), tudo local
-manage.py agregar_empresas                                  # contagens por bairro: mapa e panorama
+manage.py agregar_empresas                                  # contagens por bairro: mapa e panorama; porte e capital social por setor
+manage.py comparar_aberturas                                # aberturas de estabelecimentos por mês em Porto Alegre, RS e Brasil (arquivos nacionais do CNPJ)
 manage.py carregar_censo                                    # Censo 2022 por setor, somado pelo código de bairro: população, renda, faixa de idade
-manage.py carregar_rais                                     # RAIS: perfil, remuneração, vínculos por setor e por bairro (via CEP)
-manage.py carregar_caged                                    # CAGED: admissões e desligamentos por mês e setor; salário de admissão
+manage.py carregar_rais                                     # RAIS: perfil, remuneração, massa salarial, vínculos por setor e por bairro (via CEP); vínculos CLT de POA, RS e Brasil
+manage.py carregar_caged                                    # CAGED: admissões e desligamentos por mês, setor e ocupação (CBO); salário de admissão; saldo do RS e do Brasil
 manage.py exportar_dados                                    # grava extracao/saida/*.js a partir do banco (cópia do que o site mostra)
 manage.py limpar_trabalho                                   # esvazia as tabelas de trabalho
 ```
@@ -87,3 +88,14 @@ manage.py limpar_trabalho                                   # esvazia as tabelas
 Arquivos baixados ficam em `var/fontes/` (fora do Git). A estimativa da RAIS por bairro simplifica o método original: o rateio dos CEPs
 ambíguos usa o CNPJ da edição mais recente carregada e só o nível de mesma atividade, e as médias por porte usam CNAE × tamanho. O CAGED só fica
 completo com os arquivos `FOR` e `EXC` além do `MOV` (o `baixar_fontes caged` baixa os três).
+
+### Atualização mensal do CAGED
+
+Com os arquivos do mês já em `var/fontes/caged/`, um comando relê o CAGED e regrava os arquivos de dados do site:
+
+```bash
+manage.py atualizar_caged                 # carregar_caged + exportar_dados; não baixa nada
+manage.py atualizar_caged --baixar        # baixa antes os meses que faltam (baixar_fontes caged) e depois atualiza
+```
+
+`--meses-caged N` (com `--baixar`) escolhe quantos meses para trás baixar; `--sem-exportar` não regrava `extracao/saida/*.js`.
