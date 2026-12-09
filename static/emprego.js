@@ -44,11 +44,11 @@
     P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo, '', 'p90p10') +
     (E.massa ? P.numero(milhoes(E.massa), 'massa salarial mensal dos empregos formais (RAIS ' + E.ano_rais + ')', '', 'massa') : '');
   document.getElementById('kpis').innerHTML = kpisPrincipais +
-    '<details class="kpis-mais"><summary>Mais indicadores: desigualdade, administração pública e massa salarial</summary><div class="kpis">' + kpisMais + '</div></details>';
+    '<details class="kpis-mais" open><summary>Mais indicadores: desigualdade, administração pública e massa salarial</summary><div class="kpis">' + kpisMais + '</div></details>';
 
   var cs0 = E.caged.setores_12m.map(function (x) { return [x[1], x[2] - x[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
   var sa = E.salario_admissao && E.salario_admissao.cidade;
-  P.sinais('sinais', 'Em resumo: o mercado de trabalho de Porto Alegre', [
+  if (P.sinais) P.sinais('sinais', 'Em resumo: o mercado de trabalho de Porto Alegre', [
     { pergunta: 'Quanto paga o mercado?', resposta: P.reais.format(Rk.p50) + ' por mês, na mediana',
       texto: 'Metade dos empregos' + sufixo + ' paga menos que isso.' + (sa ? ' Quem foi contratado agora com carteira recebe, na mediana, ' + P.reais.format(sa) + '.' : ''), tom: 'neutro', info: 'remMediana' },
     { pergunta: 'O mercado está contratando?', resposta: adm12 - des12 >= 0 ? 'Sim, saldo positivo de vagas' : 'Não, saldo negativo de vagas',

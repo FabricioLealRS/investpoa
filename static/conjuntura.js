@@ -44,12 +44,12 @@
     P.numero(P.pct(variacao(ab12, ab12ant)), 'aberturas frente aos 12 meses anteriores', '', 'aberturasVar') +
     P.numero(P.num(desenq12), 'MEI que saíram do MEI e seguiram ativas em 12 meses (cresceram ou mudaram de regime)', '', 'desenq');
   document.getElementById('kpis').innerHTML = kP +
-    '<details class="kpis-mais"><summary>Mais indicadores: saldo do mês, variação das aberturas e MEI que cresceram</summary><div class="kpis">' + kM + '</div></details>';
+    '<details class="kpis-mais" open><summary>Mais indicadores: saldo do mês, variação das aberturas e MEI que cresceram</summary><div class="kpis">' + kM + '</div></details>';
 
   var topoSetor = E.caged.setores_12m.map(function (x) { return [x[1], x[2] - x[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
   function vp(v) { return v === null ? '' : (v >= 0 ? '+' : '−') + P.pct(Math.abs(v)); }
   var vAb = variacao(ab12, ab12ant), vEnc = variacao(enc12, enc12ant);
-  P.sinais('sinais', 'A economia de Porto Alegre agora', [
+  if (P.sinais) P.sinais('sinais', 'A economia de Porto Alegre agora', [
     s12 === null ? null : { pergunta: 'O emprego está crescendo?', resposta: s12 >= 0 ? 'Sim, a cidade está criando vagas' : 'Não, a cidade está perdendo vagas',
       texto: 'Saldo de ' + sinal(s12) + ' empregos com carteira em 12 meses até ' + rotuloMes(meses[u][0]) + (s12ant !== null ? ' (nos 12 meses anteriores: ' + sinal(s12ant) + ').' : '.'),
       tom: s12 < 0 || (s12ant !== null && s12 < s12ant) ? 'atencao' : 'bom', info: 'saldo12' },

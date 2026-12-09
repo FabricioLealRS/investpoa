@@ -529,7 +529,7 @@
       h += '<p class="aviso-ficha">Bairro com mais empregos que moradores: aqui, empresas por morador mede um polo de trabalho, não a oferta para quem mora.</p>';
     }
     h += blocoAtividade(m);
-    h += '<details class="aprofundar aprofundar-bairro"><summary><b>Ver setores, porte, idade e emprego do bairro</b><span>Para quem quer se aprofundar</span></summary><div class="ficha-grade">';
+    h += '<details class="aprofundar aprofundar-bairro" open><summary><b>Ver setores, porte, idade e emprego do bairro</b><span>Para quem quer se aprofundar</span></summary><div class="ficha-grade">';
     h += cartao('Setores com mais empresas' + info('secoes'), listaHtml(maiores(m.secoes, 6).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas));
     h += cartao('Atividades mais comuns' + info('atividades'), listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas));
     h += cartao('Empresas por porte' + info('portes'), portesHtml(m.portes, m.empresas));

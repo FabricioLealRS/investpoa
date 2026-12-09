@@ -101,12 +101,12 @@
       P.numero(P.num(met.ab), 'aberturas em ' + anos[COMPLETO], '', 'aberturasAno') +
       P.numero(P.num(met.enc), 'encerramentos declarados em ' + anos[COMPLETO], '', 'encerramentos') +
       P.numero(P.pct(met.cresc), 'crescimento médio por ano, ' + anos[I22] + ' a ' + anos[COMPLETO], '', 'cresc') +
-      '<details class="kpis-mais"><summary>Mais indicadores: saídas administrativas, tipos de MEI e idade</summary><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
+      '<details class="kpis-mais" open><summary>Mais indicadores: saídas administrativas, tipos de MEI e idade</summary><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
       P.numero(P.pct(met.meiNeg), 'são MEI fora das atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiNegocio') +
       P.numero(P.pct(met.meiSrv), 'são MEI em atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiServico') +
       P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></details>';
     var topSec = Object.keys(agg.secoes).map(function (k) { return [k, agg.secoes[k]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
-    P.sinais('sinais', 'Em resumo: como está o empreendedorismo' + (todos ? ' em Porto Alegre' : ' no recorte escolhido'), [
+    if (P.sinais) P.sinais('sinais', 'Em resumo: como está o empreendedorismo' + (todos ? ' em Porto Alegre' : ' no recorte escolhido'), [
       { pergunta: 'Abrem mais empresas do que fecham?', resposta: met.ab >= met.enc ? 'Sim, abrem mais do que fecham' : 'Não, fecham mais do que abrem',
         texto: P.num(met.ab) + ' abriram e ' + P.num(met.enc) + ' pediram baixa em ' + anos[COMPLETO] + '. Mais ' + P.num(met.adm) + ' saíram por limpeza do cadastro pela Receita.', tom: met.ab >= met.enc ? 'bom' : 'atencao', info: 'aberturasAno' },
       met.cresc === null ? null : { pergunta: 'O número de empresas está crescendo?', resposta: (met.cresc >= 0 ? 'Sim, ' : 'Não, ') + P.pct(met.cresc) + ' ao ano',

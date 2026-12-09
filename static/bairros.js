@@ -116,7 +116,7 @@
     function dif(v, ref) { return ok(v) && ok(ref) && ref ? 100 * (v / ref - 1) : null; }
     var dRenda = dif(b.renda, cidade.renda), dMil = dif(b.empresasMil, cidade.empresasMil), dAb = dif(b.abMil, cidade.abMil);
     function mais(d) { return d === null ? '' : (d >= 0 ? P.fmt1.format(d) + '% acima' : P.fmt1.format(-d) + '% abaixo') + ' da cidade'; }
-    P.sinais('sinais', 'Em resumo: ' + b.n, [
+    if (P.sinais) P.sinais('sinais', 'Em resumo: ' + b.n, [
       mov ? { pergunta: 'Tem movimento de gente durante o dia?', resposta: mov.tipo, texto: mov.frase, tom: 'neutro', info: 'empregosMorador' } : null,
       !ok(b.renda) ? null : { pergunta: 'Quanto ganha quem mora aqui?', resposta: reais(b.renda) + ' por mês', texto: 'Renda média do responsável pelo domicílio' + (dRenda === null ? '.' : ', ' + mais(dRenda) + ' (' + reais(cidade.renda) + ').'), tom: 'neutro', info: 'renda' },
       !ok(b.empresasMil) ? null : { pergunta: 'Há muita empresa para o tamanho do bairro?', resposta: dec(b.empresasMil) + ' por mil moradores', texto: (dMil === null ? '' : mais(dMil) + '. ') + 'Quanto mais alto, mais o bairro vive de comércio e serviços.', tom: 'neutro' },
