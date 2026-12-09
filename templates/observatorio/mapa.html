@@ -44,48 +44,53 @@
   </header>
 
   <div class="tela">
-    <aside class="painel" aria-label="Consulta e comparação de bairros">
-      <div class="config-mapa">
-        <section class="bloco" aria-labelledby="titulo-consulta">
-          <h2 id="titulo-consulta">Consultar bairro</h2>
-          <label for="bairro">Bairro</label>
-          <select id="bairro">
-            <option value="">Selecione na lista ou no mapa</option>
-          </select>
-          <label for="colorir">Indicador no mapa <button type="button" class="info-i" data-info-select="colorir" aria-label="Sobre o indicador escolhido no mapa">i</button></label>
-          <select id="colorir"></select>
-        </section>
-
-        <section class="bloco">
-          <h2>Atividade econômica</h2>
-          <label for="atividade">Nome da atividade ou código CNAE</label>
-          <div class="busca-atividade">
-            <div class="busca-campo">
-              <input id="atividade" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-cnaes" aria-describedby="atividade-escolhida" placeholder="Ex. restaurante ou 5611-2/01" autocomplete="off" spellcheck="false">
-              <button id="limpar-atividade" class="busca-limpar" type="button" aria-label="Limpar atividade" hidden>×</button>
-            </div>
-            <ul id="lista-cnaes" class="busca-lista" role="listbox" aria-label="Sugestões de atividade econômica" hidden></ul>
-            <p id="atividade-escolhida" class="escolhida" aria-live="polite">Digite pelo menos 2 caracteres.</p>
+    <div class="painel barra-consulta" role="search" aria-label="Consulta e comparação de bairros">
+      <section class="bloco" aria-labelledby="titulo-consulta">
+        <h2 id="titulo-consulta">Bairro e indicador</h2>
+        <div class="campos-duplos">
+          <div>
+            <label for="bairro">Bairro</label>
+            <select id="bairro"><option value="">Selecione na lista ou no mapa</option></select>
           </div>
-        </section>
-
-        <section class="bloco" id="comparacao">
-          <h2>Comparar bairros</h2>
-          <p class="nota">Selecione um bairro e adicione-o à comparação.</p>
-          <div id="chips" class="chips"></div>
-          <div class="botoes">
-            <button type="button" id="adicionar-bairro" class="leve" disabled>Adicionar bairro</button>
-            <button type="button" id="abrir-comparar" disabled>Comparar bairros</button>
+          <div>
+            <label for="colorir">Pintar o mapa por <button type="button" class="info-i" data-info-select="colorir" aria-label="Sobre o indicador escolhido no mapa">i</button></label>
+            <select id="colorir"></select>
           </div>
-        </section>
-      </div>
-
-      <section id="resultado" class="bloco resultado" aria-label="Indicadores do bairro">
-        <p class="dica">Selecione um bairro para consultar seus indicadores.</p>
+        </div>
       </section>
-    </aside>
 
-    <div id="mapa" role="region" aria-label="Mapa interativo de Porto Alegre"></div>
+      <section class="bloco">
+        <h2>Atividade econômica</h2>
+        <label for="atividade">Nome da atividade ou código CNAE</label>
+        <div class="busca-atividade">
+          <div class="busca-campo">
+            <input id="atividade" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-cnaes" aria-describedby="atividade-escolhida" placeholder="Ex. restaurante ou 5611-2/01" autocomplete="off" spellcheck="false">
+            <button id="limpar-atividade" class="busca-limpar" type="button" aria-label="Limpar atividade" hidden>×</button>
+          </div>
+          <ul id="lista-cnaes" class="busca-lista" role="listbox" aria-label="Sugestões de atividade econômica" hidden></ul>
+          <p id="atividade-escolhida" class="escolhida" aria-live="polite">Digite pelo menos 2 caracteres.</p>
+        </div>
+      </section>
+
+      <section class="bloco" id="comparacao">
+        <h2>Comparar bairros</h2>
+        <div id="chips" class="chips"></div>
+        <p class="nota">Escolha um bairro e adicione à comparação.</p>
+        <div class="botoes">
+          <button type="button" id="adicionar-bairro" class="leve" disabled>Adicionar bairro</button>
+          <button type="button" id="abrir-comparar" disabled>Comparar bairros</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="palco" id="palco">
+      <div id="mapa" role="region" aria-label="Mapa interativo de Porto Alegre"></div>
+      <aside id="cartao-mapa" class="cartao-mapa" aria-live="polite" hidden></aside>
+    </div>
+
+    <section id="resultado" class="resultado ficha" aria-label="Indicadores do bairro">
+      <p class="dica">Clique em um bairro no mapa ou escolha na lista para ver aqui os indicadores completos.</p>
+    </section>
   </div>
 </main>
 

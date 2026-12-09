@@ -457,9 +457,10 @@
     return '<div class="numero ' + (classe || '') + '"><div class="v">' + valor + '</div><div class="r">' + rotulo + info(chave) + '</div></div>';
   }
   function listaHtml(pares, total) {
-    return '<ul class="lista">' + pares.map(function (p) {
-      return '<li><span>' + esc(p[0]) + '</span><span>' + fmt.format(p[1]) +
-        (total ? ' (' + fmt1.format(100 * p[1] / total) + '%)' : '') + '</span></li>';
+    var max = Math.max.apply(null, pares.map(function (p) { return p[1] || 0; })) || 1;
+    return '<ul class="barras">' + pares.map(function (p) {
+      return '<li><span class="b-nome">' + esc(p[0]) + '</span><span class="b-trilho"><i style="--w:' + Math.max(2, 100 * p[1] / max).toFixed(1) + '%"></i></span><span class="b-valor">' + fmt.format(p[1]) +
+        (total ? ' <small>' + fmt1.format(100 * p[1] / total) + '%</small>' : '') + '</span></li>';
     }).join('') + '</ul>';
   }
   function maiores(obj, n) {
@@ -471,49 +472,52 @@
       .map(function (k) { return [D.portes[k], portes[k]]; }), total);
   }
   function blocoAtividade(m) {
-    if (!atividade) return '<h4>Atividade econômica</h4><p class="dica">Informe uma atividade para consultar empresas com o mesmo CNAE ou do mesmo grupo ' + m.onde + '.</p>';
+    if (!atividade) return '<section class="cartao-ficha larga dica-atividade"><h4>Atividade econômica</h4><p class="dica">Informe uma atividade na barra acima para ver quantas empresas com o mesmo CNAE ou do mesmo grupo existem ' + m.onde + '.</p></section>';
     var r = m.r;
-    var h = '<h4>' + esc(codigoFmt(atividade) + ' ' + nomeCnae(atividade)) + '</h4><div class="numeros">';
+    var h = '<section class="cartao-ficha larga"><h4>' + esc(codigoFmt(atividade) + ' ' + nomeCnae(atividade)) + '</h4><div class="numeros">';
     h += numero(fmt.format(r.n.concorrente), '<span class="bolinha" style="background:' + CORES.concorrente + '"></span>empresas com a mesma atividade', 'concorrente', 'atvIgual');
     h += numero(fmt.format(r.n.parecida), '<span class="bolinha" style="background:' + CORES.parecida + '"></span>parecidas (mesmo grupo da CNAE)', 'parecida', 'atvParecida');
     h += '</div>';
     var par = maiores(r.grupos.parecida, 6);
-    if (par.length) h += '<h4>Parecidas ' + m.onde + '</h4>' + listaHtml(par.map(function (p) { return [nomeCnae(p[0]), p[1]]; }));
-    h += '<p class="nota"><a href="setores#' + esc(String(atividade).slice(0, 3)) + '">Ver o setor na cidade: crescimento, sobrevivência, empregos e salários</a></p>';
+    if (par.length) h += '<h5>Parecidas ' + m.onde + '</h5>' + listaHtml(par.map(function (p) { return [nomeCnae(p[0]), p[1]]; }));
+    h += '<p class="nota"><a href="setores#' + esc(String(atividade).slice(0, 3)) + '">Ver o setor na cidade: crescimento, sobrevivência, empregos e salários</a></p></section>';
     return h;
   }
+  function cartao(titulo, corpo, cls) {
+    return '<section class="cartao-ficha ' + (cls || '') + '"><h4>' + titulo + '</h4>' + corpo + '</section>';
+  }
+  function tecnico(html) { return html ? '<details class="tecnico"><summary>Como ler estes números</summary>' + html + '</details>' : ''; }
   function htmlMedidas(m) {
-    var h = '<h3>' + esc(m.titulo) + '</h3><p class="nota">' + esc(m.sub) + '</p><div class="numeros">';
-    ['pop', 'dom', 'empresas', 'empresasMil', 'aberturas', 'idadeMedia'].forEach(function (id) {
-      h += numeroInd(m, id, true);
-    });
-    h += numero(fmt1.format(m.area) + ' km²', fmt.format(Math.round(m.pop / m.area)) + ' moradores por km²', '', 'densidade');
+    var h = '<div class="ficha-topo"><div><h3>' + esc(m.titulo) + '</h3><p class="nota">' + esc(m.sub) + '</p></div>' +
+      '<div class="ficha-acoes"><button type="button" class="leve" data-acao="comparar">Adicionar à comparação</button><button type="button" class="leve" data-acao="voltar">↑ Voltar ao mapa</button></div></div>';
+    h += '<div class="numeros destaque">';
+    ['pop', 'empresas', 'empresasMil', 'aberturas', 'idadeMedia'].forEach(function (id) { h += numeroInd(m, id, true); });
+    if (m.vinculos !== undefined) h += numeroInd(m, 'vinculos', false);
     h += '</div>';
+    var notas = '';
     if (m.outros !== null && m.outros !== undefined) {
-      h += '<p class="nota">Além das empresas, o bairro tem ' + fmt.format(m.outros) + ' CNPJs ativos de condomínios, associações, igrejas, órgãos públicos e holdings, que não entram nos números de empresas.</p>';
+      notas += '<p class="nota">Além das empresas, o bairro tem ' + fmt.format(m.outros) + ' CNPJs ativos de condomínios, associações, igrejas, órgãos públicos e holdings, que não entram nos números de empresas.</p>';
     }
     if (m.empresasMil !== null && m.vinculos !== undefined && m.empregosMorador !== null && m.empregosMorador > 100) {
-      h += '<p class="nota">Bairro com mais empregos que moradores: aqui, empresas por morador mede um polo de trabalho, não a oferta para quem mora.</p>';
+      h += '<p class="aviso-ficha">Bairro com mais empregos que moradores: aqui, empresas por morador mede um polo de trabalho, não a oferta para quem mora.</p>';
     }
     h += blocoAtividade(m);
-    h += '<h4>Empresas por porte' + info('portes') + '</h4>' + portesHtml(m.portes, m.empresas);
-    h += blocoEmpresas(m);
-    h += '<h4>Setores com mais empresas' + info('secoes') + '</h4>' + listaHtml(maiores(m.secoes, 5).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas);
-    h += '<h4>Atividades mais comuns' + info('atividades') + '</h4>' + listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas);
+    h += '<div class="ficha-grade">';
+    h += cartao('Setores com mais empresas' + info('secoes'), listaHtml(maiores(m.secoes, 6).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas));
+    h += cartao('Atividades mais comuns' + info('atividades'), listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas));
+    h += cartao('Empresas por porte' + info('portes'), portesHtml(m.portes, m.empresas));
+    if (m.mei !== undefined) {
+      h += cartao('Idade das empresas' + info('idades'), listaHtml(ROTULO_IDADE.map(function (r, i) { return [r, m.faixasIdade[i]]; }), m.empresas));
+      h += cartao('Tipos de negócio' + info('tipos'), '<div class="numeros tres">' + numeroInd(m, 'meiNegocio', true) + numeroInd(m, 'meiServico', true) + numeroInd(m, 'simples', true) + '</div>');
+      h += cartao('Crescimento e fechamentos', '<div class="numeros tres">' + numeroInd(m, 'cresc', true) + numeroInd(m, 'taxaEnc', true) + numeroInd(m, 'saldo', true) + '</div>' +
+        '<p class="nota">' + fmt.format(m.ab) + ' aberturas e ' + (m.encerramentos === null || m.encerramentos === undefined ? '–' : fmt.format(m.encerramentos)) + ' encerramentos declarados em ' + T.anos[COMPLETO] + info('encerramentos') + '</p>');
+      if (m.meiServico === null) notas += '<p class="nota">A separação dos MEI aparece depois da próxima atualização do cadastro (hoje, ' + fmt1.format(m.mei) + '% das empresas do bairro são MEI).</p>';
+      else notas += '<p class="nota">A separação dos MEI é uma estimativa pela atividade (CNAE): vendedores, apoio administrativo, TI, treinamento e trabalho por aplicativo contam como serviço a empresas, um indício de possível pejotização, não uma certeza; o restante não prova negócio próprio. <a href="metodologia#tipos-mei">Como separamos</a>.</p>';
+      notas += '<p class="nota">Encerramento declarado é a baixa pedida pela empresa. O saldo do cadastro inclui também as baixas e inaptidões feitas pela Receita em lote, que chegam anos depois de o negócio parar.</p>';
+    }
     h += blocoTrabalho(m);
-    return h;
-  }
-  function blocoEmpresas(m) {
-    if (m.mei === undefined) return '';
-    var h = '<h4>Idade das empresas' + info('idades') + '</h4>' + listaHtml(ROTULO_IDADE.map(function (r, i) { return [r, m.faixasIdade[i]]; }), m.empresas);
-    h += '<h4>Tipos de negócio' + info('tipos') + '</h4><div class="numeros">' + numeroInd(m, 'meiNegocio', true) + numeroInd(m, 'meiServico', true) + numeroInd(m, 'simples', true) + '</div>';
-    if (m.meiServico === null) h += '<p class="nota">A separação dos MEI aparece depois da próxima atualização do cadastro (hoje, ' + fmt1.format(m.mei) + '% das empresas do bairro são MEI).</p>';
-    else h += '<p class="nota">A separação dos MEI é uma estimativa pela atividade (CNAE): vendedores, apoio administrativo, TI, treinamento e trabalho por aplicativo contam como serviço a empresas, um indício de possível pejotização, não uma certeza; o restante não prova negócio próprio. <a href="metodologia#tipos-mei">Como separamos</a>.</p>';
-    h += '<h4>Crescimento e fechamentos</h4><div class="numeros">' + numeroInd(m, 'cresc', true) + numeroInd(m, 'taxaEnc', true) +
-      numero(fmt.format(m.ab) + ' / ' + (m.encerramentos === null || m.encerramentos === undefined ? '–' : fmt.format(m.encerramentos)), 'aberturas / encerramentos declarados em ' + T.anos[COMPLETO], '', 'encerramentos') +
-      numeroInd(m, 'saldo', true) + '</div>';
-    h += '<p class="nota">Encerramento declarado é a baixa pedida pela empresa. O saldo do cadastro inclui também as baixas e inaptidões feitas pela Receita em lote, que chegam anos depois de o negócio parar.</p>';
-    return h;
+    h += '</div>';
+    return h + tecnico(notas + (E && E.cobertura_bairros && m.vinculos !== undefined ? '<p class="nota">Empregos localizados pelo CEP do estabelecimento (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro). A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>' : ''));
   }
   function barrasSaldo() {
     var meses = E.caged.meses.map(function (x) { return { mes: x[0], saldo: x[1] - x[2] }; });
@@ -527,32 +531,32 @@
   }
   function percentuais(lista) {
     var t = soma(lista.map(function (x) { return x[1]; }));
-    return '<ul class="lista">' + lista.filter(function (x) { return x[1] > 0; }).map(function (x) {
-      return '<li><span>' + esc(x[0]) + '</span><span>' + fmt1.format(100 * x[1] / t) + '%</span></li>';
+    var l = lista.filter(function (x) { return x[1] > 0; });
+    var max = Math.max.apply(null, l.map(function (x) { return x[1]; })) || 1;
+    return '<ul class="barras">' + l.map(function (x) {
+      return '<li><span class="b-nome">' + esc(x[0]) + '</span><span class="b-trilho"><i style="--w:' + (100 * x[1] / max).toFixed(1) + '%"></i></span><span class="b-valor">' + fmt1.format(100 * x[1] / t) + '%</span></li>';
     }).join('') + '</ul>';
   }
   function blocoTrabalho(m) {
     if (!E) return '';
-    var h = '<h4>Mercado de trabalho formal (RAIS ' + E.ano_rais + ')</h4>';
+    var h = '';
     if (m.vinculos !== undefined) {
-      h += '<div class="numeros">' + numeroInd(m, 'vinculos', false) + numeroInd(m, 'empregosMorador', true) +
+      var corpo = '<div class="numeros tres">' + numeroInd(m, 'empregosMorador', true) +
         numero(fmt.format(m.estabRais), 'empregadores (estabelecimentos com empregados)', '', 'empregadores') +
         (m.privados !== null && m.privados !== undefined ? numero(fmt1.format(100 * m.privados / m.vinculos) + '%', 'dos empregos fora da administração pública', '', 'privados') : '') +
         numeroInd(m, 'remMedia', true) + '</div>';
-      if (m.secoesEmprego) {
-        h += '<h5>Onde estão os empregos</h5>' + listaHtml(maiores(m.secoesEmprego, 5).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.vinculos);
-      }
-      h += '<p class="nota">Empregos localizados pelo CEP do estabelecimento' + (E.cobertura_bairros ? ' (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro)' : '') +
-        '. A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>';
+      if (m.secoesEmprego) corpo += '<h5>Onde estão os empregos</h5>' + listaHtml(maiores(m.secoesEmprego, 5).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.vinculos);
+      h += cartao('Mercado de trabalho formal (RAIS ' + E.ano_rais + ')', corpo, 'larga');
     } else {
-      h += '<p class="dica">Sem dados de emprego formal para este bairro.</p>';
+      h += cartao('Mercado de trabalho formal (RAIS ' + E.ano_rais + ')', '<p class="dica">Sem dados de emprego formal para este bairro.</p>');
     }
-    h += '<h4>Saldo de empregos por mês · Porto Alegre' + info('saldoMes') + '</h4>' + barrasSaldo();
-    h += '<p class="nota">Admissões menos desligamentos (Novo CAGED). O CAGED não está separado por bairro neste painel: o saldo é o da cidade.</p>';
     var pf = E.perfil;
-    h += '<h4>Perfil dos trabalhadores · Porto Alegre' + info('perfil') + '</h4><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>';
-    h += '<h5>Sexo</h5>' + percentuais(pf.sexo) + '<h5>Faixa etária</h5>' + percentuais(pf.faixa_etaria) +
-      '<h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego);
+    h += '<details class="cartao-ficha larga contexto"><summary>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</summary>' +
+      '<h5>Saldo de empregos por mês' + info('saldoMes') + '</h5>' + barrasSaldo() +
+      '<p class="nota">Admissões menos desligamentos (Novo CAGED), da cidade inteira: o CAGED não está separado por bairro neste painel.</p>' +
+      '<h5>Perfil dos trabalhadores' + info('perfil') + '</h5><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>' +
+      '<div class="ficha-grade"><div><h5>Sexo</h5>' + percentuais(pf.sexo) + '<h5>Faixa etária</h5>' + percentuais(pf.faixa_etaria) + '</div>' +
+      '<div><h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego) + '</div></div></details>';
     return h;
   }
   // ------------------------------------------------------------------ seleção
@@ -575,6 +579,24 @@
   seletorBairro.addEventListener('change', selecionarBairro);
   function dica() { mostrar('<p class="dica">Selecione um bairro para consultar seus indicadores.</p>'); }
   function mostrar(html) { document.getElementById('resultado').innerHTML = html; }
+  var cartaoMapa = document.getElementById('cartao-mapa');
+  function cartaoDoMapa(m) {
+    if (!m) { cartaoMapa.hidden = true; cartaoMapa.innerHTML = ''; return; }
+    function kpi(id) { var v = valorInd(m, id); var i = indicadorPor(id); return '<div><b>' + (v === null ? '–' : i.fmt(v)) + '</b><span>' + esc(i.rotulo.replace(/ \(.*\)$/, '')) + '</span></div>'; }
+    cartaoMapa.innerHTML = '<button type="button" class="cm-fechar" data-acao="fechar" aria-label="Fechar">×</button><h3>' + esc(m.titulo) + '</h3><div class="cm-kpis">' +
+      kpi('pop') + kpi('empresas') + kpi('empresasMil') + '</div><button type="button" class="cm-ver" data-acao="ficha">Ver detalhes do bairro ↓</button>';
+    cartaoMapa.hidden = false;
+  }
+  function irParaFicha() { document.getElementById('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-acao]');
+    if (!b) return;
+    var a = b.getAttribute('data-acao');
+    if (a === 'ficha') irParaFicha();
+    else if (a === 'voltar') document.getElementById('palco').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else if (a === 'comparar') adicionarComparacao();
+    else if (a === 'fechar') { selecao = null; seletorBairro.value = ''; atualizar(); }
+  });
   mapa.on('click', function (e) {
     selecao = { bairro: bairroEm(e.latlng.lng, e.latlng.lat) };
     seletorBairro.value = selecao.bairro ? String(selecao.bairro.properties.codigo) : '';
@@ -589,11 +611,14 @@
     camadaSelecao.clearLayers();
     atual = null;
     atualizarBotaoAdicionar();
+    cartaoDoMapa(null);
     if (!selecao) return dica();
     if (!selecao.bairro) return mostrar('<p class="dica">Esse ponto fica fora dos bairros de Porto Alegre. Clique dentro da cidade.</p>');
     L.geoJSON(selecao.bairro, { style: { color: COR_SELECAO, weight: 4, fillOpacity: 0 }, interactive: false }).addTo(camadaSelecao);
     atual = medidasBairro(selecao.bairro);
     mostrar(htmlMedidas(atual));
+    cartaoDoMapa(atual);
+    atualizarBotaoAdicionar();
   }
 
   // ------------------------------------------------------------------ comparação
@@ -604,6 +629,8 @@
     var adicionado = bairro && comparacao.some(function (item) { return item.codigo === bairro.properties.codigo; });
     botaoAdicionar.disabled = !bairro || adicionado || comparacao.length >= 2;
     botaoAdicionar.textContent = adicionado ? 'Bairro adicionado' : 'Adicionar bairro';
+    var bf = document.querySelector('[data-acao="comparar"]');
+    if (bf) { bf.disabled = botaoAdicionar.disabled; bf.textContent = adicionado ? 'Bairro na comparação' : 'Adicionar à comparação'; }
   }
   function adicionarComparacao() {
     if (!atual || comparacao.length >= 2) return;
