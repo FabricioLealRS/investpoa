@@ -106,15 +106,19 @@
       P.numero(P.pct(met.meiSrv), 'são MEI em atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiServico') +
       P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></details>';
     var topSec = Object.keys(agg.secoes).map(function (k) { return [k, agg.secoes[k]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    var estSem = agg.est.map(function (v, i) { return agg.mei_srv && agg.mei_srv[i] !== null && agg.mei_srv[i] !== undefined && v !== null ? v - agg.mei_srv[i] : null; });
+    var crescSem = estSem[I22] > 0 && estSem[COMPLETO] !== null ? 100 * (Math.pow(estSem[COMPLETO] / estSem[I22], 1 / (COMPLETO - I22)) - 1) : null;
+    var avisoMei = 'MEI em atividades típicas de serviço a empresas (estimativa pela CNAE) é indício de possível pejotização, não certeza. ';
     if (P.sinais) P.sinais('sinais', 'Em resumo: como está o empreendedorismo' + (todos ? ' em Porto Alegre' : ' no recorte escolhido'), [
-      { pergunta: 'Abrem mais empresas do que fecham?', resposta: met.ab >= met.enc ? 'Sim, abrem mais do que fecham' : 'Não, fecham mais do que abrem',
-        texto: P.num(met.ab) + ' abriram e ' + P.num(met.enc) + ' pediram baixa em ' + anos[COMPLETO] + '. Mais ' + P.num(met.adm) + ' saíram por limpeza do cadastro pela Receita.', tom: met.ab >= met.enc ? 'bom' : 'atencao', info: 'aberturasAno' },
-      met.cresc === null ? null : { pergunta: 'O número de empresas está crescendo?', resposta: (met.cresc >= 0 ? 'Sim, ' : 'Não, ') + P.pct(met.cresc) + ' ao ano',
-        texto: 'Média anual de ' + anos[I22] + ' a ' + anos[COMPLETO] + ', com ' + P.num(met.ativas) + ' empresas ativas hoje.', tom: met.cresc >= 0 ? 'bom' : 'atencao', info: 'cresc' },
+      { pergunta: 'Abrem mais empresas do que pedem baixa?', resposta: met.ab >= met.enc ? 'Sim, abrem mais do que pedem baixa' : 'Não, mais pedidos de baixa do que aberturas',
+        texto: P.num(met.ab) + ' abriram (' + 'inclui MEI) e ' + P.num(met.enc) + ' tiveram encerramento declarado em ' + anos[COMPLETO] + '. Mais ' + P.num(met.adm) + ' saídas administrativas: limpeza do cadastro pela Receita, que não indica crise nem fechamento no ano.', tom: met.ab >= met.enc ? 'bom' : 'atencao', info: 'aberturasAno' },
+      met.cresc === null ? null : { pergunta: 'O número de empresas ativas no cadastro está crescendo?', resposta: (met.cresc >= 0 ? 'Sim, ' : 'Não, ') + P.pct(met.cresc) + ' ao ano, contando o MEI',
+        texto: 'Média anual de ' + anos[I22] + ' a ' + anos[COMPLETO] + ', com ' + P.num(met.ativas) + ' CNPJs ativos de empresas. ' + (crescSem === null ? '' : 'Sem os MEI em atividades de serviço a empresas (estimativa): ' + P.pct(crescSem) + ' ao ano. ') + 'Ativo no cadastro não garante que o negócio funcione: empresa parada segue ativa até a Receita agir.',
+        tom: met.cresc >= 0 && (crescSem === null || crescSem >= 0) ? 'bom' : 'atencao', info: 'cresc' },
       met.mei === null ? null : { pergunta: 'Quem empreende?', resposta: P.pct(met.mei) + ' são MEI',
-        texto: 'MEI é o negócio de uma pessoa só, com faturamento limitado. Quanto maior a fatia, mais o mercado local é de autônomos e pequenos prestadores.', tom: 'neutro', info: 'meiNegocio' },
-      !topSec ? null : { pergunta: 'Onde estão as empresas?', resposta: SECOES[topSec[0]] || 'Não informado',
-        texto: 'É o setor com mais empresas: ' + P.num(topSec[1]) + ' (' + P.pct(100 * topSec[1] / agg.est[ULT]) + ' do total).', tom: 'neutro' }
+        texto: (met.meiNeg === null || met.meiSrv === null ? 'A separação dos MEI por tipo de atividade aparece depois da próxima atualização do cadastro. ' : 'Estimativa pela atividade (CNAE): ' + P.pct(met.meiNeg) + ' das empresas são MEI fora das atividades de serviço a empresas e ' + P.pct(met.meiSrv) + ' são MEI nelas. ' + avisoMei) + 'Nem todo MEI é negócio próprio.', tom: 'neutro', info: 'meiNegocio' },
+      !topSec ? null : { pergunta: 'Em que setor há mais empresas?', resposta: SECOES[topSec[0]] || 'Não informado',
+        texto: P.num(topSec[1]) + ' empresas ativas (' + P.pct(100 * topSec[1] / agg.est[ULT]) + ' do total). Condomínios, associações, igrejas, órgãos públicos e holdings ficam fora.', tom: 'neutro' }
     ]);
     document.getElementById('kpis').innerHTML = k;
     document.getElementById('nota-outros').innerHTML = met.outros === null ? '' :

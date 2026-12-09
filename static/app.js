@@ -530,16 +530,16 @@
     }
     if (m.empresasMil !== null && m.empresasMil !== undefined) {
       itens.push({ p: 'Há muita empresa para o tamanho do bairro?', r: m.empresasMil >= cidMil ? 'Sim, ' + fmt1.format(m.empresasMil) + ' por mil moradores' : 'Menos que a cidade: ' + fmt1.format(m.empresasMil) + ' por mil moradores',
-        t: 'Cidade: ' + fmt1.format(cidMil) + '. Quanto mais alto, mais o bairro vive de comércio e serviços.', tom: 'neutro', i: 'empresasMil' });
+        t: 'Cidade: ' + fmt1.format(cidMil) + '. Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá. Conta só empresas ativas no cadastro.', tom: 'neutro', i: 'empresasMil' });
     }
     if (m.cresc !== null && m.cresc !== undefined && cidadeEmp.cresc !== null) {
-      itens.push({ p: 'Os negócios estão crescendo?', r: (m.cresc >= 0 ? 'Sim, ' : 'Não, ') + fmt1.format(m.cresc) + '% ao ano',
-        t: 'Média anual das empresas ativas desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.', tom: m.cresc >= cidadeEmp.cresc ? 'bom' : (m.cresc < 0 ? 'atencao' : 'neutro'), i: 'cresc' });
+      itens.push({ p: 'Os negócios estão crescendo?', r: (m.cresc >= 0 ? 'Sim, ' : 'Não, ') + fmt1.format(m.cresc) + '% ao ano, contando o MEI',
+        t: 'Média anual das empresas ativas no cadastro desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.' + (m.meiNegocio !== null && m.meiNegocio !== undefined && m.meiServico !== null && m.meiServico !== undefined ? ' Pela atividade (estimativa): ' + fmt1.format(m.meiNegocio) + '% são MEI fora de serviço a empresas e ' + fmt1.format(m.meiServico) + '% são MEI em serviço a empresas, indício de possível pejotização, não certeza.' : ' Nem todo MEI é negócio próprio.'), tom: m.cresc >= cidadeEmp.cresc ? 'bom' : (m.cresc < 0 ? 'atencao' : 'neutro'), i: 'cresc' });
     }
     if (m.aberturas !== null && m.aberturas !== undefined && m.pop) {
       var ab = 1000 * m.aberturas / m.pop, abCid = 1000 * soma(T.bairros.map(function (b) { return b.ab ? b.ab[b.ab.length - 1] : 0; })) / popCidade;
       itens.push({ p: 'Estão abrindo negócios por aqui?', r: fmt.format(m.aberturas) + ' aberturas em 12 meses',
-        t: fmt1.format(ab) + ' por mil moradores.', tom: 'neutro', i: 'aberturas' });
+        t: fmt1.format(ab) + ' por mil moradores. Inclui MEI; nem todo MEI é negócio próprio.', tom: 'neutro', i: 'aberturas' });
     }
     if (!itens.length) return '';
     return '<section class="sinais"><h2 class="sinais-titulo">Em resumo</h2><div class="sinais-grade">' + itens.map(function (x) {

@@ -32,10 +32,10 @@
     return '<article class="sinal tom-' + tom + '"><span class="sinal-ico" aria-hidden="true">' + (tom === 'bom' ? '▲' : tom === 'atencao' ? '▼' : '●') + '</span><h3>' + p + '</h3><b class="sinal-resp">' + r + '</b><p>' + t + '</p></article>';
   }
   document.getElementById('numeros-inicio').innerHTML =
-    (meses.length >= 12 ? cartao('O emprego está crescendo?', saldo12 >= 0 ? 'Sim: ' + sinal(saldo12) + ' vagas' : 'Não: ' + sinal(saldo12) + ' vagas', 'Saldo de empregos com carteira nos últimos 12 meses.', saldo12 >= 0 ? 'bom' : 'atencao') : '') +
-    (ab12 !== null && enc12 !== null ? cartao('Abrem mais empresas do que fecham?', ab12 >= enc12 ? 'Sim, abrem mais' : 'Não, fecham mais', formato.format(ab12) + ' abriram e ' + formato.format(enc12) + ' pediram baixa em 12 meses.', ab12 >= enc12 ? 'bom' : 'atencao') : '') +
-    cartao('Quantas empresas existem?', formato.format(empresas), 'Ativas nos ' + formato.format(territorial.bairros.length) + ' bairros; ' + Math.round(100 * mei / empresas) + '% são MEI.', 'neutro') +
-    cartao('Quantos empregos formais?', formato.format(emprego.vinculos_ativos), 'Vínculos formais ativos (RAIS ' + emprego.ano_rais + ').', 'neutro');
+    (meses.length >= 12 ? cartao('O emprego com carteira está crescendo?', saldo12 >= 0 ? 'Sim: ' + sinal(saldo12) + ' vagas' : 'Não: ' + sinal(saldo12) + ' vagas', 'Saldo de admissões menos desligamentos com carteira nos últimos 12 meses. Não mede o trabalho informal nem o MEI.', saldo12 >= 0 ? 'bom' : 'atencao') : '') +
+    (ab12 !== null && enc12 !== null ? cartao('Abrem mais empresas do que pedem baixa?', ab12 >= enc12 ? 'Sim, abrem mais' : 'Não, mais pedidos de baixa', formato.format(ab12) + ' abriram (inclui MEI) e ' + formato.format(enc12) + ' tiveram encerramento declarado em 12 meses. A limpeza do cadastro pela Receita fica de fora.', ab12 >= enc12 ? 'bom' : 'atencao') : '') +
+    cartao('Quantas empresas ativas há no cadastro?', formato.format(empresas), 'Nos ' + formato.format(territorial.bairros.length) + ' bairros; ' + Math.round(100 * mei / empresas) + '% são MEI, e nem todo MEI é negócio próprio. Ativo no cadastro não garante que o negócio funcione.', 'neutro') +
+    cartao('Quantos empregos formais?', formato.format(emprego.vinculos_ativos), 'Vínculos com carteira ou estatutários ativos (RAIS ' + emprego.ano_rais + '). Informais e conta própria ficam de fora.', 'neutro');
 
   var data = document.getElementById('gerado');
   data.dateTime = territorial.gerado_em;

@@ -122,13 +122,13 @@
 
     if (P.sinais) P.sinais('sinais', 'Em resumo: ' + g.n, [
       cr === null ? null : { pergunta: 'O setor está crescendo?', resposta: cr >= 0.5 ? 'Sim, ' + P.pct(cr) + ' ao ano' : (cr <= -0.5 ? 'Está encolhendo, ' + P.pct(cr) + ' ao ano' : 'Estável, ' + P.pct(cr) + ' ao ano'),
-        texto: 'Empresas ativas de ' + anos[iIni] + ' a ' + anos[iFim] + '. A cidade, no mesmo período: ' + P.pct(cidadeCresc) + ' ao ano.', tom: cr >= cidadeCresc ? 'bom' : (cr < 0 ? 'atencao' : 'neutro'), info: 'setorCresc' },
+        texto: 'Empresas ativas no cadastro de ' + anos[iIni] + ' a ' + anos[iFim] + ', contando o MEI' + (mei !== null ? ' (' + P.pct(mei) + ' do setor' + (srv >= 1 ? ', ' + P.pct(srv) + ' em atividades de serviço a empresas, estimativa pela CNAE' : '') + ')' : '') + '. A cidade, no mesmo período: ' + P.pct(cidadeCresc) + ' ao ano.', tom: cr >= cidadeCresc ? 'bom' : (cr < 0 ? 'atencao' : 'neutro'), info: 'setorCresc' },
       sv3 === null ? null : { pergunta: 'As empresas sobrevivem?', resposta: Math.round(sv3) + ' de cada 100 seguem após 3 anos',
-        texto: 'De cada 100 empresas abertas, é quanto continua ativa três anos depois. Média da cidade: ' + Math.round(cidadeSv3) + '.', tom: sv3 >= cidadeSv3 ? 'bom' : 'atencao', info: 'setorSv3' },
-      { pergunta: 'Qual o tamanho do setor?', resposta: P.num(at) + ' empresas',
-        texto: P.pct(100 * at / totalAtivas) + ' das empresas da cidade' + (v ? ', com ' + P.num(v) + ' empregos formais.' : '.'), tom: 'neutro', info: 'setorAtivas' },
+        texto: 'De cada 100 empresas abertas, é quanto continua ativa três anos depois. Média da cidade: ' + Math.round(cidadeSv3) + '. Saída administrativa conta como fechamento, então é um piso.', tom: sv3 >= cidadeSv3 ? 'bom' : 'atencao', info: 'setorSv3' },
+      { pergunta: 'Qual o tamanho do setor?', resposta: P.num(at) + ' empresas ativas',
+        texto: P.pct(100 * at / totalAtivas) + ' das empresas da cidade' + (v ? ', com ' + P.num(v) + ' empregos formais (RAIS, sem informais).' : '.'), tom: 'neutro', info: 'setorAtivas' },
       s12 === null ? null : { pergunta: 'O setor gera vagas?', resposta: s12 >= 0 ? 'Sim, saldo de ' + sinal(s12) + ' vagas' : 'Perdeu ' + P.num(Math.abs(s12)) + ' vagas',
-        texto: 'Saldo de empregos com carteira em 12 meses' + (g.caged && g.caged[2] ? '. Quem foi contratado agora recebe, na mediana, ' + reais(g.caged[2]) + '.' : '.'), tom: s12 >= 0 ? 'bom' : 'atencao', info: 'setorSaldo' }
+        texto: 'Saldo de empregos com carteira em 12 meses (sem informais nem MEI)' + (g.caged && g.caged[2] ? '. Quem foi contratado agora recebe, na mediana, ' + reais(g.caged[2]) + '.' : '.'), tom: s12 >= 0 ? 'bom' : 'atencao', info: 'setorSaldo' }
     ]);
 
     // Porte das empresas: o setor ao lado da cidade, em % das empresas ativas.
