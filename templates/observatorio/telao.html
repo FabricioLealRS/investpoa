@@ -1,0 +1,69 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telão · Invest POA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'telao.css' %}">
+</head>
+<body>
+<div class="telao" id="telao" data-url="{{ url_exibida }}">
+  <header class="cab">
+    <a class="marca" href="./" aria-label="Invest POA, início">
+      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+      <span>Invest <b>POA</b><small>OBSERVATÓRIO ECONÔMICO</small></span>
+    </a>
+    <div class="modo" id="modo" aria-live="polite"></div>
+    <div class="cab-dir">
+      <div class="relogio"><b id="hora">--:--:--</b><span id="data"></span></div>
+      <span class="logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></span>
+    </div>
+  </header>
+
+  <main class="miolo">
+    <section class="lado-mapa" aria-label="Mapa de Porto Alegre">
+      <div class="chips" id="chips" aria-label="O que mostrar no mapa"></div>
+      <canvas id="mapa" aria-label="Mapa de Porto Alegre por bairro"></canvas>
+      <div class="legenda" id="legenda"></div>
+      <div class="dica" id="dica" hidden></div>
+    </section>
+
+    <section class="lado-ficha" aria-label="Painel">
+      <div class="topo-ficha">
+        <nav class="abas" id="abas" aria-label="Assuntos"></nav>
+        <div class="controles">
+          <button type="button" id="b-pausa" title="Pausar ou retomar (espaço)">Pausar</button>
+          <button type="button" id="b-tela" title="Tela cheia (F)">Tela cheia</button>
+        </div>
+      </div>
+      <div class="cena-moldura">
+        <div class="heroi-telao"><canvas id="rede" aria-hidden="true"></canvas><div id="heroi-texto"></div></div>
+        <div class="cena" id="cena" aria-live="off"></div>
+        <div class="progresso"><i id="progresso"></i></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pe">
+    <div class="cta">
+      {% if qr_svg %}<div class="qr">{{ qr_svg|safe }}</div>{% endif %}
+      <div class="cta-texto">
+        <small>Acesse agora, direto do celular</small>
+        <b>{{ url_exibida }}</b>
+        <span>Veja onde estão as empresas do seu ramo, quanto se ganha e como a cidade cresce.</span>
+      </div>
+    </div>
+    <div class="faixa-fatos"><div class="fatos"><div class="fatos-trilho" id="fatos"></div></div></div>
+  </footer>
+  <div class="erro" id="erro" hidden>Dados ainda não carregados.</div>
+</div>
+
+<script src="{% url 'dados_js' arquivo='dados' %}"></script>
+<script src="{% url 'dados_js' arquivo='emprego' %}"></script>
+<script src="{% url 'dados_js' arquivo='territorial' %}"></script>
+<script src="{% url 'dados_js' arquivo='potencial' %}"></script>
+<script src="{% static 'telao.js' %}"></script>
+</body>
+</html>

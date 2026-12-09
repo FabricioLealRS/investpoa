@@ -17,6 +17,8 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'loca
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
 # Área de gestão própria (sem Django admin), em prefixo configurável. O site público não tem login.
+# Endereço público do site, usado no QR code do telão (vazio: usa o endereço da requisição).
+URL_PUBLICA = os.environ.get('INVESTPOA_URL_PUBLICA', '').strip()
 GESTAO_URL = os.environ.get('INVESTPOA_GESTAO_URL', 'gestao/').strip('/') + '/'
 LOGIN_URL = '/' + GESTAO_URL + 'entrar'
 LOGIN_REDIRECT_URL = '/' + GESTAO_URL

@@ -41,29 +41,29 @@
         <h1>Panorama das empresas</h1>
         <p class="intro">Quantas empresas existem, quantas abrem, quantas encerram e quanto tempo duram em Porto Alegre. Contam só empresas: condomínios, associações e órgãos públicos ficam de fora. Use o filtro para analisar bairros específicos.</p>
       </div>
+      <section class="filtro" aria-label="Filtro de bairros">
+        <div>
+          <h2>Recorte territorial</h2>
+          <div class="resumo" id="resumo-filtro" aria-live="polite"></div>
+        </div>
+        <details class="seletor-bairros">
+          <summary>Filtrar por bairro</summary>
+          <div class="seletor-miolo">
+            <label for="buscar-bairro">Buscar bairro</label>
+            <input id="buscar-bairro" type="search" autocomplete="off" placeholder="Digite o nome do bairro">
+            <fieldset id="bairros"><legend>Selecione os bairros</legend></fieldset>
+            <p id="sem-bairros" class="nota" hidden>Nenhum bairro encontrado.</p>
+            <div class="botoes">
+              <button type="button" class="leve" id="todos">Selecionar todos</button>
+              <button type="button" class="leve" id="limpar">Cidade inteira</button>
+            </div>
+          </div>
+        </details>
+      </section>
     </div>
   </header>
 
 
-  <section class="filtro" aria-label="Filtro de bairros">
-    <div>
-      <h2>Recorte territorial</h2>
-      <div class="resumo" id="resumo-filtro" aria-live="polite"></div>
-    </div>
-    <details class="seletor-bairros">
-      <summary>Filtrar por bairro</summary>
-      <div class="seletor-miolo">
-        <label for="buscar-bairro">Buscar bairro</label>
-        <input id="buscar-bairro" type="search" autocomplete="off" placeholder="Digite o nome do bairro">
-        <fieldset id="bairros"><legend>Selecione os bairros</legend></fieldset>
-        <p id="sem-bairros" class="nota" hidden>Nenhum bairro encontrado.</p>
-        <div class="botoes">
-          <button type="button" class="leve" id="todos">Selecionar todos</button>
-          <button type="button" class="leve" id="limpar">Cidade inteira</button>
-        </div>
-      </div>
-    </details>
-  </section>
 
 
   <section class="sinais" id="sinais" aria-live="polite"></section>

@@ -81,7 +81,7 @@
       taxaEnc: pctDe(o.sai_enc[COMPLETO], est[COMPLETO - 1]),
       mei: pctDe(o.mei[ULT], est[ULT]), meiSrv: pctDe(o.mei_srv[ULT], est[ULT]),
       meiNeg: o.mei_srv[ULT] === null ? null : pctDe(o.mei[ULT] - o.mei_srv[ULT], est[ULT]),
-      desenq: o.mei_desenq[COMPLETO], outros: o.outros[ULT], idade: o.idade_media
+      meiAb: o.mei_ab ? o.mei_ab[COMPLETO] : null, desenq: o.mei_desenq[COMPLETO], outros: o.outros[ULT], idade: o.idade_media
     };
   }
   var metBairro = {};
@@ -106,17 +106,17 @@
       P.numero(P.pct(met.meiSrv), 'são MEI em atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiServico') +
       P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></div>';
     var topSec = Object.keys(agg.secoes).map(function (k) { return [k, agg.secoes[k]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
-    var estSem = agg.est.map(function (v, i) { return agg.mei_srv && agg.mei_srv[i] !== null && agg.mei_srv[i] !== undefined && v !== null ? v - agg.mei_srv[i] : null; });
-    var crescSem = estSem[I22] > 0 && estSem[COMPLETO] !== null ? 100 * (Math.pow(estSem[COMPLETO] / estSem[I22], 1 / (COMPLETO - I22)) - 1) : null;
+    var estNm = agg.est.map(function (v, i) { return agg.mei && agg.mei[i] !== null && agg.mei[i] !== undefined && v !== null ? v - agg.mei[i] : null; });
+    var crescNm = estNm[I22] > 0 && estNm[COMPLETO] !== null ? 100 * (Math.pow(estNm[COMPLETO] / estNm[I22], 1 / (COMPLETO - I22)) - 1) : null;
     var avisoMei = 'MEI em atividades típicas de serviço a empresas (estimativa pela CNAE) é indício de possível pejotização, não certeza. ';
     if (P.sinais) P.sinais('sinais', 'Em resumo: como está o empreendedorismo' + (todos ? ' em Porto Alegre' : ' no recorte escolhido'), [
-      { pergunta: 'Abrem mais empresas do que pedem baixa?', resposta: met.ab >= met.enc ? 'Sim, abrem mais do que pedem baixa' : 'Não, mais pedidos de baixa do que aberturas',
-        texto: P.num(met.ab) + ' abriram (' + 'inclui MEI) e ' + P.num(met.enc) + ' tiveram encerramento declarado em ' + anos[COMPLETO] + '. Mais ' + P.num(met.adm) + ' saídas administrativas: limpeza do cadastro pela Receita, que não indica crise nem fechamento no ano.', tom: met.ab >= met.enc ? 'bom' : 'atencao', info: 'aberturasAno' },
-      met.cresc === null ? null : { pergunta: 'O número de empresas ativas no cadastro está crescendo?', resposta: (met.cresc >= 0 ? 'Sim, ' : 'Não, ') + P.pct(met.cresc) + ' ao ano, contando o MEI',
-        texto: 'Média anual de ' + anos[I22] + ' a ' + anos[COMPLETO] + ', com ' + P.num(met.ativas) + ' CNPJs ativos de empresas. ' + (crescSem === null ? '' : 'Sem os MEI em atividades de serviço a empresas (estimativa): ' + P.pct(crescSem) + ' ao ano. ') + 'Ativo no cadastro não garante que o negócio funcione: empresa parada segue ativa até a Receita agir.',
-        tom: met.cresc >= 0 && (crescSem === null || crescSem >= 0) ? 'bom' : 'atencao', info: 'cresc' },
-      met.mei === null ? null : { pergunta: 'Quem empreende?', resposta: P.pct(met.mei) + ' são MEI',
-        texto: (met.meiNeg === null || met.meiSrv === null ? 'A separação dos MEI por tipo de atividade aparece depois da próxima atualização do cadastro. ' : 'Estimativa pela atividade (CNAE): ' + P.pct(met.meiNeg) + ' das empresas são MEI fora das atividades de serviço a empresas e ' + P.pct(met.meiSrv) + ' são MEI nelas. ' + avisoMei) + 'Nem todo MEI é negócio próprio.', tom: 'neutro', info: 'meiNegocio' },
+      { pergunta: 'Quantas empresas abrem e quantas pedem baixa?', resposta: P.num(met.ab - (met.meiAb || 0)) + ' aberturas e ' + P.num(met.enc) + ' baixas pedidas em ' + anos[COMPLETO],
+        texto: 'Aberturas' + (met.meiAb == null ? ' (incluem MEI)' : ' sem contar ' + P.num(met.meiAb) + ' que já nasceram MEI (estimativa pela data de opção)') + '. As baixas pedidas pela própria empresa não são o total de saídas: outras ' + P.num(met.adm) + ' saíram do cadastro por ação da Receita (de ofício, inaptidão), em geral anos depois de o negócio parar. As duas contagens não são comparáveis, então não dá para concluir se abrem mais do que fecham.', tom: 'neutro', info: 'aberturasAno' },
+      met.cresc === null ? null : { pergunta: 'Como variou o número de empresas no cadastro?', resposta: (crescNm === null ? P.pct(met.cresc) : P.pct(crescNm)) + ' ao ano' + (crescNm === null ? ', contando o MEI' : ', fora do MEI'),
+        texto: 'Média anual de ' + anos[I22] + ' a ' + anos[COMPLETO] + ', com ' + P.num(met.ativas) + ' CNPJs ativos de empresas' + (crescNm === null ? '' : ' (com o MEI: ' + P.pct(met.cresc) + ' ao ano)') + '. É variação do cadastro, não da atividade econômica: empresa parada segue ativa até a Receita agir, e a Receita limpa o cadastro em lotes, o que distorce o resultado conforme o ano escolhido.',
+        tom: 'neutro', info: 'cresc' },
+      met.mei === null ? null : { pergunta: 'Qual o peso do MEI?', resposta: P.pct(met.mei) + ' das empresas do cadastro são MEI',
+        texto: (met.meiNeg === null || met.meiSrv === null ? '' : 'Pela atividade (CNAE, estimativa): ' + P.pct(met.meiNeg) + ' são MEI fora das atividades de serviço a empresas e ' + P.pct(met.meiSrv) + ' são MEI nelas. ' + avisoMei) + 'Parte do MEI é trabalho individual, não negócio com clientes próprios, e o MEI costuma registrar o endereço de casa: o número diz onde moram os microempreendedores, não onde estão os negócios.', tom: 'neutro', info: 'meiNegocio' },
       !topSec ? null : { pergunta: 'Em que setor há mais empresas?', resposta: SECOES[topSec[0]] || 'Não informado',
         texto: P.num(topSec[1]) + ' empresas ativas (' + P.pct(100 * topSec[1] / agg.est[ULT]) + ' do total). Condomínios, associações, igrejas, órgãos públicos e holdings ficam fora.', tom: 'neutro' }
     ]);

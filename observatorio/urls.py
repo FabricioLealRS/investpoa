@@ -9,6 +9,7 @@ urlpatterns = [
     path('panorama', views.pagina('panorama'), name='panorama'),
     path('emprego', views.pagina('emprego'), name='emprego'),
     path('setores', views.pagina('setores'), name='setores'),
+    path('telao', views.telao, name='telao'),
     path('conjuntura', views.pagina('conjuntura'), name='conjuntura'),
     path('metodologia', views.metodologia, name='metodologia'),
     path('dados/<str:arquivo>.js', views.dados_js, name='dados_js'),

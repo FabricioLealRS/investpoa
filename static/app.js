@@ -529,17 +529,17 @@
       itens.push({ p: 'Tem movimento de gente durante o dia?', r: nome, t: fmt1.format(e) + ' empregos formais para cada 100 moradores (cidade: ' + fmt1.format(cidEmp) + '). Bairros com muitos empregos recebem gente de fora para trabalhar.', tom: 'neutro', i: 'empregosMorador' });
     }
     if (m.empresasMil !== null && m.empresasMil !== undefined) {
-      itens.push({ p: 'Há muita empresa para o tamanho do bairro?', r: m.empresasMil >= cidMil ? 'Sim, ' + fmt1.format(m.empresasMil) + ' por mil moradores' : 'Menos que a cidade: ' + fmt1.format(m.empresasMil) + ' por mil moradores',
-        t: 'Cidade: ' + fmt1.format(cidMil) + '. Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá. Conta só empresas ativas no cadastro.', tom: 'neutro', i: 'empresasMil' });
+      itens.push({ p: 'Quantas empresas há por morador?', r: fmt1.format(m.empresasMil) + ' por mil moradores',
+        t: 'Cidade: ' + fmt1.format(cidMil) + '. Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá, e parte dos CNPJs usa o endereço do contador ou de casa. Conta empresas ativas no cadastro, com MEI.', tom: 'neutro', i: 'empresasMil' });
     }
     if (m.cresc !== null && m.cresc !== undefined && cidadeEmp.cresc !== null) {
-      itens.push({ p: 'Os negócios estão crescendo?', r: (m.cresc >= 0 ? 'Sim, ' : 'Não, ') + fmt1.format(m.cresc) + '% ao ano, contando o MEI',
-        t: 'Média anual das empresas ativas no cadastro desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.' + (m.meiNegocio !== null && m.meiNegocio !== undefined && m.meiServico !== null && m.meiServico !== undefined ? ' Pela atividade (estimativa): ' + fmt1.format(m.meiNegocio) + '% são MEI fora de serviço a empresas e ' + fmt1.format(m.meiServico) + '% são MEI em serviço a empresas, indício de possível pejotização, não certeza.' : ' Nem todo MEI é negócio próprio.'), tom: m.cresc >= cidadeEmp.cresc ? 'bom' : (m.cresc < 0 ? 'atencao' : 'neutro'), i: 'cresc' });
+      itens.push({ p: 'Como variou o número de empresas no cadastro?', r: fmt1.format(m.cresc) + '% ao ano, contando o MEI',
+        t: 'Média anual das empresas ativas no cadastro desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.' + (m.meiNegocio !== null && m.meiNegocio !== undefined && m.meiServico !== null && m.meiServico !== undefined ? ' Pela atividade (estimativa): ' + fmt1.format(m.meiNegocio) + '% são MEI fora de serviço a empresas e ' + fmt1.format(m.meiServico) + '% são MEI em serviço a empresas, indício de possível pejotização, não certeza.' : ' Nem todo MEI é negócio próprio.') + ' É variação do cadastro, não da atividade: empresa parada segue ativa até a Receita agir.', tom: 'neutro', i: 'cresc' });
     }
     if (m.aberturas !== null && m.aberturas !== undefined && m.pop) {
       var ab = 1000 * m.aberturas / m.pop, abCid = 1000 * soma(T.bairros.map(function (b) { return b.ab ? b.ab[b.ab.length - 1] : 0; })) / popCidade;
-      itens.push({ p: 'Estão abrindo negócios por aqui?', r: fmt.format(m.aberturas) + ' aberturas em 12 meses',
-        t: fmt1.format(ab) + ' por mil moradores. Inclui MEI; nem todo MEI é negócio próprio.', tom: 'neutro', i: 'aberturas' });
+      itens.push({ p: 'Quantos CNPJs abriram por aqui?', r: fmt.format(m.aberturas) + ' aberturas em 12 meses',
+        t: fmt1.format(ab) + ' por mil moradores. Aberturas de CNPJ, com MEI: o MEI costuma registrar o endereço de casa e parte dele é trabalho individual, não negócio no bairro.', tom: 'neutro', i: 'aberturas' });
     }
     if (!itens.length) return '';
     return '<section class="sinais"><h2 class="sinais-titulo">Em resumo</h2><div class="sinais-grade">' + itens.map(function (x) {
@@ -611,12 +611,13 @@
       h += cartao('Mercado de trabalho formal (RAIS ' + E.ano_rais + ')', '<p class="dica">Sem dados de emprego formal para este bairro.</p>');
     }
     var pf = E.perfil;
+    var sub = function (t, l) { return '<div class="ctx-sub"><h5>' + t + '</h5>' + l + '</div>'; };
     h += '<div class="cartao-ficha larga contexto"><h4>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</h4>' +
-      '<h5>Saldo de empregos por mês' + info('saldoMes') + '</h5>' + barrasSaldo() +
-      '<p class="nota">Admissões menos desligamentos (Novo CAGED), da cidade inteira: o CAGED não está separado por bairro neste painel.</p>' +
-      '<h5>Perfil dos trabalhadores' + info('perfil') + '</h5><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>' +
-      '<div class="ficha-grade"><div><h5>Sexo</h5>' + percentuais(pf.sexo) + '<h5>Faixa etária</h5>' + percentuais(pf.faixa_etaria) + '</div>' +
-      '<div><h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego) + '</div></div></div>';
+      '<section class="ctx-bloco"><h5>Saldo de empregos por mês' + info('saldoMes') + '</h5>' + barrasSaldo() +
+      '<p class="nota">Admissões menos desligamentos (Novo CAGED), da cidade inteira: o CAGED não está separado por bairro neste painel.</p></section>' +
+      '<section class="ctx-bloco"><h5>Perfil dos trabalhadores' + info('perfil') + '</h5><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>' +
+      '<div class="ctx-grade"><div class="ctx-col">' + sub('Sexo', percentuais(pf.sexo)) + sub('Faixa etária', percentuais(pf.faixa_etaria)) +
+      '</div><div class="ctx-col">' + sub('Escolaridade', percentuais(pf.escolaridade)) + sub('Tempo no emprego', percentuais(pf.tempo_emprego)) + '</div></div></section></div>';
     return h;
   }
   // ------------------------------------------------------------------ seleção

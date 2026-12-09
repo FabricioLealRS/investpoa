@@ -14,6 +14,27 @@ def pagina(nome):
     return view
 
 
+def telao(request):
+    """Vitrine para telão (exibição contínua). O QR code usa o segno, se instalado; sem ele só aparece o endereço."""
+    from django.conf import settings
+    from django.urls import reverse
+    url = settings.URL_PUBLICA or request.build_absolute_uri(reverse('inicio'))
+    return render(request, 'observatorio/telao.html', {'qr_svg': _qr_svg(url), 'url_exibida': url.split('://', 1)[-1].rstrip('/')})
+
+
+def _qr_svg(url):
+    from functools import lru_cache
+
+    @lru_cache(maxsize=4)
+    def gerar(u):
+        try:
+            import segno
+        except ImportError:
+            return ''
+        return segno.make(u, error='m').svg_inline(omitsize=True, dark='#061033', light='#ffffff', border=2)
+    return gerar(url)
+
+
 def metodologia(request):
     from .extracao import classificacao
     edicoes = list(m.EdicaoDados.objects.all())

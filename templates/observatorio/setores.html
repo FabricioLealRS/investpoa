@@ -41,22 +41,22 @@
         <h1>Setores</h1>
         <p class="intro">O retrato de cada ramo de atividade em Porto Alegre: quantas empresas existem, se o setor está crescendo, quantas sobrevivem aos primeiros anos, quantos empregos gera, quanto paga e em que bairros está. Escolha um setor ou compare todos na tabela.</p>
       </div>
+      <section class="filtro setor-escolha" aria-label="Escolha do setor">
+        <div>
+          <h2>Setor</h2>
+          <div class="resumo" id="setor-resumo" aria-live="polite"></div>
+        </div>
+        <div class="busca-atividade">
+          <label for="buscar-setor">Buscar setor (grupo da CNAE)</label>
+          <div class="busca-campo">
+            <input id="buscar-setor" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-setores" autocomplete="off" placeholder="Ex.: restaurantes, software, construção">
+          </div>
+          <ul id="lista-setores" class="busca-lista" role="listbox" aria-label="Sugestões de setor" hidden></ul>
+        </div>
+      </section>
     </div>
   </header>
 
-  <section class="filtro setor-escolha" aria-label="Escolha do setor">
-    <div>
-      <h2>Setor</h2>
-      <div class="resumo" id="setor-resumo" aria-live="polite"></div>
-    </div>
-    <div class="busca-atividade">
-      <label for="buscar-setor">Buscar setor (grupo da CNAE)</label>
-      <div class="busca-campo">
-        <input id="buscar-setor" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-setores" autocomplete="off" placeholder="Ex.: restaurantes, software, construção">
-      </div>
-      <ul id="lista-setores" class="busca-lista" role="listbox" aria-label="Sugestões de setor" hidden></ul>
-    </div>
-  </section>
 
 
   <section class="sinais" id="sinais" aria-live="polite"></section>

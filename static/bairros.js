@@ -119,8 +119,8 @@
     if (P.sinais) P.sinais('sinais', 'Em resumo: ' + b.n, [
       mov ? { pergunta: 'Tem movimento de gente durante o dia?', resposta: mov.tipo, texto: mov.frase, tom: 'neutro', info: 'empregosMorador' } : null,
       !ok(b.renda) ? null : { pergunta: 'Quanto ganha quem mora aqui?', resposta: reais(b.renda) + ' por mês', texto: 'Renda média do responsável pelo domicílio' + (dRenda === null ? '.' : ', ' + mais(dRenda) + ' (' + reais(cidade.renda) + ').'), tom: 'neutro', info: 'renda' },
-      !ok(b.empresasMil) ? null : { pergunta: 'Há muita empresa para o tamanho do bairro?', resposta: dec(b.empresasMil) + ' por mil moradores', texto: (dMil === null ? '' : mais(dMil) + '. ') + 'Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá. Conta só empresas ativas no cadastro.', tom: 'neutro' },
-      !ok(b.abMil) ? null : { pergunta: 'Estão abrindo negócios por aqui?', resposta: P.num(b.ab12) + ' aberturas em 12 meses', texto: dec(b.abMil) + ' por mil moradores' + (dAb === null ? '' : ', ' + mais(dAb)) + '. Inclui MEI; nem todo MEI é negócio próprio.', tom: dAb !== null && dAb >= 0 ? 'bom' : 'neutro' }
+      !ok(b.empresasMil) ? null : { pergunta: 'Quantas empresas há por morador?', resposta: dec(b.empresasMil) + ' por mil moradores', texto: (dMil === null ? '' : mais(dMil) + '. ') + 'Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá, e parte dos CNPJs usa o endereço do contador ou de casa. Conta empresas ativas no cadastro, com MEI.', tom: 'neutro' },
+      !ok(b.abMil) ? null : { pergunta: 'Quantos CNPJs abriram por aqui?', resposta: P.num(b.ab12) + ' aberturas em 12 meses', texto: dec(b.abMil) + ' por mil moradores' + (dAb === null ? '' : ', ' + mais(dAb)) + '. Aberturas de CNPJ, com MEI: o MEI costuma registrar o endereço de casa e parte dele é trabalho individual, não negócio no bairro.', tom: 'neutro' }
     ]);
     document.getElementById('kpis').innerHTML =
       P.numero(P.num(b.pop), 'moradores (' + (b.pop ? P.fmt1.format(100 * b.pop / cidade.pop) : '–') + '% da cidade)', '', 'pop') +

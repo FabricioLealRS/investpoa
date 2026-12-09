@@ -39,7 +39,7 @@
         <p class="sobretitulo">Invest POA · Observatório Econômico</p>
         <h1 id="titulo">Porto Alegre <em>empreende.</em></h1>
         <p class="chamada">Setores que crescem, quantas empresas sobrevivem, quanto se paga e como andam os bairros: os dados públicos que investidores e empreendedores olham antes de decidir.</p>
-        <a class="botao" href="mapa"><span class="icone icone-mapa" aria-hidden="true"></span> Explorar o mapa</a>
+        <a class="botao" href="#titulo-comece">Escolher meu bairro ou ramo</a>
         <p class="institucional">Uma iniciativa do <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong></p>
       </div>
       <section class="atlas" aria-labelledby="titulo-atlas">
@@ -75,6 +75,27 @@
           <span>Maior valor</span>
         </div>
       </section>
+    </div>
+  </section>
+
+  <section class="comece" aria-labelledby="titulo-comece">
+    <div class="comece-miolo">
+      <h2 id="titulo-comece">Por onde você quer começar?</h2>
+      <div class="comece-grade">
+        <div class="comece-cartao">
+          <h3>Tenho um tipo de negócio em mente</h3>
+          <p>Escolha o ramo e veja se está crescendo, quanto paga e em quais bairros já há empresas parecidas.</p>
+          <div class="comece-chips" id="comece-ramos" role="list"></div>
+          <label class="comece-select"><span>Outro ramo</span><select id="comece-ramo-select"><option value="">Escolher na lista…</option></select></label>
+        </div>
+        <div class="comece-cartao">
+          <h3>Tenho um bairro em mente</h3>
+          <p>Escolha o bairro e veja quem mora lá, quanto ganha, que negócios existem e quantos empregos há.</p>
+          <div class="comece-chips" id="comece-bairros" role="list"></div>
+          <label class="comece-select"><span>Outro bairro</span><select id="comece-bairro-select"><option value="">Escolher na lista…</option></select></label>
+        </div>
+      </div>
+      <p class="comece-rodape">Ainda não sabe? <a href="mapa">Explore o mapa</a> e descubra onde há espaço para o seu negócio.</p>
     </div>
   </section>
 
@@ -189,6 +210,7 @@
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='emprego' %}"></script>
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
+<script src="{% url 'dados_js' arquivo='setores' %}"></script>
 <script src="{% static 'inicio.js' %}"></script>
 <script src="{% static 'efeitos.js' %}"></script>
 </body>

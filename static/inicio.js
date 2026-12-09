@@ -26,16 +26,43 @@
     return t;
   }
   var um = M ? M.meses.length - 2 : 0;
-  var ab12 = M ? janela(M.ab, um) : null, enc12 = M ? janela(M.sai_enc, um) : null;
+  var ab12 = M ? janela(M.ab, um) : null, enc12 = M ? janela(M.sai_enc, um) : null, meiAb12 = M ? janela(M.mei_ab, um) : null;
   function sinal(v) { return (v >= 0 ? '+' : '−') + formato.format(Math.abs(v)); }
   function cartao(p, r, t, tom) {
     return '<article class="sinal tom-' + tom + '"><span class="sinal-ico" aria-hidden="true">' + (tom === 'bom' ? '▲' : tom === 'atencao' ? '▼' : '●') + '</span><h3>' + p + '</h3><b class="sinal-resp">' + r + '</b><p>' + t + '</p></article>';
   }
   document.getElementById('numeros-inicio').innerHTML =
-    (meses.length >= 12 ? cartao('O emprego com carteira está crescendo?', saldo12 >= 0 ? 'Sim: ' + sinal(saldo12) + ' vagas' : 'Não: ' + sinal(saldo12) + ' vagas', 'Saldo de admissões menos desligamentos com carteira nos últimos 12 meses. Não mede o trabalho informal nem o MEI.', saldo12 >= 0 ? 'bom' : 'atencao') : '') +
-    (ab12 !== null && enc12 !== null ? cartao('Abrem mais empresas do que pedem baixa?', ab12 >= enc12 ? 'Sim, abrem mais' : 'Não, mais pedidos de baixa', formato.format(ab12) + ' abriram (inclui MEI) e ' + formato.format(enc12) + ' tiveram encerramento declarado em 12 meses. A limpeza do cadastro pela Receita fica de fora.', ab12 >= enc12 ? 'bom' : 'atencao') : '') +
-    cartao('Quantas empresas ativas há no cadastro?', formato.format(empresas), 'Nos ' + formato.format(territorial.bairros.length) + ' bairros; ' + Math.round(100 * mei / empresas) + '% são MEI, e nem todo MEI é negócio próprio. Ativo no cadastro não garante que o negócio funcione.', 'neutro') +
-    cartao('Quantos empregos formais?', formato.format(emprego.vinculos_ativos), 'Vínculos com carteira ou estatutários ativos (RAIS ' + emprego.ano_rais + '). Informais e conta própria ficam de fora.', 'neutro');
+    (meses.length >= 12 ? cartao('O que mostra o emprego com carteira?', 'Saldo de ' + sinal(saldo12) + ' vagas em 12 meses', 'Admissões menos desligamentos registrados no CAGED. É um saldo de movimentações, não o total de empregos, e não cobre informais, MEI sem empregado nem estatutários.', 'neutro') : '') +
+    (ab12 !== null && enc12 !== null ? cartao('Quantas empresas abrem e quantas pedem baixa?', formato.format(meiAb12 === null ? ab12 : ab12 - meiAb12) + ' aberturas e ' + formato.format(enc12) + ' baixas pedidas', 'Em 12 meses' + (meiAb12 === null ? ' (as aberturas incluem MEI)' : ', sem contar ' + formato.format(meiAb12) + ' que já nasceram MEI (estimativa pela data de opção)') + '. As duas contagens não são comparáveis: a empresa que para sem pedir baixa só sai do cadastro depois, por ação da Receita, e essas saídas administrativas não entram aqui. Não dá para concluir que abrem mais do que fecham.', 'neutro') : '') +
+    cartao('Quantas empresas há no cadastro?', formato.format(empresas), 'CNPJs ativos de empresas nos ' + formato.format(territorial.bairros.length) + ' bairros, dos quais ' + Math.round(100 * mei / empresas) + '% são MEI. Parte do MEI é trabalho individual por contrato ou plataforma, não negócio com clientes próprios, e empresa parada segue ativa até a Receita agir. É contagem de cadastro, não de negócios em funcionamento. O endereço é o do CNPJ.', 'neutro') +
+    cartao('Quantos empregos formais?', formato.format(emprego.vinculos_ativos), 'Vínculos com carteira ou estatutários ativos em 31/12 (RAIS ' + emprego.ano_rais + '), incluindo a administração pública. Informais e conta própria ficam de fora.', 'neutro');
+
+  // Porta de entrada: escolher um ramo ou um bairro e ir direto ao retrato.
+  (function () {
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var S = window.SETORES;
+    var apelidos = [['561', 'Restaurante, bar ou lanchonete'], ['471', 'Mercado ou minimercado'], ['960', 'Salão de beleza e serviços pessoais'], ['477', 'Farmácia ou perfumaria'],
+      ['931', 'Academia ou esporte'], ['452', 'Oficina mecânica'], ['620', 'Tecnologia e software'], ['731', 'Publicidade e marketing']];
+    var todos = S && S.grupos ? Object.keys(S.grupos).map(function (c) { var g = S.grupos[c]; return { c: c, n: g.n, e: g.est[g.est.length - 1] }; })
+      .filter(function (g) { return g.e >= 30; }) : [];
+    var destaques = apelidos.filter(function (a) { return S.grupos[a[0]]; }).map(function (a) { return { c: a[0], n: a[1], e: S.grupos[a[0]].est[S.grupos[a[0]].est.length - 1] }; });
+    var bs = territorial.bairros.map(function (b) { return { c: b.c, n: b.n, e: b.est[ultimo] }; });
+    var caixaR = document.getElementById('comece-ramos'), caixaB = document.getElementById('comece-bairros');
+    if (!caixaR || !caixaB) return;
+    function blocos(caixa, lista, pagina, unidade) {
+      caixa.innerHTML = lista.map(function (x) {
+        return '<a role="listitem" href="' + pagina + '#' + x.c + '"><b>' + esc(x.n) + '</b><small>' + formato.format(x.e) + ' ' + unidade + '</small></a>';
+      }).join('');
+    }
+    function seletor(id, lista, pagina) {
+      var sel = document.getElementById(id);
+      lista.slice().sort(function (a, b) { return a.n.localeCompare(b.n, 'pt-BR'); }).forEach(function (x) { sel.add(new Option(x.n, x.c)); });
+      sel.addEventListener('change', function () { if (sel.value) location.href = pagina + '#' + sel.value; });
+    }
+    blocos(caixaR, destaques, 'setores', 'empresas'); seletor('comece-ramo-select', todos, 'setores');
+    bs.sort(function (a, b) { return b.e - a.e; });
+    blocos(caixaB, bs.slice(0, 8), 'bairros', 'empresas'); seletor('comece-bairro-select', bs, 'bairros');
+  })();
 
   var data = document.getElementById('gerado');
   data.dateTime = territorial.gerado_em;

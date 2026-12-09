@@ -50,13 +50,13 @@
   function vp(v) { return v === null ? '' : (v >= 0 ? '+' : '−') + P.pct(Math.abs(v)); }
   var vAb = variacao(ab12, ab12ant), vEnc = variacao(enc12, enc12ant);
   if (P.sinais) P.sinais('sinais', 'A economia de Porto Alegre agora', [
-    s12 === null ? null : { pergunta: 'O emprego está crescendo?', resposta: s12 >= 0 ? 'Sim, a cidade está criando vagas' : 'Não, a cidade está perdendo vagas',
-      texto: 'Saldo de ' + sinal(s12) + ' empregos com carteira em 12 meses até ' + rotuloMes(meses[u][0]) + (s12ant !== null ? ' (nos 12 meses anteriores: ' + sinal(s12ant) + ').' : '.') + ' Só empregos com carteira: informais e MEI ficam de fora.',
-      tom: s12 < 0 || (s12ant !== null && s12 < s12ant) ? 'atencao' : 'bom', info: 'saldo12' },
-    ab12 === null ? null : { pergunta: 'Estão abrindo mais empresas?', resposta: vAb === null ? P.num(ab12) + ' abriram' : (vAb >= 0 ? 'Sim, mais negócios abrindo' : 'Menos negócios abrindo'),
-      texto: P.num(ab12) + ' CNPJs abriram em 12 meses' + (vAb === null ? '.' : ' (' + vp(vAb) + ' frente aos 12 meses anteriores).') + (mei12 !== null && ab12 ? ' ' + P.pct(100 * mei12 / ab12) + ' já nasceram MEI, e nem todo MEI é negócio próprio.' : ''), tom: vAb !== null && vAb < 0 ? 'atencao' : 'bom', info: 'aberturas12' },
-    enc12 === null ? null : { pergunta: 'Estão pedindo mais baixa?', resposta: vEnc === null ? P.num(enc12) + ' encerramentos' : (vEnc > 0 ? 'Sim, mais encerramentos declarados' : 'Não, menos encerramentos declarados'),
-      texto: P.num(enc12) + ' empresas tiveram encerramento declarado em 12 meses' + (vEnc === null ? '' : ' (' + vp(vEnc) + ' no período)') + '. Não conta a limpeza em lote feita pela Receita (saída administrativa), então não é o total de fechamentos.', tom: vEnc !== null && vEnc > 5 ? 'atencao' : 'neutro', info: 'encerramentos' },
+    s12 === null ? null : { pergunta: 'O que mostra o emprego com carteira?', resposta: 'Saldo de ' + sinal(s12) + ' vagas em 12 meses',
+      texto: 'Admissões menos desligamentos com carteira até ' + rotuloMes(meses[u][0]) + (s12ant !== null ? ' (nos 12 meses anteriores: ' + sinal(s12ant) + ').' : '.') + ' É saldo de movimentações, não o total de empregos: informais, MEI sem empregado e estatutários ficam de fora.',
+      tom: 'neutro', info: 'saldo12' },
+    ab12 === null ? null : { pergunta: 'Quantas empresas abriram?', resposta: P.num(mei12 === null ? ab12 : ab12 - mei12) + ' aberturas em 12 meses' + (mei12 === null ? ' (com MEI)' : ', fora do MEI'),
+      texto: (vAb === null ? '' : vp(vAb) + ' frente aos 12 meses anteriores (contando o MEI). ') + (mei12 !== null && ab12 ? P.num(mei12) + ' (' + P.pct(100 * mei12 / ab12) + ') já nasceram MEI, estimativa pela data de opção, e parte do MEI é trabalho individual, não negócio próprio. ' : '') + 'É abertura de CNPJ, não início de operação.', tom: 'neutro', info: 'aberturas12' },
+    enc12 === null ? null : { pergunta: 'Quantas empresas pediram baixa?', resposta: P.num(enc12) + ' encerramentos declarados em 12 meses',
+      texto: (vEnc === null ? '' : vp(vEnc) + ' frente aos 12 meses anteriores. ') + 'Só conta quem pediu a baixa. Quem para sem pedir sai do cadastro depois, por ação da Receita (saída administrativa), então este número não é o total de fechamentos nem serve para comparar com as aberturas.', tom: 'neutro', info: 'encerramentos' },
     topoSetor.length < 2 ? null : { pergunta: 'Quem está contratando?', resposta: topoSetor[0][0] + ' lidera',
       texto: 'Saldo de ' + sinal(topoSetor[0][1]) + ' vagas em 12 meses. No outro extremo, ' + topoSetor[topoSetor.length - 1][0].toLowerCase() + ' (' + sinal(topoSetor[topoSetor.length - 1][1]) + ').', tom: 'neutro' }
   ]);

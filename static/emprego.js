@@ -51,8 +51,8 @@
   if (P.sinais) P.sinais('sinais', 'Em resumo: o mercado de trabalho de Porto Alegre', [
     { pergunta: 'Quanto paga o mercado?', resposta: P.reais.format(Rk.p50) + ' por mês, na mediana',
       texto: 'Metade dos empregos com carteira' + sufixo + ' paga menos que isso (RAIS; sem informais).' + (sa ? ' Quem foi contratado agora com carteira recebe, na mediana, ' + P.reais.format(sa) + '.' : ''), tom: 'neutro', info: 'remMediana' },
-    { pergunta: 'O mercado com carteira está contratando?', resposta: adm12 - des12 >= 0 ? 'Sim, saldo positivo de vagas' : 'Não, saldo negativo de vagas',
-      texto: P.num(adm12) + ' admissões contra ' + P.num(des12) + ' desligamentos nos últimos 12 meses (CAGED). Não mede informais, conta própria nem MEI.', tom: adm12 - des12 >= 0 ? 'bom' : 'atencao', info: 'saldo12' },
+    { pergunta: 'Qual o saldo de vagas com carteira?', resposta: (adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)) + ' vagas em 12 meses',
+      texto: P.num(adm12) + ' admissões contra ' + P.num(des12) + ' desligamentos nos últimos 12 meses (CAGED). É saldo de movimentações, não o total de empregos. Não mede informais, conta própria nem MEI.', tom: 'neutro', info: 'saldo12' },
     cs0.length < 2 ? null : { pergunta: 'Quem mais abre vagas?', resposta: cs0[0][0],
       texto: 'Saldo de ' + (cs0[0][1] >= 0 ? '+' : '−') + P.num(Math.abs(cs0[0][1])) + ' vagas em 12 meses. Quem mais cortou: ' + cs0[cs0.length - 1][0].toLowerCase() + '.', tom: 'neutro' },
     !E.vinculos_publicos ? null : { pergunta: 'Quanto pesa o setor público?', resposta: P.pct(100 * E.vinculos_publicos / E.vinculos_ativos) + ' dos empregos',
