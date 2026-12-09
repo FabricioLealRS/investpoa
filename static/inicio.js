@@ -18,11 +18,24 @@
     return '<div class="numero"><div class="v">' + valor + '</div><div class="r">' + rotulo + '</div></div>';
   }
 
+  var M = territorial.mensal || null;
+  function janela(lista, fim) {
+    if (!lista || fim - 11 < 0) return null;
+    var t = 0;
+    for (var i = fim - 11; i <= fim; i++) { if (lista[i] === null || lista[i] === undefined) return null; t += lista[i]; }
+    return t;
+  }
+  var um = M ? M.meses.length - 2 : 0;
+  var ab12 = M ? janela(M.ab, um) : null, enc12 = M ? janela(M.sai_enc, um) : null;
+  function sinal(v) { return (v >= 0 ? '+' : '−') + formato.format(Math.abs(v)); }
+  function cartao(p, r, t, tom) {
+    return '<article class="sinal tom-' + tom + '"><span class="sinal-ico" aria-hidden="true">' + (tom === 'bom' ? '▲' : tom === 'atencao' ? '▼' : '●') + '</span><h3>' + p + '</h3><b class="sinal-resp">' + r + '</b><p>' + t + '</p></article>';
+  }
   document.getElementById('numeros-inicio').innerHTML =
-    indicador(formato.format(empresas), 'Empresas ativas nos bairros') +
-    indicador(formato.format(territorial.bairros.length), 'Bairros mapeados') +
-    indicador(Math.round(100 * mei / empresas) + '%', 'Das empresas são MEI') +
-    indicador(formato.format(emprego.vinculos_ativos), 'Vínculos formais · RAIS ' + emprego.ano_rais);
+    (meses.length >= 12 ? cartao('O emprego está crescendo?', saldo12 >= 0 ? 'Sim: ' + sinal(saldo12) + ' vagas' : 'Não: ' + sinal(saldo12) + ' vagas', 'Saldo de empregos com carteira nos últimos 12 meses.', saldo12 >= 0 ? 'bom' : 'atencao') : '') +
+    (ab12 !== null && enc12 !== null ? cartao('Abrem mais empresas do que fecham?', ab12 >= enc12 ? 'Sim, abrem mais' : 'Não, fecham mais', formato.format(ab12) + ' abriram e ' + formato.format(enc12) + ' pediram baixa em 12 meses.', ab12 >= enc12 ? 'bom' : 'atencao') : '') +
+    cartao('Quantas empresas existem?', formato.format(empresas), 'Ativas nos ' + formato.format(territorial.bairros.length) + ' bairros; ' + Math.round(100 * mei / empresas) + '% são MEI.', 'neutro') +
+    cartao('Quantos empregos formais?', formato.format(emprego.vinculos_ativos), 'Vínculos formais ativos (RAIS ' + emprego.ano_rais + ').', 'neutro');
 
   var data = document.getElementById('gerado');
   data.dateTime = territorial.gerado_em;

@@ -1086,3 +1086,6 @@ dialog > form { margin-top: 15px; }
 .ficha .sinais { width: auto; margin: 14px 0; }
 .aprofundar-bairro { margin: 14px 0; }
 .aprofundar-bairro > .ficha-grade { margin: 0 14px 14px; }
+
+.indicadores-inicio .sinais-grade { margin-top: 6px; }
+.indicadores-inicio .sinal { animation-delay: .05s; }
