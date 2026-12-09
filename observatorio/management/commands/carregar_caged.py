@@ -2,7 +2,8 @@
 
 Os 7z mensais são lidos em fluxo, sem descompactar em disco, guardando só o município 431490. MOV e FOR (declarações fora do prazo) somam; EXC (exclusões)
 retira a movimentação original. Meses com poucos registros (início incompleto da série) ficam de fora. O saldo conta movimentações, não estoque de empregos.
-Só totais são gravados. Uso: carregar_caged"""
+Também guarda, nos últimos 12 meses, admissões e desligamentos por grupo da CNAE e o salário mediano de admissão (cidade, seção e grupo;
+sem trabalho intermitente; mediana só com 30 admissões ou mais). Só totais são gravados. Uso: carregar_caged"""
 import re
 from collections import defaultdict
 from datetime import date
@@ -28,25 +29,41 @@ class Command(BaseCommand):
         arquivos = sorted(p for p in pasta.glob('CAGED*.7z') if re.fullmatch(r'CAGED(MOV|FOR|EXC)\d{6}\.7z', p.name)) if pasta.is_dir() else []
         if not arquivos:
             raise CommandError('Nenhum arquivo CAGED em var/fontes/caged; rode baixar_fontes caged.')
-        total = defaultdict(int)  # (mês, seção, saldo) → movimentações
+        total = defaultdict(int)  # (mês, seção, grupo, saldo) → movimentações
+        salarios = {}  # (mês, seção, grupo) → salários de admissão
         for arq in arquivos:
             tipo = arq.name[5:8]
-            for chave, n in emprego.ler_caged(arq, tipo).items():
+            for chave, n in emprego.ler_caged(arq, tipo, salarios).items():
                 total[chave] += n
             self.stdout.write(f'  {arq.name}')
         por_mes = defaultdict(lambda: [0, 0])
         mov_mes = defaultdict(int)
-        for (mes, secao, saldo), n in total.items():
+        for (mes, secao, grupo, saldo), n in total.items():
             mov_mes[mes] += n
         meses = sorted(mes for mes, n in mov_mes.items() if n >= MIN_MOVIMENTOS_MES)
         ultimos = set(meses[-12:])
         setores = defaultdict(lambda: [0, 0])
-        for (mes, secao, saldo), n in total.items():
+        grupos = defaultdict(lambda: [0, 0])
+        for (mes, secao, grupo, saldo), n in total.items():
             if mes not in meses:
                 continue
             por_mes[mes][0 if saldo == 1 else 1] += n
             if mes in ultimos:
                 setores[secao][0 if saldo == 1 else 1] += n
+                if grupo.isdigit():
+                    grupos[grupo][0 if saldo == 1 else 1] += n
+        sal_secao, sal_grupo, sal_cidade = defaultdict(list), defaultdict(list), []
+        for (mes, secao, grupo), v in salarios.items():
+            if mes in ultimos:
+                sal_secao[secao] += v
+                sal_grupo[grupo] += v
+                sal_cidade += v
+        mediana = lambda v: round(emprego.percentil(sorted(v), .5)) if len(v) >= emprego.MIN_VINCULOS else None
+        m.ResumoCidade.objects.update_or_create(chave='caged_setores', defaults={'dados': {
+            'inicio': f'{meses[-12][:4]}-{meses[-12][4:]}' if len(meses) >= 12 else None, 'fim': f'{meses[-1][:4]}-{meses[-1][4:]}' if meses else None,
+            'salario_admissao_cidade': mediana(sal_cidade),
+            'salario_admissao_secao': {k: mediana(v) for k, v in sal_secao.items() if mediana(v) is not None},
+            'grupos': {g: [adm, des, mediana(sal_grupo.get(g, []))] for g, (adm, des) in grupos.items()}}})
         m.MovimentoCaged.objects.all().delete()
         m.MovimentoCaged.objects.bulk_create([m.MovimentoCaged(mes=f'{x[:4]}-{x[4:]}', admissoes=por_mes[x][0], desligamentos=por_mes[x][1]) for x in meses])
         secoes = {s.letra: s for s in m.Secao.objects.all()}

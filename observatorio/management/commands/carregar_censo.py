@@ -1,7 +1,8 @@
 """Carrega o Censo 2022 (IBGE) por setor censitário de Porto Alegre e rateia por área para os bairros: população, domicílios, renda média do
 responsável e % de 20 a 59 anos. Lê de `var/fontes/censo/` (básico, demografia e renda do responsável) e da malha de setores em `var/fontes/malha/setores`.
 
-Método copiado de outra plataforma: cada setor entra no bairro na proporção da área de interseção (ST_Intersection). A renda do bairro é a média dos setores ponderada
+Cada setor entra inteiro no bairro do seu código IBGE (os setores do Censo 2022 são desenhados dentro dos bairros do IBGE, a mesma malha
+usada aqui); só setor sem bairro conhecido é rateado pela área de interseção (ST_Intersection), como no método copiado de outra plataforma. A renda do bairro é a média dos setores ponderada
 pelos responsáveis; o % de 20 a 59 anos, a razão das somas. Setor sem dado fica sem dado (nunca zero). Só números agregados; nenhum microdado.
 Uso: carregar_censo"""
 from datetime import date
@@ -74,8 +75,11 @@ class Command(BaseCommand):
             c.execute("""
                 WITH w AS (
                     SELECT b.id AS bid, s.pessoas, s.domicilios, s.responsaveis, s.massa_renda, s.pop_20a59, s.pop_com_idade,
-                           ST_Area(ST_Intersection(b.geom, s.geom)) / NULLIF(ST_Area(s.geom), 0) AS peso
-                      FROM observatorio_bairro b JOIN observatorio_setorcensitario s ON ST_Intersects(b.geom, s.geom))
+                           CASE WHEN s.bairro_ibge IN (SELECT codigo FROM observatorio_bairro)
+                                THEN CASE WHEN s.bairro_ibge = b.codigo THEN 1.0 ELSE 0.0 END
+                                ELSE ST_Area(ST_Intersection(b.geom, s.geom)) / NULLIF(ST_Area(s.geom), 0) END AS peso
+                      FROM observatorio_bairro b JOIN observatorio_setorcensitario s
+                        ON (s.bairro_ibge = b.codigo OR ST_Intersects(b.geom, s.geom)))
                 SELECT bid, coalesce(sum(pessoas * peso), 0), coalesce(sum(domicilios * peso), 0),
                        sum(massa_renda * peso) / NULLIF(sum(responsaveis * peso), 0),
                        sum(pop_20a59 * peso) / NULLIF(sum(pop_com_idade * peso), 0)
@@ -95,7 +99,7 @@ class Command(BaseCommand):
                       'pct_20a59_cidade': round(100 * pa / pd, 1) if pd else None}
         mapa.save()
         m.EdicaoDados.objects.update_or_create(fonte='censo', defaults={
-            'referencia': '2022', 'descricao': 'Censo 2022, por setor censitário, rateado por área', 'gerada_em': date.today()})
+            'referencia': '2022', 'descricao': 'Censo 2022, por setor censitário, somado pelo código de bairro do IBGE', 'gerada_em': date.today()})
         cache.clear()
         self.stdout.write(self.style.SUCCESS(f'Bairros atualizados: população total {round(pessoas):,}; '
                                              f'renda média da cidade R$ {round(massa / resp) if resp else 0:,}.'))

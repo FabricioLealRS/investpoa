@@ -25,7 +25,8 @@ def dados_mapa():
             'codigo': b.codigo, 'nome': b.nome, 'area_km2': b.area_km2, 'populacao': b.populacao,
             'domicilios': b.domicilios, 'renda_media': b.renda_media, 'pct_20a59': b.pct_20a59, 'ativas': b.ativas,
             'aberturas_12m': b.aberturas_12m, 'portes': b.portes, 'secoes': b.secoes, 'atividades': b.atividades_top,
-            'idade_media_empresas': b.idade_media_empresas}})
+            'idade_media_empresas': b.idade_media_empresas, 'mei_negocio': b.mei_negocio, 'mei_servico': b.mei_servico,
+            'outros_cadastros': b.outros_cadastros, 'filiais': b.filiais}})
     por_bairro = {}
     for cod, cnae, n in m.EmpresasBairroAtividade.objects.values_list('bairro__codigo', 'atividade__codigo', 'ativas').iterator():
         por_bairro.setdefault(cod, {})[cnae] = n
@@ -51,7 +52,10 @@ def dados_territorial():
         bairros.append({
             'c': b.codigo, 'n': b.nome, 'est': [s.ativas for s in ss], 'ab': [s.aberturas for s in ss],
             'sai': [s.saidas for s in ss], 'mei': [s.mei for s in ss], 'mei_ab': [s.mei_aberturas for s in ss],
-            'mei_sai': [s.mei_saidas for s in ss], 'sn': [s.simples for s in ss], 'idade': b.pan_idade,
+            'mei_sai': [s.mei_saidas for s in ss], 'sn': [s.simples for s in ss],
+            'mei_srv': [s.mei_servico for s in ss], 'mei_desenq': [s.mei_desenquadradas for s in ss],
+            'sai_enc': [s.saidas_encerramento for s in ss], 'sai_adm': [s.saidas_administrativas for s in ss],
+            'sai_reorg': [s.saidas_reorganizacao for s in ss], 'outros': [s.outros_cadastros for s in ss], 'idade': b.pan_idade,
             'portes': b.pan_portes, 'secoes': b.pan_secoes, 'idade_media': b.pan_idade_media,
             'cap_med': b.capital_mediano, 'cap_aj': b.capital_ajustado})
     return {**meta, 'bairros': bairros}
@@ -66,13 +70,20 @@ def dados_emprego():
     setores = list(m.SetorEmprego.objects.select_related('secao'))
     bairros = {}
     for e in m.EmpregoBairro.objects.select_related('bairro'):
-        v = {'vinculos': e.vinculos, 'estabelecimentos': e.estabelecimentos, 'media': e.remuneracao_media}
+        v = {'vinculos': e.vinculos, 'estabelecimentos': e.estabelecimentos, 'media': e.remuneracao_media,
+             'privados': e.vinculos_privados, 'secoes': e.secoes or None}
         bairros[e.bairro.codigo] = {k: x for k, x in v.items() if x is not None}
+    priv = m.ResumoCidade.objects.filter(chave='remuneracao_privada').first()
+    caged_setores = m.ResumoCidade.objects.filter(chave='caged_setores').first()
+    cs = caged_setores.dados if caged_setores else {}
     return {
+        'salario_admissao': {'cidade': cs.get('salario_admissao_cidade'), 'secoes': cs.get('salario_admissao_secao') or {},
+                             'inicio': cs.get('inicio'), 'fim': cs.get('fim')},
         **meta,
         'perfil': {k: par(k) for k in ('sexo', 'faixa_etaria', 'escolaridade', 'tempo_emprego')},
         'remuneracao': {
             'resumo': m.ResumoCidade.objects.get(chave='remuneracao').dados,
+            'resumo_privado': priv.dados if priv else None,
             'faixas_sm': par('faixas_sm'),
             'por_sexo': [[d.rotulo, d.valor, d.valor2] for d in dist.get('rem_sexo', [])],
             'por_tempo': par('rem_tempo'),
@@ -89,8 +100,46 @@ def dados_emprego():
     }
 
 
+def _nomes_grupos():
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).parent / 'extracao' / 'cnae_grupos.json').read_text(encoding='utf-8'))
+
+
+def dados_setores():
+    """Setores (grupo da CNAE, 3 primeiros dígitos) na cidade: empresas, série anual, sobrevivência, empregos formais, remuneração,
+    saldo e salário de admissão em 12 meses e os bairros onde cada setor está. Só totais."""
+    base = m.ResumoCidade.objects.get(chave='setores').dados
+    rais = (m.ResumoCidade.objects.filter(chave='emprego_grupos').first() or m.ResumoCidade(dados={})).dados
+    caged = (m.ResumoCidade.objects.filter(chave='caged_setores').first() or m.ResumoCidade(dados={})).dados
+    nomes = _nomes_grupos()
+    por_bairro = {}
+    for cod, cnae, n in m.EmpresasBairroAtividade.objects.values_list('bairro__codigo', 'atividade__codigo', 'ativas').iterator():
+        g = por_bairro.setdefault(cnae[:3], {})
+        g[cod] = g.get(cod, 0) + n
+    grupos = {}
+    for g, d in base['grupos'].items():
+        if g not in nomes:
+            continue
+        r, c = rais.get(g) or {}, (caged.get('grupos') or {}).get(g)
+        grupos[g] = {'n': nomes[g]['nome'], 's': nomes[g]['secao'], **d,
+                     'rais': [r.get('vinculos'), r.get('publicos'), r.get('rem_media'), r.get('rem_mediana'), r.get('empregadores')] if r else None,
+                     'caged': c, 'bairros': sorted(([cod, n] for cod, n in por_bairro.get(g, {}).items()), key=lambda x: -x[1])}
+    emprego = m.ResumoCidade.objects.filter(chave='emprego').first()
+    return {
+        'competencia': base['competencia'], 'anos': base['anos'], 'horizontes': base['horizontes'],
+        'secoes': {x.letra: x.nome for x in _secoes()},
+        'bairros': {b.codigo: [b.nome, b.populacao] for b in _bairros()},
+        'ano_rais': emprego.dados.get('ano_rais') if emprego else None,
+        'caged_periodo': [caged.get('inicio'), caged.get('fim')],
+        'salario_admissao_cidade': caged.get('salario_admissao_cidade'),
+        'salario_admissao_secao': caged.get('salario_admissao_secao') or {},
+        'grupos': grupos,
+    }
+
+
 CONSTRUTORES = {'dados': ('DADOS', dados_mapa), 'territorial': ('TERRITORIAL', dados_territorial),
-                'emprego': ('EMPREGO', dados_emprego)}
+                'emprego': ('EMPREGO', dados_emprego), 'setores': ('SETORES', dados_setores)}
 
 
 def js(arquivo):

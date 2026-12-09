@@ -14,6 +14,15 @@ def pagina(nome):
     return view
 
 
+def metodologia(request):
+    from .extracao import classificacao
+    edicoes = list(m.EdicaoDados.objects.all())
+    tabelas = m.ResumoCidade.objects.filter(chave='cnpj_tabelas').first()
+    descricoes = (tabelas.dados.get('motivos') or {}) if tabelas else {}
+    motivos = [(cod, nome, classificacao.TIPOS_SAIDA[classificacao.tipo_saida('08', cod, descricoes)]) for cod, nome in sorted(descricoes.items())]
+    return render(request, 'observatorio/metodologia.html', {'c': classificacao.metodologia(), 'edicoes': edicoes, 'motivos': motivos})
+
+
 @require_GET
 @cache_control(public=True, max_age=300)
 def dados_js(request, arquivo):
@@ -31,7 +40,8 @@ def dados_js(request, arquivo):
 def _bairro_resumo(b):
     return {'codigo': b.codigo, 'nome': b.nome, 'area_km2': b.area_km2, 'populacao': b.populacao,
             'domicilios': b.domicilios, 'renda_media': b.renda_media, 'pct_20a59': b.pct_20a59,
-            'empresas_ativas': b.ativas, 'aberturas_12m': b.aberturas_12m,
+            'empresas_ativas': b.ativas, 'aberturas_12m': b.aberturas_12m, 'mei_negocio': b.mei_negocio, 'mei_servico': b.mei_servico,
+            'outros_cnpjs_ativos': b.outros_cadastros,
             'empresas_por_mil_moradores': round(1000 * b.ativas / b.populacao, 1) if b.ativas is not None and b.populacao else None}
 
 
@@ -49,7 +59,8 @@ def api_bairro(request, codigo):
     d = _bairro_resumo(b)
     d.update(portes=b.portes, secoes=b.secoes, atividades_mais_comuns=b.atividades_top,
              serie=[{'ano': s.ano, 'ativas': s.ativas, 'aberturas': s.aberturas, 'saidas': s.saidas, 'mei': s.mei,
-                     'simples': s.simples} for s in b.serie.all()],
+                     'simples': s.simples, 'saidas_encerramento': s.saidas_encerramento, 'saidas_administrativas': s.saidas_administrativas}
+                    for s in b.serie.all()],
              emprego=[{'ano': e.ano, 'vinculos': e.vinculos, 'estabelecimentos': e.estabelecimentos,
                        'remuneracao_media': e.remuneracao_media} for e in b.emprego.all()])
     return JsonResponse(d)

@@ -69,16 +69,42 @@ def resumo_salarios(v):
             'p90': round(percentil(v, .90))}
 
 
+def _normalizar(t):
+    import unicodedata
+    return unicodedata.normalize('NFKD', t).encode('ascii', 'ignore').decode().casefold().strip()
+
+
+def coluna_natureza(cabecalho):
+    """Posição da natureza jurídica no cabeçalho da RAIS (o layout muda entre anos); None se não houver."""
+    for i, nome in enumerate(cabecalho):
+        if 'natureza' in _normalizar(nome):
+            return i
+    return None
+
+
+def publico(natureza, secao_letra):
+    """Administração pública: natureza jurídica 1xxx; sem natureza no arquivo, a seção O da CNAE."""
+    n = (natureza or '').strip()
+    return n[:1] == '1' if n else secao_letra == 'O'
+
+
 def ler_vinculos(caminho, escrever=lambda t: None):
-    """Passa pelo arquivo de vínculos uma vez e devolve só agregados da cidade. Vínculo de outro município é descartado."""
+    """Passa pelo arquivo de vínculos uma vez e devolve só agregados da cidade. Vínculo de outro município é descartado.
+    Remuneração também é resumida sem a administração pública (natureza jurídica 1xxx), que distorce média e desigualdade da cidade."""
+    import csv
     alvo = MUNICIPIO.encode()
     r = {'ativos': 0, 'sexo': Counter(), 'faixa': Counter(), 'escol': Counter(), 'tempo': Counter(), 'setor_n': Counter(),
          'rem': [], 'rem_secao': defaultdict(list), 'rem_tempo': defaultdict(list), 'rem_sexo': defaultdict(list),
-         'faixas_sm': [0] * len(FAIXAS_SM), 'celulas': defaultdict(lambda: [0, 0.0, 0]), 'lidas': 0, 'so_trabalho': 0}
+         'faixas_sm': [0] * len(FAIXAS_SM), 'celulas': defaultdict(lambda: [0, 0.0, 0]), 'lidas': 0, 'so_trabalho': 0,
+         'publicos': 0, 'rem_priv': [], 'setor_pub': Counter(), 'natureza_no_arquivo': False,
+         'grupo_n': Counter(), 'grupo_pub': Counter(), 'rem_grupo': defaultdict(list)}
     primeira = True
+    v_nat = None
     for linha in leitura.linhas_7z(caminho):
         if primeira:
             primeira = False
+            v_nat = coluna_natureza(next(csv.reader([linha.decode('latin-1')], delimiter=',')))
+            r['natureza_no_arquivo'] = v_nat is not None
             continue
         r['lidas'] += 1
         if alvo not in linha:
@@ -99,6 +125,13 @@ def ler_vinculos(caminho, escrever=lambda t: None):
         r['tempo'][tempo] += 1
         sec = _secao(c[V_CNAE_CLASSE].strip())
         r['setor_n'][sec] += 1
+        pub = publico(c[v_nat] if v_nat is not None else '', sec)
+        if pub:
+            r['publicos'] += 1
+            r['setor_pub'][sec] += 1
+        grupo = c[V_CNAE_SUB].strip()[:3]
+        r['grupo_n'][grupo] += 1
+        r['grupo_pub'][grupo] += pub
         celula = r['celulas'][c[V_CNAE_SUB].strip(), _inteiro(c[V_TAMANHO])]
         celula[2] += 1  # total de vínculos da célula
         nom, sm = _num(c[V_REM_NOM]), _num(c[V_REM_SM])
@@ -106,7 +139,10 @@ def ler_vinculos(caminho, escrever=lambda t: None):
             celula[0] += 1
             celula[1] += nom
             r['rem'].append(nom)
+            if not pub:
+                r['rem_priv'].append(nom)
             r['rem_secao'][sec].append(nom)
+            r['rem_grupo'][grupo].append(nom)
             if tempo in TEMPO_EMPREGO:
                 r['rem_tempo'][tempo].append(nom)
             if sexo in SEXO:
@@ -120,11 +156,12 @@ def ler_vinculos(caminho, escrever=lambda t: None):
 
 
 def ler_estabelecimentos(caminho):
-    """Estabelecimentos de Porto Alegre agrupados por (CEP, atividade, natureza, tamanho): só somas, sem CNPJ nem nome."""
+    """Estabelecimentos de Porto Alegre agrupados por (CEP, atividade, tamanho, público): só somas, sem CNPJ nem nome.
+    Devolve (grupos, total de declarações, empregadores = estabelecimentos com pelo menos um vínculo ativo em 31/12)."""
     import csv
     alvo = MUNICIPIO.encode()
     grupos = defaultdict(lambda: {'vinculos': 0, 'estabelecimentos': 0, 'maior': 0})
-    total = 0
+    total = empregadores = 0
     primeira = True
     for linha in leitura.linhas_7z(caminho):
         if primeira:
@@ -141,11 +178,13 @@ def ler_estabelecimentos(caminho):
         ativos = _inteiro(c[E_VINC_ATIVOS]) or 0
         if ativos <= 0:
             continue
-        g = grupos[(c[E_CEP].strip(), c[E_CNAE_SUB].strip(), _inteiro(c[E_TAMANHO]))]
+        empregadores += 1
+        cnae = c[E_CNAE_SUB].strip()
+        g = grupos[(c[E_CEP].strip(), cnae, _inteiro(c[E_TAMANHO]), publico(c[E_NATUREZA], _secao(cnae[:5])))]
         g['vinculos'] += ativos
         g['estabelecimentos'] += 1
         g['maior'] = max(g['maior'], ativos)
-    return grupos, total
+    return grupos, total, empregadores
 
 
 def montar_painel(r, estabelecimentos_total, ano, secoes):
@@ -156,8 +195,16 @@ def montar_painel(r, estabelecimentos_total, ano, secoes):
     resumo['razao_p90_p10'] = round(resumo['p90'] / resumo['p10'], 1) if resumo['p10'] else None
     resumo['razao_p90_p50'] = round(resumo['p90'] / resumo['p50'], 1) if resumo['p50'] else None
     dist = lambda cont, nomes: [[nomes[k], cont.get(k, 0)] for k in nomes]
+    priv = sorted(r['rem_priv'])
+    resumo_privado = None
+    if len(priv) >= MIN_VINCULOS:
+        resumo_privado = resumo_salarios(priv)
+        resumo_privado['gini'] = gini(priv)
+        resumo_privado['razao_p90_p10'] = round(resumo_privado['p90'] / resumo_privado['p10'], 1) if resumo_privado['p10'] else None
+        resumo_privado['vinculos'] = r['ativos'] - r['publicos']
     return {
         'ano': ano, 'ativos': r['ativos'], 'estabelecimentos': estabelecimentos_total, 'resumo': resumo,
+        'resumo_privado': resumo_privado, 'publicos': r['publicos'], 'natureza_no_arquivo': r['natureza_no_arquivo'],
         'perfil': {'sexo': dist(r['sexo'], SEXO), 'faixa_etaria': dist(r['faixa'], FAIXA_ETARIA),
                    'escolaridade': dist(r['escol'], ESCOLARIDADE), 'tempo_emprego': dist(r['tempo'], TEMPO_EMPREGO)},
         'faixas_sm': [[nome, n] for (_, nome), n in zip(FAIXAS_SM, r['faixas_sm'])],
@@ -167,7 +214,21 @@ def montar_painel(r, estabelecimentos_total, ano, secoes):
                         **({'rem_n': len(r['rem_secao'][s]), 'rem_media': resumo_salarios(r['rem_secao'][s])['media'],
                             'rem_mediana': resumo_salarios(r['rem_secao'][s])['p50']} if len(r['rem_secao'].get(s, [])) >= MIN_VINCULOS else {})}
                     for s in secoes},
+        'grupos': {g: {'vinculos': n, 'publicos': r['grupo_pub'].get(g, 0),
+                       **({'rem_n': len(r['rem_grupo'][g]), 'rem_media': resumo_salarios(r['rem_grupo'][g])['media'],
+                           'rem_mediana': resumo_salarios(r['rem_grupo'][g])['p50']} if len(r['rem_grupo'].get(g, [])) >= MIN_VINCULOS else {})}
+                   for g, n in r['grupo_n'].items() if g.isdigit()},
     }
+
+
+def empregadores_por_grupo(grupos):
+    """Estabelecimentos com vínculo ativo e vínculos por grupo da CNAE (3 dígitos), a partir dos agregados por CEP: tamanho médio de quem emprega."""
+    saida = defaultdict(lambda: [0, 0])
+    for (_, cnae, _, _), g in grupos.items():
+        if cnae[:3].isdigit():
+            saida[cnae[:3]][0] += g['estabelecimentos']
+            saida[cnae[:3]][1] += g['vinculos']
+    return dict(saida)
 
 
 # ------------------------------------------------------------------ remuneração e vínculos estimados por bairro
@@ -238,38 +299,50 @@ def pesos_cnpj_por_atividade():
 
 
 def estimar_bairros(grupos, celulas, bairros):
-    """{codigo: {'vinculos', 'estabelecimentos', 'media'}} só para bairros elegíveis (≥5 estabelecimentos, ≥30 vínculos, nenhum com mais da metade)."""
+    """({codigo: {'vinculos', 'estabelecimentos', 'media', 'privados', 'secoes'}}, % dos vínculos da cidade localizados em bairro).
+    Só bairros elegíveis (≥5 estabelecimentos, ≥30 vínculos, nenhum com mais da metade). A remuneração do bairro é a esperada pela composição
+    de atividades e portes (médias da cidade por CNAE × tamanho), não o salário observado no bairro."""
     opcoes, _ = ceps_por_bairro()
     medias = medias_por_porte(celulas)
-    por_bairro = {b: {'porte': Counter(), 'estab': 0, 'maior': 0, 'ambiguos': 0} for b in bairros}
-    for (cep, cnae, tam), g in grupos.items():
+    por_bairro = {b: {'porte': Counter(), 'estab': 0, 'maior': 0, 'privados': 0, 'secoes': Counter()} for b in bairros}
+    total = localizados_cidade = 0
+    for (cep, cnae, tam, pub), g in grupos.items():
+        total += g['vinculos']
         cand = opcoes.get(cep, set())
         if None in cand or not cand:
             continue
         if len(cand) == 1:
             b = por_bairro.get(next(iter(cand)))
             if b is not None:
+                localizados_cidade += g['vinculos']
                 b['porte'][cnae, tam] += g['vinculos']
                 b['estab'] += g['estabelecimentos']
                 b['maior'] = max(b['maior'], g['maior'])
+                b['secoes'][_secao(cnae[:5])] += g['vinculos']
+                if not pub:
+                    b['privados'] += g['vinculos']
     saida = {}
     for cod, b in por_bairro.items():
         localizados = sum(b['porte'].values())
         if localizados < MIN_VINCULOS or b['estab'] < MIN_ESTABELECIMENTOS or 2 * b['maior'] > localizados:
             continue
         media = _ponderar(b['porte'], medias)
-        saida[cod] = {'vinculos': localizados, 'estabelecimentos': b['estab'], 'media': round(media) if media is not None else None}
-    return saida
+        saida[cod] = {'vinculos': localizados, 'estabelecimentos': b['estab'], 'media': round(media) if media is not None else None,
+                      'privados': b['privados'], 'secoes': dict(b['secoes'])}
+    cobertura = round(100 * localizados_cidade / total, 1) if total else None
+    return saida, cobertura
 
 
 # ------------------------------------------------------------------ CAGED
 
-C_COMPETENCIA, C_MUN, C_SECAO, C_SALDO = 0, 3, 4, 6
+C_COMPETENCIA, C_MUN, C_SECAO, C_SUBCLASSE, C_SALDO, C_INTERMITENTE, C_SALARIO = 0, 3, 4, 5, 6, 18, 20
 COLUNAS_CAGED = {'MOV': 28, 'FOR': 28, 'EXC': 30}
+SALARIO_MIN, SALARIO_MAX = 300, 200000  # fora disso é erro de declaração ou salário por hora/tarefa
 
 
-def ler_caged(caminho, tipo):
-    """Admissões e desligamentos de Porto Alegre por (mês de movimentação, seção): MOV e FOR somam, EXC retira a movimentação original."""
+def ler_caged(caminho, tipo, salarios=None):
+    """Admissões e desligamentos de Porto Alegre por (mês de movimentação, seção, grupo da CNAE): MOV e FOR somam, EXC retira a
+    movimentação original. Se `salarios` (dict) vier, guarda nele o salário de cada admissão (sem trabalho intermitente) por (mês, seção, grupo)."""
     import csv
     alvo = MUNICIPIO.encode()
     peso = -1 if tipo == 'EXC' else 1
@@ -288,5 +361,10 @@ def ler_caged(caminho, tipo):
             continue
         saldo = _inteiro(c[C_SALDO])
         if saldo in (1, -1):
-            saida[c[C_COMPETENCIA].strip(), c[C_SECAO].strip() or '?', saldo] += peso
+            chave = (c[C_COMPETENCIA].strip(), c[C_SECAO].strip() or '?', c[C_SUBCLASSE].strip()[:3])
+            saida[(*chave, saldo)] += peso
+            if salarios is not None and saldo == 1 and tipo != 'EXC' and c[C_INTERMITENTE].strip() != '1':
+                sal = _num(c[C_SALARIO])
+                if sal is not None and SALARIO_MIN <= sal <= SALARIO_MAX:
+                    salarios.setdefault(chave, []).append(sal)
     return saida

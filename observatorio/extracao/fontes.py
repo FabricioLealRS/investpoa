@@ -221,9 +221,9 @@ def competencias_cnpj(sessao, share):
         raise DownloadError('Listagem da Receita não é XML válido.') from None
 
 
-# Só o que o Invest POA usa: descrição das atividades, empresas (porte, capital), estabelecimentos e Simples/MEI.
-# O quadro de sócios e os cadastros de natureza, qualificação, motivo e país não são baixados.
-ARQUIVOS_CNPJ = ['Cnaes'] + [f'{t}{i}' for i in range(10) for t in ('Empresas', 'Estabelecimentos')] + ['Simples']
+# Só o que o Invest POA usa: descrição das atividades, dos motivos de situação e das naturezas jurídicas, empresas (porte, natureza),
+# estabelecimentos e Simples/MEI. O quadro de sócios e os cadastros de qualificação e país não são baixados.
+ARQUIVOS_CNPJ = ['Cnaes', 'Motivos', 'Naturezas'] + [f'{t}{i}' for i in range(10) for t in ('Empresas', 'Estabelecimentos')] + ['Simples']
 
 
 def baixar_cnpj(competencia=None, escrever=print):

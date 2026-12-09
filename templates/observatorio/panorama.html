@@ -22,6 +22,8 @@
       <a href="mapa">Mapa dos bairros</a>
       <a href="panorama" aria-current="page">Empresas</a>
       <a href="emprego">Emprego e renda</a>
+      <a href="setores">Setores</a>
+      <a href="conjuntura">Conjuntura</a>
     </nav>
     <div class="topo-direita">
       <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
@@ -36,7 +38,7 @@
       <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
       <div>
         <h1>Panorama das empresas</h1>
-        <p class="intro">Acompanhe aberturas, saídas, porte e formalização dos negócios em Porto Alegre. Use o filtro para analisar bairros específicos.</p>
+        <p class="intro">Quantas empresas existem, quantas abrem, quantas encerram e quanto tempo duram em Porto Alegre. Contam só empresas: condomínios, associações e órgãos públicos ficam de fora. Use o filtro para analisar bairros específicos.</p>
       </div>
     </div>
   </header>
@@ -64,11 +66,13 @@
 
 
   <div class="kpis" id="kpis"></div>
+  <p class="nota" id="nota-outros"></p>
 
   <div class="abas" role="tablist" aria-label="Seções do panorama">
     <button role="tab" data-aba="visao" aria-selected="true">Visão geral</button>
     <button role="tab" data-aba="evolucao" aria-selected="false">Evolução</button>
-    <button role="tab" data-aba="mei" aria-selected="false">MEI e Simples</button>
+    <button role="tab" data-aba="tipos" aria-selected="false">Tipos de negócio</button>
+    <button role="tab" data-aba="sobrevivencia" aria-selected="false">Sobrevivência</button>
     <button role="tab" data-aba="detalhe" aria-selected="false">Bairro a bairro</button>
     <button role="tab" data-aba="mapas" aria-selected="false">Mapas</button>
   </div>
@@ -85,27 +89,36 @@
     <p class="aviso" id="aviso-anos"></p>
     <div class="grade2">
       <div class="cartao"><h3>Empresas ativas no fim de cada ano</h3><div class="g"><canvas id="g-estoque"></canvas></div></div>
-      <div class="cartao"><h3>Aberturas, saídas e saldo</h3><p class="nota">Saída é a empresa que deixou de estar ativa (baixa, suspensão ou inaptidão) no ano.</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
-      <div class="cartao"><h3>Natalidade e mortalidade</h3><p class="nota">Aberturas e saídas do ano, em % das empresas ativas no fim do ano anterior.</p><div class="g"><canvas id="g-taxas"></canvas></div></div>
+      <div class="cartao"><h3>Aberturas e saídas do cadastro, por motivo</h3><p class="nota">Saídas separadas entre encerramento pedido pela empresa, saída administrativa (baixa de ofício, inaptidão, suspensão) e reorganização (incorporação, fusão, cisão).</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
+      <div class="cartao"><h3>Ritmo de aberturas e encerramentos</h3><p class="nota">Em % das empresas ativas no fim do ano anterior. O encerramento declarado é o sinal mais limpo de fechamento; o total de saídas oscila com as limpezas do cadastro.</p><div class="g"><canvas id="g-taxas"></canvas></div></div>
       <div class="cartao"><h3>Variação do ano</h3><p class="nota">Quanto o número de empresas ativas variou em relação ao fim do ano anterior.</p><div class="g"><canvas id="g-variacao"></canvas></div></div>
     </div>
     <div class="cartao"><h3>Números por ano</h3><div class="tabela-rolagem" id="t-evolucao"></div></div>
   </section>
 
-  <section id="aba-mei" hidden>
+  <section id="aba-tipos" hidden>
+    <p class="aviso"><strong>Nem todo CNPJ é um negócio.</strong> Muitos MEI são pessoas que prestam serviço contínuo a uma empresa (vendedores, apoio administrativo, TI, treinamento) ou trabalham por aplicativo, no lugar de um emprego com carteira. Eles aparecem separados aqui como <em>MEI que presta serviço a empresas</em>; a lista de atividades está na <a href="metodologia">metodologia</a>.</p>
     <div class="grade2">
-      <div class="cartao"><h3>Empresas ativas por regime</h3><p class="nota">MEI, demais optantes pelo Simples Nacional e empresas fora do Simples.</p><div class="g"><canvas id="g-regime"></canvas></div></div>
-      <div class="cartao"><h3>Peso do MEI e do Simples</h3><p class="nota">Em % das empresas ativas.</p><div class="g"><canvas id="g-pesomei"></canvas></div></div>
-      <div class="cartao"><h3>MEI: entradas e saídas</h3><p class="nota">Opções pelo MEI no ano de abertura e exclusões do MEI no ano.</p><div class="g"><canvas id="g-meifluxo"></canvas></div></div>
+      <div class="cartao"><h3>Empresas ativas por tipo</h3><p class="nota">MEI de negócio próprio, MEI que presta serviço a empresas, micro e pequenas do Simples e empresas fora do Simples, no fim de cada ano.</p><div class="g"><canvas id="g-regime"></canvas></div></div>
+      <div class="cartao"><h3>Peso de cada tipo</h3><p class="nota">Em % das empresas ativas. MEI e Simples contados pelas datas de opção e exclusão.</p><div class="g"><canvas id="g-pesomei"></canvas></div></div>
+      <div class="cartao"><h3>MEI: quem entra, quem cresce e quem fecha</h3><p class="nota">Sair do MEI e continuar ativa é, na maior parte, mudar de porte ou de regime: um sinal de crescimento, não de fechamento.</p><div class="g"><canvas id="g-meifluxo"></canvas></div></div>
       <div class="cartao"><h3>Quem abre já como MEI</h3><p class="nota">Parte das aberturas do ano que já nasceram MEI.</p><div class="g"><canvas id="g-meinasce"></canvas></div></div>
     </div>
     <div class="cartao"><h3>Números por ano</h3><div class="tabela-rolagem" id="t-mei"></div></div>
   </section>
 
+  <section id="aba-sobrevivencia" hidden>
+    <p class="aviso"><strong>Sobrevivência</strong> é a parte das empresas abertas em um ano que ainda está ativa 1, 2, 3 e 5 anos depois. Mede o risco de um negócio novo melhor que a contagem de fechamentos, porque não depende da data em que a Receita registra a baixa. Mostra a cidade inteira, por setor; as saídas administrativas contam como fechamento, então as taxas são um piso.</p>
+    <div class="grade2">
+      <div class="cartao"><h3>Ainda ativas, por ano de abertura</h3><p class="nota">Só aparecem horizontes já completos até a edição do cadastro.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
+      <div class="cartao"><h3>MEI e demais empresas</h3><p class="nota">Todas as coortes juntas.</p><div class="g"><canvas id="g-sobrevmei"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Por setor</h3><p class="nota">Todas as coortes desde 2019 juntas. Setor sem pelo menos 30 empresas acompanhadas fica sem dado.</p><div class="tabela-rolagem" id="t-sobrev"></div></div>
+  </section>
+
   <section id="aba-detalhe" hidden>
     <div class="cartao"><h3>Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
     <div class="grade2" style="margin-top:14px">
-      <div class="cartao"><h3>Capital social</h3><p class="nota">Mediana e média com teto no percentil 99 da cidade (para que poucas empresas gigantes não distorçam). Os 15 bairros com mais empresas entre os escolhidos.</p><div class="g alto"><canvas id="g-capital"></canvas></div></div>
       <div class="cartao"><h3>Setores mais fortes</h3><p class="nota">Os cinco setores com mais empresas em cada um dos 10 maiores bairros escolhidos, em % do bairro.</p><div class="g alto"><canvas id="g-densidade"></canvas></div></div>
     </div>
   </section>
@@ -133,6 +146,9 @@
         <li><a href="mapa">Mapa dos bairros</a></li>
         <li><a href="panorama">Panorama das empresas</a></li>
         <li><a href="emprego">Emprego e renda</a></li>
+        <li><a href="setores">Setores</a></li>
+        <li><a href="conjuntura">Conjuntura</a></li>
+        <li><a href="metodologia">Metodologia</a></li>
         <li><a href="./#projeto">Sobre o Invest POA</a></li>
         <li><a href="./#fontes">Fontes dos dados</a></li>
       </ul>
@@ -144,12 +160,13 @@
 <dialog id="sobre" aria-labelledby="titulo-sobre">
   <h2 id="titulo-sobre">Sobre os dados</h2>
   <ul>
-    <li><strong>Empresa ativa em uma data:</strong> estabelecimento com início de atividade até a data e que ainda estava com situação ativa (ou só deixou de estar depois dela). Contam matrizes e filiais com endereço em Porto Alegre.</li>
-    <li><strong>Limite da base:</strong> a Receita guarda apenas parte das empresas que fecharam há muito tempo. Por isso as saídas de 2019 e 2020 estão subestimadas, e as taxas de mortalidade só usam 2022 em diante.</li>
+    <li><strong>Empresa:</strong> estabelecimento (matriz ou filial) com natureza jurídica empresarial e endereço em Porto Alegre. Condomínios, associações, igrejas, sindicatos, órgãos públicos e holdings ficam fora.</li>
+    <li><strong>Ativa em uma data:</strong> início de atividade até a data e situação ativa (ou só deixou de estar depois dela).</li>
+    <li><strong>Saídas:</strong> separadas pelo motivo registrado na Receita. Encerramento declarado é o pedido de baixa da própria empresa; saída administrativa é baixa de ofício, inaptidão ou suspensão, que a Receita faz em lote e costuma vir anos depois de o negócio parar.</li>
+    <li><strong>Limite da base:</strong> a Receita guarda apenas parte das empresas que fecharam há muito tempo. As saídas de 2019 e 2020 estão subestimadas.</li>
     <li><strong>Último ano:</strong> vai até o fim da edição do cadastro, não até 31 de dezembro.</li>
-    <li><strong>MEI e Simples:</strong> datas de opção e exclusão do Simples Nacional, por raiz do CNPJ; estabelecimentos de uma mesma empresa contam juntos.</li>
-    <li><strong>Capital social:</strong> o declarado pela empresa; é só uma referência, não o patrimônio.</li>
-    <li>Um CNPJ ativo não garante que o negócio esteja funcionando.</li>
+    <li><strong>MEI e Simples:</strong> pelas datas de opção e exclusão do Simples Nacional, por raiz do CNPJ. A Receita guarda só o último período de opção de cada empresa.</li>
+    <li>Um CNPJ ativo não garante que o negócio esteja funcionando. Detalhes na <a href="metodologia">metodologia</a>.</li>
   </ul>
   <div class="realizacao">
     <span>Realização</span>
@@ -165,7 +182,7 @@
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
 <script src="{% static 'painel.js' %}"></script>
-<script src="panorama.js"></script>
+<script src="{% static 'panorama.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>
 <script src="{% static 'efeitos-painel-conteudo.js' %}"></script>
 </body>

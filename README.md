@@ -11,24 +11,39 @@ Um mapa de Porto Alegre para quem tem ou quer abrir uma empresa.
   de empresas com a mesma atividade e de parecidas no bairro. Dá para **comparar 2 bairros** (A e B) lado a lado,
   com a média da cidade, e colorir os bairros por um indicador. O que não é Porto Alegre fica coberto.
   Não há visão por local exato nem por raio: o menor nível é o bairro.
-- **Panorama das empresas** (`site/panorama.html`): evolução de 2019 até a última edição do cadastro (empresas
-  ativas, aberturas, saídas, natalidade e mortalidade), MEI e Simples, capital social, tabela bairro a bairro e mapas.
-  Dá para escolher um ou mais bairros.
-- **Emprego e renda** (`site/emprego.html`): vínculos formais da RAIS, perfil dos trabalhadores, remuneração,
-  setores, bairros (estimados pelo CEP), movimento mensal do CAGED, relação entre empresas e empregos, e mapas.
+- **Panorama das empresas** (`panorama`): evolução de 2019 até a última edição do cadastro (empresas ativas, aberturas,
+  saídas separadas por motivo), tipos de negócio (MEI de negócio próprio, MEI que presta serviço a empresas, Simples e demais),
+  sobrevivência por coorte e setor, tabela bairro a bairro e mapas. Dá para escolher um ou mais bairros.
+- **Emprego e renda** (`emprego`): vínculos formais da RAIS, perfil dos trabalhadores, remuneração com e sem a administração
+  pública, setores, bairros (estimados pelo CEP), polos de emprego (empregos por 100 moradores), movimento mensal do CAGED e
+  relação entre empresas e empregos.
+- **Setores** (`setores`): retrato de cada grupo da CNAE (3 primeiros dígitos) na cidade: empresas ativas, crescimento médio
+  em 5 anos, aberturas e encerramentos por ano, sobrevivência em 1, 2, 3 e 5 anos (abriu como MEI ou não), parte de MEI, empregos
+  formais e empregadores (RAIS), remuneração mediana, saldo e salário mediano de admissão em 12 meses (CAGED) e os bairros onde o
+  setor está. Uma tabela compara todos os setores. Só descreve: não indica onde abrir nem dá nota a setores ou lugares.
+- **Conjuntura** (`conjuntura`): saldo de empregos em 12 meses, aberturas e encerramentos de empresas por mês, MEI que
+  cresceram e uma leitura automática do momento.
+- **Metodologia** (`metodologia`): o que cada número mede e não mede, a lista de atividades do "MEI que presta serviço a
+  empresas" e as datas de cada fonte.
+
+Leitura econômica do cadastro (detalhes em `observatorio/extracao/classificacao.py` e na página de Metodologia):
+- **Empresa:** natureza jurídica empresarial (2xxx), sem holdings. Condomínios, entidades e órgãos públicos são "outros CNPJs".
+- **MEI e Simples em cada data:** pelas datas de opção e exclusão, não pela situação atual.
+- **Saídas:** encerramento declarado, reorganização e saída administrativa (de ofício, inapta, suspensa), pelo motivo da Receita.
 
 Definições do mapa, todas descritivas:
 - **Mesma atividade:** mesma subclasse da CNAE na atividade principal.
 - **Parecidas:** outra subclasse do mesmo grupo da CNAE (mesmos três primeiros dígitos).
 
 O sistema é um projeto Django (`config/`, app `observatorio/`). Os dados agregados ficam no banco e as páginas os leem
-de `/dados/dados.js`, `/dados/territorial.js` e `/dados/emprego.js`, montados a partir das tabelas. Há também uma API JSON
+de `/dados/dados.js`, `/dados/territorial.js`, `/dados/emprego.js` e `/dados/setores.js`, montados a partir das tabelas.
+Os nomes dos grupos da CNAE ficam em `observatorio/extracao/cnae_grupos.json` (tabela oficial do IBGE). Há também uma API JSON
 somente leitura em `/api/` (bairros, bairro, ranking, comparar, atividades) e uma área de gestão própria em `/gestao/`.
 
 ## Fontes
 
 - Cadastro Nacional da Pessoa Jurídica, dados abertos da Receita Federal (estabelecimentos, empresas e Simples/MEI).
-- Censo 2022 do IBGE por setor censitário (pessoas por faixa de idade, domicílios ocupados e renda média do responsável pelo domicílio), rateado por área.
+- Censo 2022 do IBGE por setor censitário (pessoas por faixa de idade, domicílios ocupados e renda média do responsável pelo domicílio), somado pelo código de bairro do IBGE.
 - RAIS 2025 e CAGED, do Ministério do Trabalho e Emprego.
 - Malha oficial de bairros de Porto Alegre.
 
@@ -61,9 +76,10 @@ manage.py carregar_enderecos                                # CNEFE e eixos de l
 manage.py carregar_cnpj                                     # CNPJ da Receita, só Porto Alegre, em fluxo, sem nome/CNPJ/contato
 manage.py geocodificar                                      # endereço → ponto → bairro (PostGIS), tudo local
 manage.py agregar_empresas                                  # contagens por bairro: mapa e panorama
-manage.py carregar_censo                                    # Censo 2022 por setor, rateado por área: população, renda, faixa de idade
+manage.py carregar_censo                                    # Censo 2022 por setor, somado pelo código de bairro: população, renda, faixa de idade
 manage.py carregar_rais                                     # RAIS: perfil, remuneração, vínculos por setor e por bairro (via CEP)
-manage.py carregar_caged                                    # CAGED: admissões e desligamentos por mês e por setor
+manage.py carregar_caged                                    # CAGED: admissões e desligamentos por mês e setor; salário de admissão
+manage.py exportar_dados                                    # grava extracao/saida/*.js a partir do banco (cópia do que o site mostra)
 manage.py limpar_trabalho                                   # esvazia as tabelas de trabalho
 ```
 

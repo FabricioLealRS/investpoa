@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Explore dados sobre empresas, bairros, emprego e renda em Porto Alegre.">
+<meta name="description" content="Dados públicos sobre empresas, setores, bairros, emprego e renda em Porto Alegre.">
 <title>Invest POA · Observatório Econômico de Porto Alegre</title>
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
@@ -21,6 +21,8 @@
       <a href="mapa">Mapa dos bairros</a>
       <a href="panorama">Empresas</a>
       <a href="emprego">Emprego e renda</a>
+      <a href="setores">Setores</a>
+      <a href="conjuntura">Conjuntura</a>
     </nav>
     <div class="topo-direita">
       <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
@@ -35,7 +37,7 @@
       <div class="heroi-texto">
         <p class="sobretitulo">Invest POA · Observatório Econômico</p>
         <h1 id="titulo">Porto Alegre <em>empreende.</em></h1>
-        <p class="chamada">Compare bairros, conheça o perfil das empresas e acompanhe o emprego formal para decidir onde abrir ou expandir seu negócio.</p>
+        <p class="chamada">Setores que crescem, quantas empresas sobrevivem, quanto se paga e como andam os bairros: os dados públicos que investidores e empreendedores olham antes de decidir.</p>
         <a class="botao" href="mapa"><span class="icone icone-mapa" aria-hidden="true"></span> Explorar o mapa</a>
         <p class="institucional">Uma iniciativa do <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong></p>
       </div>
@@ -83,7 +85,7 @@
 
     <section class="explorar" aria-labelledby="titulo-explorar">
       <h2 id="titulo-explorar" class="titulo">Explore os painéis</h2>
-      <div class="trio">
+      <div class="trio quatro cinco">
         <a class="porta" href="mapa">
           <span class="porta-icone icone icone-mapa" aria-hidden="true"></span>
           <h3>Mapa dos bairros</h3>
@@ -95,15 +97,29 @@
           <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
           <h3>Panorama das empresas</h3>
           <canvas class="porta-grafico" id="pulso-empresas" width="320" height="84" role="img"></canvas>
-          <p>Acompanhe aberturas, saídas e evolução dos negócios desde 2019. Consulte indicadores de porte, MEI, Simples e capital social.</p>
+          <p>Quantas empresas abrem, quantas encerram de fato e quantas sobrevivem desde 2019, separando o MEI de negócio próprio do MEI que presta serviço a empresas.</p>
           <span class="vai">Abrir panorama</span>
         </a>
         <a class="porta" href="emprego">
           <span class="porta-icone icone icone-emprego" aria-hidden="true"></span>
           <h3>Emprego e renda</h3>
           <canvas class="porta-grafico" id="pulso-emprego" width="320" height="84" role="img"></canvas>
-          <p>Explore o perfil de quem trabalha com carteira assinada, a remuneração por setor e o movimento mensal de admissões e desligamentos.</p>
+          <p>Onde estão os empregos formais, quanto pagam no setor privado e quais bairros são polos de trabalho ou bairros-dormitório.</p>
           <span class="vai">Abrir painel</span>
+        </a>
+        <a class="porta" href="setores">
+          <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
+          <h3>Setores</h3>
+          <span class="porta-dado" id="porta-setores"></span>
+          <p>O retrato de cada ramo: se está crescendo, quantas empresas passam dos três primeiros anos, quantos empregos gera, quanto paga e o salário de quem é contratado agora.</p>
+          <span class="vai">Abrir setores</span>
+        </a>
+        <a class="porta" href="conjuntura">
+          <span class="porta-icone icone icone-emprego" aria-hidden="true"></span>
+          <h3>Conjuntura</h3>
+          <span class="porta-dado" id="porta-conjuntura"></span>
+          <p>O momento da economia da cidade: saldo de empregos e ritmo de abertura e encerramento de empresas nos últimos 12 meses, com uma leitura pronta.</p>
+          <span class="vai">Abrir conjuntura</span>
         </a>
       </div>
     </section>
@@ -111,7 +127,7 @@
     <section class="fontes" id="fontes" aria-labelledby="titulo-fontes">
       <div>
         <h2 class="titulo" id="titulo-fontes">Sobre os dados</h2>
-        <p>Os painéis usam totais agregados. As estimativas e os períodos de referência estão indicados junto aos dados.</p>
+        <p>Os painéis usam totais agregados. As estimativas e os períodos de referência estão indicados junto aos dados. Definições e limites de cada número estão na <a href="metodologia">metodologia</a>.</p>
         <p class="nota">Dados gerados em <time id="gerado"></time>.</p>
       </div>
       <dl class="fontes-lista">
@@ -162,6 +178,9 @@
         <li><a href="mapa">Mapa dos bairros</a></li>
         <li><a href="panorama">Panorama das empresas</a></li>
         <li><a href="emprego">Emprego e renda</a></li>
+        <li><a href="setores">Setores</a></li>
+        <li><a href="conjuntura">Conjuntura</a></li>
+        <li><a href="metodologia">Metodologia</a></li>
         <li><a href="./#projeto">Sobre o Invest POA</a></li>
         <li><a href="./#fontes">Fontes dos dados</a></li>
       </ul>

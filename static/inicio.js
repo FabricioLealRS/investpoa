@@ -11,6 +11,8 @@
   });
   var empresas = serie[ultimo];
   var mei = territorial.bairros.reduce(function (total, bairro) { return total + bairro.mei[ultimo]; }, 0);
+  var meses = emprego.caged && emprego.caged.meses ? emprego.caged.meses : [];
+  var saldo12 = meses.slice(-12).reduce(function (t, m) { return t + m[1] - m[2]; }, 0);
 
   function indicador(valor, rotulo) {
     return '<div class="numero"><div class="v">' + valor + '</div><div class="r">' + rotulo + '</div></div>';
@@ -26,6 +28,16 @@
   data.dateTime = territorial.gerado_em;
   data.textContent = territorial.gerado_em.split('-').reverse().join('/');
   document.getElementById('porta-territorio').textContent = formato.format(territorial.bairros.length) + ' bairros';
+  var portaSetores = document.getElementById('porta-setores');
+  if (portaSetores && window.DADOS && window.DADOS.cnaes) {
+    var gruposCnae = {};
+    Object.keys(window.DADOS.atividades_bairro || {}).forEach(function (b) {
+      Object.keys(window.DADOS.atividades_bairro[b]).forEach(function (c) { gruposCnae[c.slice(0, 3)] = 1; });
+    });
+    portaSetores.textContent = formato.format(Object.keys(gruposCnae).length) + ' setores';
+  }
+  var portaConj = document.getElementById('porta-conjuntura');
+  if (portaConj && meses.length >= 12) portaConj.textContent = (saldo12 >= 0 ? '+' : '−') + formato.format(Math.abs(saldo12)) + ' empregos em 12 meses';
   var competencia = dados.resumo.competencia_cnpj.split('-').reverse().join('/');
   var indicadores = {
     empresas: { campo: 'ativas', rotulo: 'empresas ativas · ' + competencia, formato: formato },

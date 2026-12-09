@@ -2,22 +2,21 @@
   'use strict';
   var T = window.TERRITORIAL, D = window.DADOS, P = window.Painel;
   var anos = T.anos, n = anos.length, ULT = n - 1, COMPLETO = n - 2;   // o último ano vai só até a edição do cadastro
-  var I21 = anos.indexOf(2021), I22 = anos.indexOf(2022);
+  var I22 = anos.indexOf(2022);
   var SECOES = D.secoes;
   var PORTES = ['Não informado', 'MEI', 'Microempresa', 'Empresa de pequeno porte', 'Demais portes'];
-  var rotuloAno = function (i) { return anos[i] + (i === ULT ? ' (até ' + mesEdicao() + ')' : ''); };
   function mesEdicao() {
     var m = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     var p = T.competencia.split('-');
     return m[+p[1] - 1] + '/' + p[0];
   }
   var rotulosAnos = anos.map(function (a, i) { return i === ULT ? a + '*' : String(a); });
+  // Séries novas (tipos de negócio e saídas por motivo) só existem depois da recarga das fontes; até lá, "sem informação".
+  var temNovo = T.bairros.some(function (b) { return b.sai_enc && b.sai_enc.length && b.sai_enc[0] !== null; });
 
   // ------------------------------------------------------------------ bairros e seleção
   var porCodigo = {};
   T.bairros.forEach(function (b) { porCodigo[b.c] = b; });
-  var populacao = {};
-  D.bairros.features.forEach(function (f) { populacao[f.properties.codigo] = f.properties.populacao; });
   var seletor = document.getElementById('bairros');
   function normalizar(texto) {
     return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
@@ -47,48 +46,50 @@
   }
 
   function somarSerie(lista, chave) {
-    var r = new Array(n).fill(0);
-    lista.forEach(function (b) { for (var i = 0; i < n; i++) r[i] += b[chave][i]; });
-    return r;
+    var r = new Array(n).fill(0), algum = false;
+    lista.forEach(function (b) {
+      var s = b[chave];
+      if (!s) return;
+      for (var i = 0; i < n; i++) if (s[i] !== null && s[i] !== undefined) { r[i] += s[i]; algum = true; }
+    });
+    return algum ? r : new Array(n).fill(null);
   }
   function somarVetor(lista, chave, tam) {
     var r = new Array(tam).fill(0);
     lista.forEach(function (b) { for (var i = 0; i < tam; i++) r[i] += b[chave][i]; });
     return r;
   }
+  var SERIES = ['est', 'ab', 'sai', 'mei', 'sn', 'mei_ab', 'mei_sai', 'mei_srv', 'mei_desenq', 'sai_enc', 'sai_adm', 'sai_reorg', 'outros'];
   // Junta vários bairros num só conjunto de números.
   function juntar(lista) {
     var secoes = {}, ativas = P.soma(lista.map(function (b) { return b.est[ULT]; }));
     lista.forEach(function (b) { Object.keys(b.secoes).forEach(function (k) { secoes[k] = (secoes[k] || 0) + b.secoes[k]; }); });
-    var somaIdade = 0, somaCap = 0, comCap = 0;
-    lista.forEach(function (b) {
-      if (b.idade_media !== null) somaIdade += b.idade_media * b.est[ULT];
-      if (b.cap_aj !== null) { somaCap += b.cap_aj * b.est[ULT]; comCap += b.est[ULT]; }
-    });
-    return {
-      n: lista.length, est: somarSerie(lista, 'est'), ab: somarSerie(lista, 'ab'), sai: somarSerie(lista, 'sai'), mei: somarSerie(lista, 'mei'),
-      sn: somarSerie(lista, 'sn'), mei_ab: somarSerie(lista, 'mei_ab'), mei_sai: somarSerie(lista, 'mei_sai'),
-      idade: somarVetor(lista, 'idade', 4), portes: somarVetor(lista, 'portes', 5), secoes: secoes,
-      idade_media: ativas ? somaIdade / ativas : null,
-      cap_aj: comCap ? somaCap / comCap : null,
-      cap_med: lista.length === 1 ? lista[0].cap_med : null
-    };
+    var somaIdade = 0;
+    lista.forEach(function (b) { if (b.idade_media !== null) somaIdade += b.idade_media * b.est[ULT]; });
+    var o = { n: lista.length, idade: somarVetor(lista, 'idade', 4), portes: somarVetor(lista, 'portes', 5), secoes: secoes,
+              idade_media: ativas ? somaIdade / ativas : null };
+    SERIES.forEach(function (k) { o[k] = somarSerie(lista, k); });
+    return o;
   }
+  function pctDe(a, b) { return a === null || a === undefined || !b ? null : 100 * a / b; }
   function metricas(o) {
-    var est = o.est, taxaSai = [], cresc = [];
-    for (var i = I22; i <= COMPLETO; i++) if (est[i - 1] > 0) taxaSai.push(100 * o.sai[i] / est[i - 1]);
-    for (var j = I21; j <= COMPLETO; j++) if (est[j - 1] > 0) cresc.push(100 * (est[j] / est[j - 1] - 1));
+    var est = o.est;
     return {
-      ativas: est[ULT], cresc4: est[I21] > 0 ? 100 * (Math.pow(est[COMPLETO] / est[I21], 1 / (COMPLETO - I21)) - 1) : null,
+      ativas: est[ULT], cresc: est[I22] > 0 ? 100 * (Math.pow(est[COMPLETO] / est[I22], 1 / (COMPLETO - I22)) - 1) : null,
       ab: o.ab[COMPLETO], sai: o.sai[COMPLETO], saldo: o.ab[COMPLETO] - o.sai[COMPLETO],
-      mei: est[ULT] ? 100 * o.mei[ULT] / est[ULT] : null, idade: o.idade_media
+      enc: o.sai_enc[COMPLETO], adm: o.sai_adm[COMPLETO],
+      taxaEnc: pctDe(o.sai_enc[COMPLETO], est[COMPLETO - 1]),
+      mei: pctDe(o.mei[ULT], est[ULT]), meiSrv: pctDe(o.mei_srv[ULT], est[ULT]),
+      meiNeg: o.mei_srv[ULT] === null ? null : pctDe(o.mei[ULT] - o.mei_srv[ULT], est[ULT]),
+      desenq: o.mei_desenq[COMPLETO], outros: o.outros[ULT], idade: o.idade_media
     };
   }
   var metBairro = {};
-  T.bairros.forEach(function (b) { metBairro[b.c] = metricas(b); });
+  T.bairros.forEach(function (b) { metBairro[b.c] = metricas(juntar([b])); });
 
   // ------------------------------------------------------------------ cabeçalho: resumo e KPIs
   var sel, agg, met;
+  function sinal(v) { return v === null || v === undefined ? '–' : (v >= 0 ? '+' : '−') + P.num(Math.abs(v)); }
   function atualizarResumo() {
     sel = selecionados(); agg = juntar(sel); met = metricas(agg);
     var todos = sel.length === T.bairros.length;
@@ -97,17 +98,24 @@
       : '<strong>' + sel.length + ' bairro' + (sel.length > 1 ? 's' : '') + '</strong> · ' + P.esc(sel.slice(0, 6).map(function (b) { return b.n; }).join(', ')) +
         (sel.length > 6 ? ' e mais ' + (sel.length - 6) : '');
     var k = P.numero(P.num(met.ativas), 'empresas ativas (' + mesEdicao() + ')') +
-      P.numero(P.pct(met.cresc4), 'crescimento médio por ano, ' + anos[I21] + ' a ' + anos[COMPLETO]) +
+      P.numero(P.pct(met.cresc), 'crescimento médio por ano, ' + anos[I22] + ' a ' + anos[COMPLETO]) +
       P.numero(P.num(met.ab), 'aberturas em ' + anos[COMPLETO]) +
-      P.numero(P.num(met.sai), 'saídas em ' + anos[COMPLETO]) +
-      P.numero((met.saldo >= 0 ? '+' : '−') + P.num(Math.abs(met.saldo)), 'saldo de ' + anos[COMPLETO]) +
-      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas') +
-      P.numero(P.pct(met.mei), 'são MEI');
+      P.numero(P.num(met.enc), 'encerramentos declarados em ' + anos[COMPLETO]) +
+      P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)') +
+      P.numero(P.pct(met.meiNeg), 'são MEI de negócio próprio') +
+      P.numero(P.pct(met.meiSrv), 'são MEI que prestam serviço a empresas') +
+      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas');
     document.getElementById('kpis').innerHTML = k;
+    document.getElementById('nota-outros').innerHTML = met.outros === null ? '' :
+      'Fora desses números: <strong>' + P.num(met.outros) + '</strong> CNPJs ativos de condomínios, associações, igrejas, órgãos públicos e holdings, que não são empresas em atividade no bairro.';
   }
 
   // ------------------------------------------------------------------ abas
   function legendaBaixo() { return { position: 'bottom' }; }
+  function semNovo(id) {
+    var el = document.getElementById(id);
+    if (el) el.closest('.cartao').querySelector('.g').innerHTML = '<p class="dica">Sem informação nesta carga: aparece depois da próxima atualização do cadastro.</p>';
+  }
   var desenho = {
     visao: function () {
       P.grafico('g-portes', { type: 'doughnut', data: { labels: PORTES, datasets: [{ data: agg.portes, backgroundColor: P.CORES }] }, options: { plugins: { legend: legendaBaixo() } } });
@@ -118,18 +126,32 @@
         options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: '% das empresas' } } } } });
     },
     evolucao: function () {
-      document.getElementById('aviso-anos').innerHTML = '<strong>Atenção:</strong> as saídas de ' + anos[0] + ' e ' + anos[1] + ' estão subestimadas, porque a Receita guarda só parte das empresas que fecharam há muito tempo. O ano marcado com * vai até ' + mesEdicao() + '.';
+      document.getElementById('aviso-anos').innerHTML = '<strong>Como ler:</strong> uma saída do cadastro não é o dia em que o negócio fechou. ' +
+        'O <strong>encerramento declarado</strong> é quando a própria empresa pede a baixa; a <strong>saída administrativa</strong> é a Receita baixando ou declarando inaptas, em lote, empresas que já estavam paradas havia anos, e por isso aparece em picos. ' +
+        'As saídas de ' + anos[0] + ' e ' + anos[1] + ' estão subestimadas (a Receita guarda só parte das empresas que fecharam há muito tempo). O ano marcado com * vai até ' + mesEdicao() + '.';
       P.grafico('g-estoque', { type: 'line', data: { labels: rotulosAnos, datasets: [{ label: 'Empresas ativas', data: agg.est, borderColor: '#2458ba', backgroundColor: '#e6effe', fill: true, tension: .25 }] },
         options: { plugins: { legend: { display: false } }, scales: { y: P.eixoNumero() } } });
-      var saldo = agg.ab.map(function (a, i) { return a - agg.sai[i]; });
-      P.grafico('g-fluxo', { data: { labels: rotulosAnos, datasets: [
-        { type: 'bar', label: 'Aberturas', data: agg.ab, backgroundColor: '#237d69' },
-        { type: 'bar', label: 'Saídas', data: agg.sai, backgroundColor: '#b83b56' },
-        { type: 'line', label: 'Saldo', data: saldo, borderColor: '#14213a', backgroundColor: '#14213a', tension: .25 }] },
-        options: { plugins: { legend: legendaBaixo() }, scales: { y: P.eixoNumero() } } });
-      var nat = [], mor = [];
-      for (var i = 0; i < n; i++) { nat.push(i && agg.est[i - 1] ? +(100 * agg.ab[i] / agg.est[i - 1]).toFixed(1) : null); mor.push(i >= I22 && agg.est[i - 1] ? +(100 * agg.sai[i] / agg.est[i - 1]).toFixed(1) : null); }
-      P.grafico('g-taxas', { type: 'line', data: { labels: rotulosAnos, datasets: [{ label: 'Natalidade (%)', data: nat, borderColor: '#237d69', tension: .25 }, { label: 'Mortalidade (%)', data: mor, borderColor: '#b83b56', tension: .25 }] },
+      var ds = [{ type: 'bar', label: 'Aberturas', data: agg.ab, backgroundColor: '#237d69', stack: 'ab' }];
+      if (temNovo) {
+        ds.push({ type: 'bar', label: 'Encerramento declarado', data: agg.sai_enc, backgroundColor: '#b83b56', stack: 'sai' });
+        ds.push({ type: 'bar', label: 'Saída administrativa', data: agg.sai_adm, backgroundColor: '#e3a3b1', stack: 'sai' });
+        ds.push({ type: 'bar', label: 'Reorganização', data: agg.sai_reorg, backgroundColor: '#b9c7da', stack: 'sai' });
+      } else {
+        ds.push({ type: 'bar', label: 'Saídas do cadastro', data: agg.sai, backgroundColor: '#b83b56', stack: 'sai' });
+      }
+      P.grafico('g-fluxo', { data: { labels: rotulosAnos, datasets: ds },
+        options: { plugins: { legend: legendaBaixo() }, scales: { x: { stacked: true }, y: Object.assign(P.eixoNumero(), { stacked: true }) } } });
+      var nat = [], enc = [], cad = [];
+      for (var i = 0; i < n; i++) {
+        var base = i ? agg.est[i - 1] : 0;
+        nat.push(base ? +(100 * agg.ab[i] / base).toFixed(1) : null);
+        enc.push(base && temNovo ? +(100 * agg.sai_enc[i] / base).toFixed(1) : null);
+        cad.push(i >= I22 && base ? +(100 * agg.sai[i] / base).toFixed(1) : null);
+      }
+      var tx = [{ label: 'Aberturas (%)', data: nat, borderColor: '#237d69', tension: .25 }];
+      if (temNovo) tx.push({ label: 'Encerramentos declarados (%)', data: enc, borderColor: '#b83b56', tension: .25 });
+      tx.push({ label: 'Todas as saídas do cadastro (%)', data: cad, borderColor: '#e3a3b1', borderDash: [5, 4], tension: .25 });
+      P.grafico('g-taxas', { type: 'line', data: { labels: rotulosAnos, datasets: tx },
         options: { plugins: { legend: legendaBaixo() }, scales: { y: { beginAtZero: true, title: { display: true, text: '% das empresas do ano anterior' } } } } });
       var vr = agg.est.map(function (e, i) { return i && agg.est[i - 1] ? +(100 * (e / agg.est[i - 1] - 1)).toFixed(1) : null; });
       P.grafico('g-variacao', { type: 'bar', data: { labels: rotulosAnos, datasets: [{ label: 'Variação (%)', data: vr, backgroundColor: vr.map(function (v) { return v >= 0 ? '#4675c1' : '#b83b56'; }) }] },
@@ -139,55 +161,100 @@
         { t: 'Ano', esq: true, v: function (i) { return rotulosAnos[i]; } },
         { t: 'Ativas', v: function (i) { return agg.est[i]; }, f: P.num },
         { t: 'Aberturas', v: function (i) { return agg.ab[i]; }, f: P.num },
-        { t: 'Saídas', v: function (i) { return agg.sai[i]; }, f: P.num },
-        { t: 'Saldo', v: function (i) { return agg.ab[i] - agg.sai[i]; }, f: P.num },
-        { t: 'Natalidade', v: function (i) { return i && agg.est[i - 1] ? 100 * agg.ab[i] / agg.est[i - 1] : null; }, f: P.pct },
-        { t: 'Variação', v: function (i) { return i && agg.est[i - 1] ? 100 * (agg.est[i] / agg.est[i - 1] - 1) : null; }, f: P.pct }
+        { t: 'Encerramento declarado', v: function (i) { return agg.sai_enc[i]; }, f: P.num },
+        { t: 'Saída administrativa', v: function (i) { return agg.sai_adm[i]; }, f: P.num },
+        { t: 'Reorganização', v: function (i) { return agg.sai_reorg[i]; }, f: P.num },
+        { t: 'Todas as saídas', v: function (i) { return agg.sai[i]; }, f: P.num },
+        { t: 'Aberturas (% do ano anterior)', v: function (i) { return i && agg.est[i - 1] ? 100 * agg.ab[i] / agg.est[i - 1] : null; }, f: P.pct },
+        { t: 'Variação do estoque', v: function (i) { return i && agg.est[i - 1] ? 100 * (agg.est[i] / agg.est[i - 1] - 1) : null; }, f: P.pct }
       ], linhas, { i: 0, d: -1 });
     },
-    mei: function () {
+    tipos: function () {
+      var meiNeg = agg.mei.map(function (x, i) { return agg.mei_srv[i] === null ? x : x - agg.mei_srv[i]; });
       var outros = agg.est.map(function (e, i) { return Math.max(0, e - agg.mei[i] - agg.sn[i]); });
-      P.grafico('g-regime', { type: 'bar', data: { labels: rotulosAnos, datasets: [
-        { label: 'MEI', data: agg.mei, backgroundColor: '#9a561c' },
-        { label: 'Simples (não MEI)', data: agg.sn, backgroundColor: '#4675c1' },
-        { label: 'Fora do Simples', data: outros, backgroundColor: '#b9c7da' }] },
+      var ds = [];
+      if (temNovo) ds.push({ label: 'MEI que presta serviço a empresas', data: agg.mei_srv, backgroundColor: '#e0b48b' });
+      ds.push({ label: temNovo ? 'MEI de negócio próprio' : 'MEI', data: meiNeg, backgroundColor: '#9a561c' });
+      ds.push({ label: 'Micro e pequenas no Simples', data: agg.sn, backgroundColor: '#4675c1' });
+      ds.push({ label: 'Fora do Simples (médias e grandes, lucro presumido ou real)', data: outros, backgroundColor: '#204f9d' });
+      P.grafico('g-regime', { type: 'bar', data: { labels: rotulosAnos, datasets: ds },
         options: { plugins: { legend: legendaBaixo() }, scales: { x: { stacked: true }, y: Object.assign(P.eixoNumero(), { stacked: true }) } } });
-      var pm = agg.est.map(function (e, i) { return e ? +(100 * agg.mei[i] / e).toFixed(1) : null; });
-      var ps = agg.est.map(function (e, i) { return e ? +(100 * (agg.mei[i] + agg.sn[i]) / e).toFixed(1) : null; });
-      P.grafico('g-pesomei', { type: 'line', data: { labels: rotulosAnos, datasets: [{ label: 'MEI (%)', data: pm, borderColor: '#9a561c', tension: .25 }, { label: 'MEI + Simples (%)', data: ps, borderColor: '#2458ba', tension: .25 }] },
+      var pm = agg.est.map(function (e, i) { return e ? +(100 * meiNeg[i] / e).toFixed(1) : null; });
+      var pv = agg.est.map(function (e, i) { return e && agg.mei_srv[i] !== null ? +(100 * agg.mei_srv[i] / e).toFixed(1) : null; });
+      var pe = agg.est.map(function (e, i) { return e ? +(100 * (agg.sn[i] + outros[i]) / e).toFixed(1) : null; });
+      var lp = [{ label: 'Empresas fora do MEI (%)', data: pe, borderColor: '#204f9d', tension: .25 },
+                { label: temNovo ? 'MEI de negócio próprio (%)' : 'MEI (%)', data: pm, borderColor: '#9a561c', tension: .25 }];
+      if (temNovo) lp.push({ label: 'MEI que presta serviço a empresas (%)', data: pv, borderColor: '#e0b48b', tension: .25 });
+      P.grafico('g-pesomei', { type: 'line', data: { labels: rotulosAnos, datasets: lp },
         options: { plugins: { legend: legendaBaixo() }, scales: { y: { beginAtZero: true, title: { display: true, text: '% das empresas ativas' } } } } });
-      P.grafico('g-meifluxo', { type: 'bar', data: { labels: rotulosAnos, datasets: [{ label: 'Nascem MEI no ano', data: agg.mei_ab, backgroundColor: '#237d69' }, { label: 'Saem do MEI no ano', data: agg.mei_sai, backgroundColor: '#b83b56' }] },
-        options: { plugins: { legend: legendaBaixo() }, scales: { y: P.eixoNumero() } } });
+      if (temNovo) {
+        var fechou = agg.mei_sai.map(function (x, i) { return x - agg.mei_desenq[i]; });
+        P.grafico('g-meifluxo', { type: 'bar', data: { labels: rotulosAnos, datasets: [
+          { label: 'Nascem MEI', data: agg.mei_ab, backgroundColor: '#237d69' },
+          { label: 'Saem do MEI e seguem ativas (mudaram de porte ou regime)', data: agg.mei_desenq, backgroundColor: '#4675c1' },
+          { label: 'Saem do MEI e fecham', data: fechou, backgroundColor: '#b83b56' }] },
+          options: { plugins: { legend: legendaBaixo() }, scales: { y: P.eixoNumero() } } });
+      } else {
+        semNovo('g-meifluxo');
+      }
       var pn = agg.ab.map(function (a, i) { return a ? +(100 * agg.mei_ab[i] / a).toFixed(1) : null; });
       P.grafico('g-meinasce', { type: 'line', data: { labels: rotulosAnos, datasets: [{ label: '% das aberturas que já nascem MEI', data: pn, borderColor: '#9a561c', backgroundColor: '#fae8d8', fill: true, tension: .25 }] },
         options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: '% das aberturas' } } } } });
       P.tabela('t-mei', [
         { t: 'Ano', esq: true, v: function (i) { return rotulosAnos[i]; } },
-        { t: 'MEI ativos', v: function (i) { return agg.mei[i]; }, f: P.num },
-        { t: 'Simples (não MEI)', v: function (i) { return agg.sn[i]; }, f: P.num },
-        { t: '% MEI', v: function (i) { return agg.est[i] ? 100 * agg.mei[i] / agg.est[i] : null; }, f: P.pct },
+        { t: 'MEI de negócio próprio', v: function (i) { return meiNeg[i]; }, f: P.num },
+        { t: 'MEI que presta serviço a empresas', v: function (i) { return agg.mei_srv[i]; }, f: P.num },
+        { t: 'Micro e pequenas no Simples', v: function (i) { return agg.sn[i]; }, f: P.num },
+        { t: 'Fora do Simples', v: function (i) { return outros[i]; }, f: P.num },
         { t: 'Nascem MEI', v: function (i) { return agg.mei_ab[i]; }, f: P.num },
-        { t: 'Saem do MEI', v: function (i) { return agg.mei_sai[i]; }, f: P.num }
+        { t: 'Saem do MEI e seguem ativas', v: function (i) { return agg.mei_desenq[i]; }, f: P.num },
+        { t: 'Saem do MEI (total)', v: function (i) { return agg.mei_sai[i]; }, f: P.num }
       ], anos.map(function (a, i) { return i; }), { i: 0, d: -1 });
+    },
+    sobrevivencia: function () {
+      var S = T.sobrevivencia;
+      if (!S || !S.linhas || !S.linhas.length) {
+        ['g-sobrev', 'g-sobrevmei'].forEach(semNovo);
+        document.getElementById('t-sobrev').innerHTML = '<p class="dica">Sem informação nesta carga.</p>';
+        return;
+      }
+      var H = S.horizontes, col = function (k) { return 3 + 2 * H.indexOf(k); };
+      function taxa(filtro, k) {
+        var nn = 0, v = 0;
+        S.linhas.forEach(function (l) { if (filtro(l)) { nn += l[col(k)]; v += l[col(k) + 1]; } });
+        return nn >= 30 ? 100 * v / nn : null;
+      }
+      var coortes = [];
+      S.linhas.forEach(function (l) { if (coortes.indexOf(l[0]) < 0) coortes.push(l[0]); });
+      coortes.sort();
+      var cores = ['#2458ba', '#237d69', '#9a561c', '#b83b56'];
+      P.grafico('g-sobrev', { type: 'bar', data: { labels: coortes.map(String), datasets: H.map(function (k, j) {
+        return { label: 'ativas após ' + k + (k > 1 ? ' anos' : ' ano'), data: coortes.map(function (c) { var t = taxa(function (l) { return l[0] === c; }, k); return t === null ? null : +t.toFixed(1); }), backgroundColor: cores[j] };
+      }) }, options: { plugins: { legend: legendaBaixo() }, scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: '% das empresas abertas no ano' } } } } });
+      P.grafico('g-sobrevmei', { type: 'bar', data: { labels: H.map(function (k) { return k + (k > 1 ? ' anos' : ' ano'); }), datasets: [
+        { label: 'Abriram como MEI', data: H.map(function (k) { var t = taxa(function (l) { return l[2] === 1; }, k); return t === null ? null : +t.toFixed(1); }), backgroundColor: '#9a561c' },
+        { label: 'Abriram fora do MEI', data: H.map(function (k) { var t = taxa(function (l) { return l[2] === 0; }, k); return t === null ? null : +t.toFixed(1); }), backgroundColor: '#204f9d' }] },
+        options: { plugins: { legend: legendaBaixo() }, scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: '% ainda ativas' } } } } });
+      var secoes = Object.keys(SECOES).filter(function (s) { return taxa(function (l) { return l[1] === s; }, H[0]) !== null; });
+      P.tabela('t-sobrev', [{ t: 'Setor', esq: true, v: function (s) { return SECOES[s]; } }].concat(H.map(function (k) {
+        return { t: 'Ativas após ' + k + (k > 1 ? ' anos' : ' ano'), v: function (s) { return taxa(function (l) { return l[1] === s; }, k); }, f: P.pct };
+      })).concat([{ t: 'Empresas acompanhadas', v: function (s) { var nn = 0; S.linhas.forEach(function (l) { if (l[1] === s) nn += l[3]; }); return nn; }, f: P.num }]),
+      secoes, { i: 1, d: -1 });
     },
     detalhe: function () {
       P.tabela('t-bairros', [
         { t: 'Bairro', esq: true, v: function (b) { return b.n; } },
-        { t: 'Ativas', v: function (b) { return b.est[ULT]; }, f: P.num },
-        { t: 'Cresc. ao ano', v: function (b) { return metBairro[b.c].cresc4; }, f: P.pct },
+        { t: 'Empresas ativas', v: function (b) { return b.est[ULT]; }, f: P.num },
+        { t: 'Cresc. ao ano desde ' + anos[I22], v: function (b) { return metBairro[b.c].cresc; }, f: P.pct },
         { t: 'Aberturas ' + anos[COMPLETO], v: function (b) { return b.ab[COMPLETO]; }, f: P.num },
-        { t: 'Saídas ' + anos[COMPLETO], v: function (b) { return b.sai[COMPLETO]; }, f: P.num },
+        { t: 'Encerramentos declarados ' + anos[COMPLETO], v: function (b) { return metBairro[b.c].enc; }, f: P.num },
+        { t: 'Encerramentos (% das empresas)', v: function (b) { return metBairro[b.c].taxaEnc; }, f: P.pct },
         { t: 'Idade média', v: function (b) { return b.idade_media; }, f: function (v) { return v === null ? '–' : P.fmt1.format(v); } },
-        { t: '% MEI', v: function (b) { return metBairro[b.c].mei; }, f: P.pct },
-        { t: 'Capital mediano', v: function (b) { return b.cap_med; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } },
-        { t: 'Capital (média c/ teto)', v: function (b) { return b.cap_aj; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } },
+        { t: '% MEI de negócio próprio', v: function (b) { return metBairro[b.c].meiNeg; }, f: P.pct },
+        { t: '% MEI que presta serviço a empresas', v: function (b) { return metBairro[b.c].meiSrv; }, f: P.pct },
+        { t: 'Outros CNPJs (condomínios, entidades)', v: function (b) { return metBairro[b.c].outros; }, f: P.num }
       ], sel, { i: 1, d: -1 });
       var maiores = sel.slice().sort(function (a, b) { return b.est[ULT] - a.est[ULT]; });
-      var m15 = maiores.slice(0, 15);
-      P.grafico('g-capital', { type: 'bar', data: { labels: m15.map(function (b) { return b.n; }), datasets: [
-        { label: 'Mediana', data: m15.map(function (b) { return b.cap_med; }), backgroundColor: '#2458ba' },
-        { label: 'Média com teto (R$ ' + P.fmt.format(T.cap_teto) + ')', data: m15.map(function (b) { return b.cap_aj; }), backgroundColor: '#9a561c' }] },
-        options: { indexAxis: 'y', plugins: { legend: legendaBaixo() }, scales: { x: P.eixoNumero('R$') } } });
       var m10 = maiores.slice(0, 10), cods = {};
       m10.forEach(function (b) { Object.keys(b.secoes).sort(function (x, y) { return b.secoes[y] - b.secoes[x]; }).slice(0, 5).forEach(function (k) { cods[k] = 1; }); });
       var ks = Object.keys(cods);
@@ -198,8 +265,11 @@
     mapas: function () {
       var inds = {
         ativas: { r: 'Empresas ativas', v: function (c) { return metBairro[c].ativas; }, f: P.num },
+        cresc: { r: 'Crescimento médio por ano desde ' + anos[I22], v: function (c) { return metBairro[c].cresc; }, f: P.pct },
+        taxaEnc: { r: 'Encerramentos declarados (% das empresas)', v: function (c) { return metBairro[c].taxaEnc; }, f: P.pct },
         idade: { r: 'Idade média das empresas (anos)', v: function (c) { return metBairro[c].idade; }, f: P.fmt1.format.bind(P.fmt1) },
-        mei: { r: '% de MEI', v: function (c) { return metBairro[c].mei; }, f: P.pct }
+        meiNeg: { r: '% MEI de negócio próprio', v: function (c) { return metBairro[c].meiNeg; }, f: P.pct },
+        meiSrv: { r: '% MEI que presta serviço a empresas', v: function (c) { return metBairro[c].meiSrv; }, f: P.pct }
       };
       var s = document.getElementById('mapa-ind');
       if (!s.options.length) Object.keys(inds).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = inds[k].r; s.appendChild(o); });

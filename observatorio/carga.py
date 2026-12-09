@@ -8,7 +8,7 @@ from django.db import transaction
 
 from . import models as m
 
-ARQUIVOS = {'dados': 'DADOS', 'territorial': 'TERRITORIAL', 'emprego': 'EMPREGO'}
+ARQUIVOS = {'dados': 'DADOS', 'territorial': 'TERRITORIAL', 'emprego': 'EMPREGO', 'setores': 'SETORES'}
 
 
 def ler_js(caminho):
@@ -42,7 +42,7 @@ def carregar_mapa(d):
     _edicao('cnpj', r['competencia_cnpj'], 'Estabelecimentos ativos', r['gerado_em'])
     if r.get('malha_bairros'):
         _edicao('malha', r['malha_bairros']['referencia'], r['malha_bairros']['descricao'], r['gerado_em'])
-    _edicao('censo', '2022', 'Censo 2022, por setor censitário, rateado por área', r['gerado_em'])
+    _edicao('censo', '2022', 'Censo 2022, por setor censitário', r['gerado_em'])
 
     for ordem, (letra, nome) in enumerate(d['secoes'].items()):
         m.Secao.objects.update_or_create(letra=letra, defaults={'nome': nome, 'ordem': ordem})
@@ -63,7 +63,8 @@ def carregar_mapa(d):
             'populacao': p['populacao'], 'domicilios': p['domicilios'], 'renda_media': p['renda_media'],
             'pct_20a59': p['pct_20a59'], 'ativas': p['ativas'], 'aberturas_12m': p['aberturas_12m'],
             'idade_media_empresas': p['idade_media_empresas'], 'portes': p['portes'], 'secoes': p['secoes'],
-            'atividades_top': p['atividades']})
+            'atividades_top': p['atividades'], 'mei_negocio': p.get('mei_negocio'), 'mei_servico': p.get('mei_servico'),
+            'outros_cadastros': p.get('outros_cadastros'), 'filiais': p.get('filiais')})
         bairros[b.codigo] = b
 
     m.EmpresasBairroAtividade.objects.all().delete()
@@ -78,7 +79,7 @@ def carregar_mapa(d):
 
 
 def carregar_panorama(t):
-    _resumo('panorama', {k: t[k] for k in ('gerado_em', 'competencia', 'anos', 'cap_teto')})
+    _resumo('panorama', {k: t[k] for k in ('gerado_em', 'competencia', 'anos', 'cap_teto', 'mensal', 'sobrevivencia', 'sem_bairro') if k in t})
     _edicao('cnpj', t['competencia'], 'Estabelecimentos, série anual', t['gerado_em'])
     anos = t['anos']
     bairros = {b.codigo: b for b in m.Bairro.objects.all()}
@@ -89,10 +90,13 @@ def carregar_panorama(t):
         b.pan_idade, b.pan_portes, b.pan_secoes = x['idade'], x['portes'], x['secoes']
         b.pan_idade_media, b.capital_mediano, b.capital_ajustado = x['idade_media'], x['cap_med'], x['cap_aj']
         b.save(update_fields=['pan_idade', 'pan_portes', 'pan_secoes', 'pan_idade_media', 'capital_mediano', 'capital_ajustado'])
+        opc = lambda chave, i: x[chave][i] if x.get(chave) else None
         for i, ano in enumerate(anos):
             linhas.append(m.SerieEmpresasAno(
                 bairro=b, ano=ano, ativas=x['est'][i], aberturas=x['ab'][i], saidas=x['sai'][i], mei=x['mei'][i],
-                mei_aberturas=x['mei_ab'][i], mei_saidas=x['mei_sai'][i], simples=x['sn'][i]))
+                mei_aberturas=x['mei_ab'][i], mei_saidas=x['mei_sai'][i], simples=x['sn'][i],
+                mei_servico=opc('mei_srv', i), mei_desenquadradas=opc('mei_desenq', i), saidas_encerramento=opc('sai_enc', i),
+                saidas_administrativas=opc('sai_adm', i), saidas_reorganizacao=opc('sai_reorg', i), outros_cadastros=opc('outros', i)))
     m.SerieEmpresasAno.objects.bulk_create(linhas)
     return len(t['bairros']), len(linhas)
 
@@ -104,8 +108,11 @@ DISTRIBUICOES = [('sexo', ('perfil', 'sexo')), ('faixa_etaria', ('perfil', 'faix
 
 def carregar_emprego(e):
     ano = e['ano_rais']
-    _resumo('emprego', {k: e[k] for k in ('gerado_em', 'ano_rais', 'vinculos_ativos', 'estabelecimentos')})
+    _resumo('emprego', {k: e[k] for k in ('gerado_em', 'ano_rais', 'vinculos_ativos', 'estabelecimentos', 'empregadores', 'vinculos_publicos',
+                                          'cobertura_bairros') if k in e})
     _resumo('remuneracao', e['remuneracao']['resumo'])
+    if e['remuneracao'].get('resumo_privado'):
+        _resumo('remuneracao_privada', e['remuneracao']['resumo_privado'])
     _edicao('rais', ano, 'Vínculos ativos em 31/12', e['gerado_em'])
     meses = e['caged']['meses']
     _edicao('caged', meses[-1][0] if meses else '', 'Admissões e desligamentos por mês', e['gerado_em'])
@@ -138,15 +145,35 @@ def carregar_emprego(e):
     bairros = {b.codigo: b for b in m.Bairro.objects.all()}
     m.EmpregoBairro.objects.all().delete()
     linhas = [m.EmpregoBairro(bairro=bairros[cod], ano=ano, vinculos=v.get('vinculos'),
-                              estabelecimentos=v.get('estabelecimentos'), remuneracao_media=v.get('media'))
+                              estabelecimentos=v.get('estabelecimentos'), remuneracao_media=v.get('media'),
+                              vinculos_privados=v.get('privados'), secoes=v.get('secoes') or {})
               for cod, v in e['bairros'].items() if cod in bairros]
     m.EmpregoBairro.objects.bulk_create(linhas)
     return len(linhas)
 
 
+def carregar_setores(x):
+    """Setores (grupo da CNAE): devolve ao banco os três blocos de onde o setores.js é montado. Os bairros de cada setor vêm do dados.js."""
+    chaves_cnpj = ('est', 'ab', 'enc', 'adm', 'mei', 'mei_srv', 'filiais', 'idade_media', 'sv')
+    _resumo('setores', {'competencia': x['competencia'], 'anos': x['anos'], 'horizontes': x['horizontes'],
+                        'grupos': {g: {k: d[k] for k in chaves_cnpj if k in d} for g, d in x['grupos'].items()}})
+    rais = {}
+    for g, d in x['grupos'].items():
+        if d.get('rais'):
+            v, pub, media, mediana, empregadores = d['rais']
+            rais[g] = {k: val for k, val in (('vinculos', v), ('publicos', pub), ('rem_media', media), ('rem_mediana', mediana),
+                                             ('empregadores', empregadores)) if val is not None}
+    _resumo('emprego_grupos', rais)
+    inicio, fim = x.get('caged_periodo') or [None, None]
+    _resumo('caged_setores', {'inicio': inicio, 'fim': fim, 'salario_admissao_cidade': x.get('salario_admissao_cidade'),
+                              'salario_admissao_secao': x.get('salario_admissao_secao') or {},
+                              'grupos': {g: d['caged'] for g, d in x['grupos'].items() if d.get('caged')}})
+    return len(x['grupos'])
+
+
 @transaction.atomic
 def carregar(pasta):
-    """Lê dados.js, territorial.js e emprego.js de `pasta` e grava tudo no banco (substitui o que havia)."""
+    """Lê dados.js, territorial.js, emprego.js e (se houver) setores.js de `pasta` e grava tudo no banco (substitui o que havia)."""
     pasta = Path(pasta)
     d = ler_js(pasta / 'dados.js')
     t = ler_js(pasta / 'territorial.js')
@@ -155,5 +182,7 @@ def carregar(pasta):
     resultado['mapa'] = carregar_mapa(d)
     resultado['panorama'] = carregar_panorama(t)
     resultado['emprego'] = carregar_emprego(e)
+    if (pasta / 'setores.js').is_file():
+        resultado['setores'] = carregar_setores(ler_js(pasta / 'setores.js'))
     cache.clear()
     return resultado

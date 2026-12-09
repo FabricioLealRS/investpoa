@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 from django.conf import settings
-from django.contrib.gis.gdal import CoordTransform, DataSource, SpatialReference
+from django.contrib.gis.gdal import CoordTransform, DataSource, GDALException, SpatialReference
 from django.contrib.gis.geos import GEOSGeometry, LineString, MultiLineString, Point
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -78,14 +78,16 @@ class Command(BaseCommand):
         origem = camada.srs if camada.srs else SpatialReference(TM_POA)
         transformacao = CoordTransform(origem, SpatialReference(4326))
         m.EixoLogradouro.objects.all().delete()
-        lote, linhas, fora = [], 0, 0
+        lote, linhas, fora, sem_geom = [], 0, 0, 0
         for f in camada:
             cdlog = str(f.get('CDLOG') or '').strip()
             if not cdlog:
                 continue
-            g = GEOSGeometry(f.geom.wkb, srid=None)
-            g.srid = None
-            ogr = f.geom.clone()
+            try:
+                ogr = f.geom.clone()
+            except GDALException:  # segmento sem geometria no arquivo de origem
+                sem_geom += 1
+                continue
             ogr.transform(transformacao)
             g = GEOSGeometry(ogr.wkb, srid=4326)
             partes = list(g) if isinstance(g, MultiLineString) else [g]
@@ -101,4 +103,4 @@ class Command(BaseCommand):
                     par_ini=int(f.get('NRPARINI') or 0), par_fin=int(f.get('NRPARFIN') or 0), geom=parte))
                 linhas += 1
         m.EixoLogradouro.objects.bulk_create(lote, batch_size=5000)
-        self.stdout.write(self.style.SUCCESS(f'Eixos: {linhas:,} segmentos guardados; {fora:,} fora do limite.'))
+        self.stdout.write(self.style.SUCCESS(f'Eixos: {linhas:,} segmentos guardados; {fora:,} fora do limite; {sem_geom:,} sem geometria.'))

@@ -1,0 +1,131 @@
+(function () {
+  'use strict';
+  var E = window.EMPREGO, T = window.TERRITORIAL, D = window.DADOS, P = window.Painel;
+  var nomesMes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  var mesesExtenso = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function rotuloMes(m) { var p = m.split('-'); return nomesMes[+p[1] - 1] + '/' + p[0].slice(2); }
+  function extenso(m) { var p = m.split('-'); return mesesExtenso[+p[1] - 1] + ' de ' + p[0]; }
+  function sinal(v) { return v === null || v === undefined || isNaN(v) ? '–' : (v >= 0 ? '+' : '−') + P.num(Math.abs(v)); }
+  function variacao(a, b) { return a === null || b === null || !b ? null : 100 * (a / b - 1); }
+  function somaJanela(lista, fim, tam) {
+    if (fim - tam + 1 < 0) return null;
+    var s = 0;
+    for (var i = fim - tam + 1; i <= fim; i++) { if (lista[i] === null || lista[i] === undefined) return null; s += lista[i]; }
+    return s;
+  }
+  var legenda = { position: 'bottom' };
+
+  // ------------------------------------------------------------------ empregos (CAGED)
+  var meses = E.caged.meses;
+  var saldoMes = meses.map(function (m) { return m[1] - m[2]; });
+  var saldo12 = saldoMes.map(function (x, i) { return somaJanela(saldoMes, i, 12); });
+  var u = meses.length - 1;
+  var adm12 = somaJanela(meses.map(function (m) { return m[1]; }), u, 12);
+  var des12 = somaJanela(meses.map(function (m) { return m[2]; }), u, 12);
+  var s12 = saldo12[u], s12ant = u >= 12 ? saldo12[u - 12] : null;
+  var estoque = E.vinculos_ativos - (E.vinculos_publicos || 0);
+
+  // ------------------------------------------------------------------ empresas (série mensal do cadastro)
+  var M = T.mensal || null;
+  var mm = M ? M.meses : [];
+  // O mês da edição do cadastro costuma vir incompleto: o recorte para comparação para no mês anterior.
+  var um = mm.length - 2;
+  var ab12 = M ? somaJanela(M.ab, um, 12) : null, ab12ant = M ? somaJanela(M.ab, um - 12, 12) : null;
+  var mei12 = M ? somaJanela(M.mei_ab, um, 12) : null;
+  var enc12 = M ? somaJanela(M.sai_enc, um, 12) : null, enc12ant = M ? somaJanela(M.sai_enc, um - 12, 12) : null;
+  var adm12c = M ? somaJanela(M.sai_adm, um, 12) : null;
+  var desenq12 = M ? somaJanela(M.mei_desenq, um, 12) : null;
+
+  document.getElementById('kpis').innerHTML =
+    P.numero(sinal(saldoMes[u]), 'saldo de empregos com carteira em ' + rotuloMes(meses[u][0])) +
+    P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(meses[u][0])) +
+    P.numero(estoque ? P.pct(100 * s12 / estoque) : '–', 'crescimento do emprego privado em 12 meses (sobre o estoque da RAIS ' + E.ano_rais + ')') +
+    P.numero(P.num(ab12), 'empresas abertas em 12 meses' + (M ? ' até ' + rotuloMes(mm[um]) : '')) +
+    P.numero(P.pct(variacao(ab12, ab12ant)), 'aberturas frente aos 12 meses anteriores') +
+    P.numero(P.num(enc12), 'encerramentos declarados em 12 meses') +
+    P.numero(P.num(desenq12), 'MEI que saíram do MEI e seguiram ativas em 12 meses (cresceram ou mudaram de regime)');
+
+  // ------------------------------------------------------------------ leitura automática
+  var frases = [];
+  if (s12 !== null) {
+    frases.push('Nos 12 meses até ' + extenso(meses[u][0]) + ', Porto Alegre ' + (s12 >= 0 ? 'criou' : 'perdeu') + ' ' + P.num(Math.abs(s12)) +
+      ' empregos com carteira (' + P.num(adm12) + ' admissões e ' + P.num(des12) + ' desligamentos)' +
+      (s12ant !== null ? ', ' + (s12 >= s12ant ? 'acima' : 'abaixo') + ' do saldo dos 12 meses anteriores (' + sinal(s12ant) + ').' : '.'));
+  }
+  var setores = E.caged.setores_12m.map(function (x) { return [x[1], x[2] - x[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  if (setores.length >= 2) {
+    var pos = setores.filter(function (x) { return x[1] > 0; }).slice(0, 2), neg = setores.filter(function (x) { return x[1] < 0; }).slice(-2).reverse();
+    if (pos.length) frases.push('Quem mais contratou: ' + pos.map(function (x) { return x[0].toLowerCase() + ' (' + sinal(x[1]) + ')'; }).join(' e ') + '.');
+    if (neg.length) frases.push('Quem mais cortou: ' + neg.map(function (x) { return x[0].toLowerCase() + ' (' + sinal(x[1]) + ')'; }).join(' e ') + '.');
+  }
+  if (ab12 !== null) {
+    var v = variacao(ab12, ab12ant);
+    frases.push('Abriram ' + P.num(ab12) + ' empresas nos 12 meses até ' + extenso(mm[um]) + (v !== null ? ', ' + P.fmt1.format(Math.abs(v)) + '% ' + (v >= 0 ? 'a mais' : 'a menos') + ' que nos 12 meses anteriores' : '') +
+      (mei12 !== null && ab12 ? '; ' + P.fmt1.format(100 * mei12 / ab12) + '% já nasceram MEI.' : '.'));
+  }
+  if (enc12 !== null && enc12ant !== null) {
+    var ve = variacao(enc12, enc12ant);
+    frases.push('Os encerramentos pedidos pelas próprias empresas somaram ' + P.num(enc12) + (ve !== null ? ' (' + (ve >= 0 ? '+' : '−') + P.fmt1.format(Math.abs(ve)) + '% em 12 meses)' : '') +
+      '. As saídas administrativas da Receita, que limpam o cadastro de empresas já paradas, foram ' + P.num(adm12c) + '.');
+  } else if (!M || enc12 === null) {
+    frases.push('A separação das saídas por motivo e a série mensal de empresas aparecem depois da próxima atualização do cadastro.');
+  }
+  document.getElementById('leitura').innerHTML = frases.map(function (f) { return '<li>' + P.esc(f) + '</li>'; }).join('');
+
+  // ------------------------------------------------------------------ gráficos
+  P.grafico('g-caged12', { type: 'line', data: { labels: meses.map(function (m) { return rotuloMes(m[0]); }), datasets: [
+    { label: 'Saldo em 12 meses', data: saldo12, borderColor: '#2458ba', backgroundColor: '#e6effe', fill: true, tension: .25, spanGaps: false },
+    { type: 'bar', label: 'Saldo do mês', data: saldoMes, backgroundColor: saldoMes.map(function (x) { return x >= 0 ? 'rgba(70,117,193,.35)' : 'rgba(184,59,86,.35)'; }) }] },
+    options: { plugins: { legend: legenda }, scales: { y: { title: { display: true, text: 'empregos' } } } } });
+
+  function semDado(id) {
+    document.getElementById(id).closest('.g').innerHTML = '<p class="dica">Sem informação nesta carga: aparece depois da próxima atualização do cadastro.</p>';
+  }
+  if (M) {
+    var ini = Math.max(0, mm.length - 48);
+    var rot = mm.slice(ini).map(rotuloMes);
+    var outrosAb = M.ab.map(function (x, i) { return x - M.mei_ab[i]; });
+    var media12 = M.ab.map(function (x, i) { var s = somaJanela(M.ab, i, 12); return s === null ? null : +(s / 12).toFixed(0); });
+    P.grafico('g-aberturas', { data: { labels: rot, datasets: [
+      { type: 'bar', label: 'Nasceram MEI', data: M.mei_ab.slice(ini), backgroundColor: '#e0b48b', stack: 'a' },
+      { type: 'bar', label: 'Demais empresas', data: outrosAb.slice(ini), backgroundColor: '#204f9d', stack: 'a' },
+      { type: 'line', label: 'Média de 12 meses', data: media12.slice(ini), borderColor: '#14213a', tension: .25, pointRadius: 0 }] },
+      options: { plugins: { legend: legenda }, scales: { x: { stacked: true }, y: Object.assign(P.eixoNumero(), { stacked: true }) } } });
+    P.grafico('g-saidas', { type: 'bar', data: { labels: rot, datasets: [
+      { label: 'Encerramento declarado', data: M.sai_enc.slice(ini), backgroundColor: '#b83b56' },
+      { label: 'Saída administrativa', data: M.sai_adm.slice(ini), backgroundColor: '#e3a3b1' },
+      { label: 'Reorganização', data: M.sai_reorg.slice(ini), backgroundColor: '#b9c7da' }] },
+      options: { plugins: { legend: legenda }, scales: { x: { stacked: true }, y: Object.assign(P.eixoNumero(), { stacked: true }) } } });
+  } else {
+    semDado('g-aberturas');
+    semDado('g-saidas');
+  }
+  P.grafico('g-setores12', { type: 'bar', data: { labels: setores.map(function (x) { return x[0]; }), datasets: [{ label: 'Saldo em 12 meses', data: setores.map(function (x) { return x[1]; }), backgroundColor: setores.map(function (x) { return x[1] >= 0 ? '#4675c1' : '#b83b56'; }) }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'empregos' } } } } });
+
+  // ------------------------------------------------------------------ tabela mensal (CAGED e cadastro no mesmo mês)
+  var porMes = {};
+  meses.forEach(function (m, i) { porMes[m[0]] = { mes: m[0], adm: m[1], des: m[2], saldo: saldoMes[i], saldo12: saldo12[i] }; });
+  if (M) mm.forEach(function (x, i) {
+    var r = porMes[x] || (porMes[x] = { mes: x });
+    r.ab = M.ab[i]; r.mei = M.mei_ab[i]; r.enc = M.sai_enc[i]; r.sadm = M.sai_adm[i]; r.desenq = M.mei_desenq[i];
+  });
+  var linhas = Object.keys(porMes).sort().slice(-36).map(function (k) { return porMes[k]; });
+  var campo = function (k, f) { return { v: function (r) { return r[k] === undefined ? null : r[k]; }, f: f || P.num }; };
+  P.tabela('t-mensal', [
+    Object.assign({ t: 'Mês', esq: true, f: function (v) { return rotuloMes(v); } }, { v: function (r) { return r.mes; } }),
+    Object.assign({ t: 'Admissões' }, campo('adm')),
+    Object.assign({ t: 'Desligamentos' }, campo('des')),
+    Object.assign({ t: 'Saldo' }, campo('saldo', sinal)),
+    Object.assign({ t: 'Saldo em 12 meses' }, campo('saldo12', sinal)),
+    Object.assign({ t: 'Empresas abertas' }, campo('ab')),
+    Object.assign({ t: 'Nasceram MEI' }, campo('mei')),
+    Object.assign({ t: 'Encerramentos declarados' }, campo('enc')),
+    Object.assign({ t: 'Saídas administrativas' }, campo('sadm')),
+    Object.assign({ t: 'Saíram do MEI e seguiram ativas' }, campo('desenq'))
+  ], linhas, { i: 0, d: -1 });
+
+  document.getElementById('comp').textContent = T.competencia;
+  document.getElementById('gerado').textContent = T.gerado_em;
+  P.sobre();
+})();

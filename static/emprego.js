@@ -9,23 +9,32 @@
   var cnpj = {}, pop = {}, renda = {}, nomes = {};
   T.bairros.forEach(function (b) { cnpj[b.c] = b.est[ULT]; nomes[b.c] = b.n; });
   D.bairros.features.forEach(function (f) { pop[f.properties.codigo] = f.properties.populacao; renda[f.properties.codigo] = f.properties.renda_media; });
-  var linhasBairro = Object.keys(E.bairros).map(function (c) { var b = E.bairros[c]; return { c: c, n: nomes[c] || c, v: b.vinculos, e: b.estabelecimentos, m: b.media }; });
+  var linhasBairro = Object.keys(E.bairros).map(function (c) {
+    var b = E.bairros[c];
+    return { c: c, n: nomes[c] || c, v: b.vinculos, e: b.estabelecimentos, m: b.media, p: b.privados === undefined ? null : b.privados,
+             pop: pop[c] || null, epm: pop[c] >= 500 ? 100 * b.vinculos / pop[c] : null };
+  });
 
   document.querySelectorAll('.ano-rais').forEach(function (el) { el.textContent = E.ano_rais; });
   document.getElementById('gerado').textContent = E.gerado_em;
 
   // ------------------------------------------------------------------ números principais
-  var R = E.remuneracao.resumo, meses = E.caged.meses, ult12 = meses.slice(-12);
+  var R = E.remuneracao.resumo, RP = E.remuneracao.resumo_privado, meses = E.caged.meses, ult12 = meses.slice(-12);
+  var empregadores = E.empregadores || null;
   var adm12 = P.soma(ult12.map(function (m) { return m[1]; })), des12 = P.soma(ult12.map(function (m) { return m[2]; }));
   var totalCnpj = P.soma(T.bairros.map(function (b) { return b.est[ULT]; }));
+  var Rk = RP || R;  // números do setor privado quando houver: a administração pública distorce média e desigualdade
+  var sufixo = RP ? ' no setor privado' : '';
   document.getElementById('kpis').innerHTML =
     P.numero(P.num(E.vinculos_ativos), 'vínculos formais ativos (RAIS ' + E.ano_rais + ')') +
-    P.numero(P.num(E.estabelecimentos), 'estabelecimentos com empregados (RAIS ' + E.ano_rais + ')') +
-    P.numero(P.reais.format(R.media), 'remuneração média mensal') +
-    P.numero(P.reais.format(R.p50), 'remuneração mediana (metade ganha menos)') +
-    P.numero(P.fmt2.format(R.gini), 'índice de Gini da remuneração') +
-    P.numero(P.fmt1.format(R.razao_p90_p10) + '×', 'quem está entre os 10% que mais ganham, frente aos 10% que menos ganham') +
-    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)');
+    (E.vinculos_publicos ? P.numero(P.pct(100 * E.vinculos_publicos / E.vinculos_ativos), 'dos vínculos na administração pública') : '') +
+    P.numero(P.num(empregadores || E.estabelecimentos), empregadores ? 'empregadores (estabelecimentos com empregados)' : 'estabelecimentos na RAIS ' + E.ano_rais) +
+    P.numero(P.reais.format(Rk.p50), 'remuneração mediana' + sufixo + ' (metade ganha menos)') +
+    P.numero(P.reais.format(Rk.media), 'remuneração média' + sufixo) +
+    P.numero(P.fmt2.format(Rk.gini), 'índice de Gini da remuneração' + sufixo) +
+    P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo) +
+    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)') +
+    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses') : '');
 
   function pares(lista) { return { labels: lista.map(function (x) { return x[0]; }), data: lista.map(function (x) { return x[1]; }) }; }
   function barraH(id, lista, cor, titulo) {
@@ -55,14 +64,20 @@
     bairros: function () {
       var top = linhasBairro.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 20);
       barraH('g-bairros', top.map(function (b) { return [b.n, b.v]; }), '#2458ba', 'Vínculos');
+      var polos = linhasBairro.filter(function (b) { return b.epm !== null; }).sort(function (a, b) { return b.epm - a.epm; }).slice(0, 20);
+      barraH('g-polos', polos.map(function (b) { return [b.n, +b.epm.toFixed(1)]; }), '#237d69', 'Empregos por 100 moradores');
       var rem = linhasBairro.filter(function (b) { return b.m && b.v >= 1000; }).sort(function (a, b) { return b.m - a.m; }).slice(0, 20);
-      barraH('g-rembairro', rem.map(function (b) { return [b.n, b.m]; }), '#9a561c', 'Remuneração média (R$)');
+      barraH('g-rembairro', rem.map(function (b) { return [b.n, b.m]; }), '#9a561c', 'Remuneração esperada (R$)');
+      P.mapa('mapa-polos', D.bairros, function (p) { var b = E.bairros[p.codigo]; return b && p.populacao >= 500 ? 100 * b.vinculos / p.populacao : null; },
+        function (v) { return P.fmt1.format(v); }, 'Empregos formais por 100 moradores', D.mascara);
       P.tabela('t-bairros', [
         { t: 'Bairro', esq: true, v: function (b) { return b.n; } },
         { t: 'Vínculos', v: function (b) { return b.v; }, f: P.num },
         { t: 'Estabelecimentos', v: function (b) { return b.e; }, f: P.num },
         { t: 'Vínculos por estabelecimento', v: function (b) { return b.e ? b.v / b.e : null; }, f: function (v) { return v === null ? '–' : P.fmt1.format(v); } },
-        { t: 'Remuneração média estimada', v: function (b) { return b.m || null; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } },
+        { t: 'Empregos por 100 moradores', v: function (b) { return b.epm; }, f: function (v) { return v === null ? '–' : P.fmt1.format(v); } },
+        { t: '% fora da administração pública', v: function (b) { return b.p === null ? null : 100 * b.p / b.v; }, f: P.pct },
+        { t: 'Remuneração esperada', v: function (b) { return b.m || null; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } },
         { t: 'Empresas ativas (CNPJ)', v: function (b) { return cnpj[b.c] || null; }, f: P.num },
         { t: 'Vínculos por empresa ativa', v: function (b) { return cnpj[b.c] ? b.v / cnpj[b.c] : null; }, f: function (v) { return v === null ? '–' : P.fmt1.format(v); } }
       ], linhasBairro, { i: 1, d: -1 });
@@ -89,6 +104,16 @@
         options: { plugins: { legend: legenda }, scales: { y: P.eixoNumero('R$') } } });
       P.grafico('g-remtempo', { type: 'line', data: { labels: rm.por_tempo.map(function (x) { return x[0]; }), datasets: [{ label: 'Remuneração média (R$)', data: rm.por_tempo.map(function (x) { return x[1]; }), borderColor: '#344b87', tension: .25 }] },
         options: { plugins: { legend: { display: false } }, scales: { y: P.eixoNumero('R$') } } });
+      var linhasComp = [['Todos os vínculos', R]];
+      if (RP) linhasComp.push(['Sem a administração pública', RP]);
+      P.tabela('t-remcomp', [
+        { t: 'Recorte', esq: true, v: function (x) { return x[0]; } },
+        { t: 'Mediana', v: function (x) { return x[1].p50; }, f: function (v) { return P.reais.format(v); } },
+        { t: 'Média', v: function (x) { return x[1].media; }, f: function (v) { return P.reais.format(v); } },
+        { t: '10% que menos ganham (até)', v: function (x) { return x[1].p10; }, f: function (v) { return P.reais.format(v); } },
+        { t: '10% que mais ganham (a partir de)', v: function (x) { return x[1].p90; }, f: function (v) { return P.reais.format(v); } },
+        { t: 'Gini', v: function (x) { return x[1].gini; }, f: function (v) { return v === null || v === undefined ? '–' : P.fmt2.format(v); } }
+      ], linhasComp, { i: 0, d: 1 });
       var st = rm.por_setor.slice().sort(function (a, b) { return b[3] - a[3]; });
       barraH('g-remsetor', st.map(function (x) { return [x[1], x[3]]; }), '#9a561c', 'Remuneração média (R$)');
       P.tabela('t-remsetor', [
@@ -113,7 +138,8 @@
         { t: 'Admissões 12 meses', v: function (x) { return cag[x[0]] ? cag[x[0]][2] : null; }, f: P.num },
         { t: 'Desligamentos 12 meses', v: function (x) { return cag[x[0]] ? cag[x[0]][3] : null; }, f: P.num },
         { t: 'Saldo 12 meses', v: function (x) { return cag[x[0]] ? cag[x[0]][2] - cag[x[0]][3] : null; }, f: function (v) { return v === null ? '–' : (v >= 0 ? '+' : '−') + P.num(Math.abs(v)); } },
-        { t: 'Remuneração média', v: function (x) { return rem[x[0]] ? rem[x[0]][3] : null; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } }
+        { t: 'Remuneração média', v: function (x) { return rem[x[0]] ? rem[x[0]][3] : null; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } },
+        { t: 'Salário de admissão (mediana, 12 meses)', v: function (x) { var sa = E.salario_admissao && E.salario_admissao.secoes; return sa && sa[x[0]] ? sa[x[0]] : null; }, f: function (v) { return v === null ? '–' : P.reais.format(v); } }
       ], E.vinculos_setor, { i: 1, d: -1 });
     },
     cruzamento: function () {
@@ -122,11 +148,11 @@
       var r1b = P.pearson(a.map(function (b) { return cnpj[b.c]; }), a.map(function (b) { return b.v; }));
       var c = linhasBairro.filter(function (b) { return b.m && renda[b.c] && b.v >= 1000; });
       var r2 = P.pearson(c.map(function (b) { return renda[b.c]; }), c.map(function (b) { return b.m; }));
-      var estRais = E.estabelecimentos;
+      var estRais = empregadores || E.estabelecimentos;
       document.getElementById('kpis-cruz').innerHTML =
-        P.numero(P.num(totalCnpj), 'estabelecimentos ativos no cadastro de CNPJ') +
-        P.numero(P.num(estRais), 'estabelecimentos com empregados na RAIS') +
-        P.numero(P.num(Math.max(0, totalCnpj - estRais)), 'empresas ativas sem vínculo formal (ordem de grandeza)') +
+        P.numero(P.num(totalCnpj), 'empresas ativas no cadastro de CNPJ') +
+        P.numero(P.num(estRais), empregadores ? 'empregadores na RAIS (estabelecimentos com empregados)' : 'estabelecimentos na RAIS') +
+        P.numero(P.pct(100 * Math.max(0, totalCnpj - estRais) / totalCnpj), 'das empresas sem empregado declarado (ordem de grandeza)') +
         P.numero(r1b === null ? '–' : P.fmt2.format(r1b), 'correlação entre empresas e empregos formais (' + a.length + ' bairros)') +
         P.numero(r2 === null ? '–' : P.fmt2.format(r2), 'correlação entre renda dos moradores e remuneração dos empregos (' + c.length + ' bairros)');
       function disp(id, pts, tx, ty, log, rx, ry) {
@@ -136,7 +162,7 @@
           options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (q) { return q.raw.n + ': ' + rx(q.raw.x) + ' e ' + ry(q.raw.y); } } } }, scales: esc } });
       }
       disp('g-cruz1', a.map(function (b) { return { x: cnpj[b.c], y: b.v, n: b.n }; }), 'Empresas ativas (CNPJ)', 'Vínculos formais (RAIS)', true, P.num, P.num);
-      disp('g-cruz2', c.map(function (b) { return { x: renda[b.c], y: b.m, n: b.n }; }), 'Renda média do responsável (R$, Censo 2022)', 'Remuneração média estimada dos empregos (R$)', false,
+      disp('g-cruz2', c.map(function (b) { return { x: renda[b.c], y: b.m, n: b.n }; }), 'Renda média do responsável (R$, Censo 2022)', 'Remuneração esperada dos empregos (R$)', false,
         function (v) { return P.reais.format(v); }, function (v) { return P.reais.format(v); });
     }
   };

@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conjuntura · Invest POA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+</head>
+<body class="pagina">
+<header class="topo">
+  <div class="topo-miolo">
+    <a class="marca" href="./" aria-label="Invest POA, início">
+      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+      <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+    </a>
+    <nav class="menu" aria-label="Navegação principal">
+      <a href="./">Início</a>
+      <a href="mapa">Mapa dos bairros</a>
+      <a href="panorama">Empresas</a>
+      <a href="emprego">Emprego e renda</a>
+      <a href="setores">Setores</a>
+      <a href="conjuntura" aria-current="page">Conjuntura</a>
+    </nav>
+    <div class="topo-direita">
+      <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
+      <button type="button" id="abrir-sobre" class="discreto"><span class="topo-info" aria-hidden="true">i</span><span class="topo-info-texto">Sobre os dados</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="conteudo conteudo-painel">
+  <header class="heroi cabecalho-painel">
+    <div class="painel-apresentacao">
+      <span class="porta-icone icone icone-emprego" aria-hidden="true"></span>
+      <div>
+        <h1>Conjuntura</h1>
+        <p class="intro">Como a economia de Porto Alegre está andando agora: empregos com carteira, abertura e encerramento de empresas e MEI que cresceram, sempre em 12 meses para não confundir com o efeito de cada época do ano.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="cartao" style="margin-bottom:16px"><h3>Leitura do momento</h3><ul class="metodo" id="leitura"></ul></div>
+
+  <div class="grade2">
+    <div class="cartao"><h3>Empregos com carteira: saldo acumulado em 12 meses</h3><p class="nota">Admissões menos desligamentos nos 12 meses até cada mês (CAGED). Somar 12 meses tira o efeito de dezembro e das safras.</p><div class="g"><canvas id="g-caged12"></canvas></div></div>
+    <div class="cartao"><h3>Aberturas de empresas por mês</h3><p class="nota">Empresas (sem condomínios, entidades e órgãos) que começaram a funcionar no mês, separando as que nasceram MEI. Linha: média dos últimos 12 meses.</p><div class="g"><canvas id="g-aberturas"></canvas></div></div>
+    <div class="cartao"><h3>Saídas do cadastro por mês e motivo</h3><p class="nota">Encerramento pedido pela empresa, saída administrativa (Receita em lote) e reorganização. Picos de saída administrativa são limpeza do cadastro, não crise.</p><div class="g"><canvas id="g-saidas"></canvas></div></div>
+    <div class="cartao"><h3>Empregos por setor nos últimos 12 meses</h3><p class="nota">Saldo do CAGED por seção da CNAE.</p><div class="g"><canvas id="g-setores12"></canvas></div></div>
+  </div>
+  <div class="cartao"><h3>Números por mês</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-mensal"></div></div>
+
+  <p class="rodape">Fontes: Novo CAGED (Ministério do Trabalho e Emprego) e Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>. Dados gerados em <span id="gerado"></span>.</p>
+</main>
+
+<footer class="rodape-site">
+  <div class="rodape-miolo">
+    <div class="rodape-identidade">
+      <a class="marca" href="./" aria-label="Invest POA, início">
+        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+      </a>
+      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <ul>
+        <li><a href="mapa">Mapa dos bairros</a></li>
+        <li><a href="panorama">Panorama das empresas</a></li>
+        <li><a href="emprego">Emprego e renda</a></li>
+        <li><a href="setores">Setores</a></li>
+        <li><a href="conjuntura">Conjuntura</a></li>
+        <li><a href="metodologia">Metodologia</a></li>
+        <li><a href="./#projeto">Sobre o Invest POA</a></li>
+        <li><a href="./#fontes">Fontes dos dados</a></li>
+      </ul>
+    </nav>
+    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
+  </div>
+</footer>
+
+<dialog id="sobre" aria-labelledby="titulo-sobre">
+  <h2 id="titulo-sobre">Sobre os dados</h2>
+  <ul>
+    <li><strong>Empregos:</strong> admissões e desligamentos com carteira assinada em estabelecimentos de Porto Alegre (Novo CAGED, com declarações fora do prazo e exclusões). Não inclui servidores estatutários nem trabalho por conta própria.</li>
+    <li><strong>12 meses:</strong> a soma dos últimos 12 meses compara períodos com as mesmas épocas do ano.</li>
+    <li><strong>Empresas:</strong> natureza jurídica empresarial; condomínios, entidades, órgãos públicos e holdings ficam fora. Abertura é a data de início de atividade.</li>
+    <li><strong>Último mês do cadastro:</strong> empresas abertas no fim do mês podem entrar no cadastro só na edição seguinte, então o mês mais recente tende a vir baixo.</li>
+    <li>Definições completas na <a href="metodologia">metodologia</a>.</li>
+  </ul>
+  <div class="realizacao">
+    <span>Realização</span>
+    <a href="https://fundomanha.com/"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a>
+    <a href="https://prefeitura.poa.br/"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a>
+  </div>
+  <form method="dialog"><button>Fechar</button></form>
+</dialog>
+
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% url 'dados_js' arquivo='emprego' %}"></script>
+<script src="{% url 'dados_js' arquivo='territorial' %}"></script>
+<script src="{% url 'dados_js' arquivo='dados' %}"></script>
+<script src="{% static 'painel.js' %}"></script>
+<script src="{% static 'conjuntura.js' %}"></script>
+<script src="{% static 'efeitos-painel.js' %}"></script>
+<script src="{% static 'efeitos-painel-conteudo.js' %}"></script>
+</body>
+</html>

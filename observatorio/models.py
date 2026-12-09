@@ -84,13 +84,17 @@ class Bairro(models.Model):
     geometria = models.JSONField(help_text='Geometria simplificada (GeoJSON).')
     geom = gis.MultiPolygonField('geometria completa', srid=4326, null=True, blank=True,
                                  help_text='Malha oficial do IBGE recortada ao limite; usada para achar o bairro de um ponto.')
-    # Censo 2022, rateado por área de setor censitário.
+    # Censo 2022: soma dos setores censitários pelo código de bairro do IBGE (rateio por área só para setor sem bairro).
     populacao = models.PositiveIntegerField('população', null=True, blank=True)
     domicilios = models.PositiveIntegerField('domicílios', null=True, blank=True)
     renda_media = models.PositiveIntegerField('renda média do responsável (R$)', null=True, blank=True)
     pct_20a59 = models.FloatField('% de 20 a 59 anos', null=True, blank=True)
-    # Cadastro CNPJ, edição mais recente (mapa).
+    # Cadastro CNPJ, edição mais recente (mapa). "Empresas" = natureza jurídica empresarial, sem holdings (ver extracao/classificacao.py).
     ativas = models.PositiveIntegerField('empresas ativas', null=True, blank=True)
+    mei_negocio = models.PositiveIntegerField('MEI de negócio próprio ativos', null=True, blank=True)
+    mei_servico = models.PositiveIntegerField('MEI de prestação de serviço a empresas ativos', null=True, blank=True)
+    outros_cadastros = models.PositiveIntegerField('outros CNPJs ativos (condomínios, entidades, órgãos)', null=True, blank=True)
+    filiais = models.PositiveIntegerField('empresas ativas que são filiais', null=True, blank=True)
     aberturas_12m = models.PositiveIntegerField('aberturas em 12 meses', null=True, blank=True)
     idade_media_empresas = models.FloatField('idade média das empresas (anos)', null=True, blank=True)
     portes = models.JSONField(default=dict, blank=True, help_text='Código do porte → empresas ativas.')
@@ -135,6 +139,12 @@ class SerieEmpresasAno(models.Model):
     mei_aberturas = models.PositiveIntegerField('aberturas de MEI')
     mei_saidas = models.PositiveIntegerField('saídas de MEI')
     simples = models.PositiveIntegerField('optantes pelo Simples (fora o MEI)')
+    mei_servico = models.PositiveIntegerField('MEI de prestação de serviço a empresas ativos', null=True, blank=True)
+    mei_desenquadradas = models.PositiveIntegerField('saíram do MEI e seguiram ativas', null=True, blank=True)
+    saidas_encerramento = models.PositiveIntegerField('saídas por encerramento declarado', null=True, blank=True)
+    saidas_administrativas = models.PositiveIntegerField('saídas administrativas (de ofício, inapta, suspensa)', null=True, blank=True)
+    saidas_reorganizacao = models.PositiveIntegerField('saídas por reorganização', null=True, blank=True)
+    outros_cadastros = models.PositiveIntegerField('outros CNPJs ativos no fim do ano', null=True, blank=True)
 
     class Meta:
         verbose_name = 'série de empresas por ano'
@@ -149,7 +159,9 @@ class EmpregoBairro(models.Model):
     ano = models.PositiveSmallIntegerField()
     vinculos = models.PositiveIntegerField('vínculos ativos', null=True, blank=True)
     estabelecimentos = models.PositiveIntegerField(null=True, blank=True)
-    remuneracao_media = models.PositiveIntegerField('remuneração média (R$)', null=True, blank=True)
+    remuneracao_media = models.PositiveIntegerField('remuneração esperada pela composição de atividades (R$)', null=True, blank=True)
+    vinculos_privados = models.PositiveIntegerField('vínculos fora da administração pública', null=True, blank=True)
+    secoes = models.JSONField('vínculos por seção da CNAE', default=dict, blank=True)
 
     class Meta:
         verbose_name = 'emprego por bairro'

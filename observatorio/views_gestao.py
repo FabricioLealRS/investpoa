@@ -12,7 +12,8 @@ from . import models as m
 gestor = lambda f: login_required(user_passes_test(lambda u: u.is_active and u.is_staff, login_url=None)(f))
 
 ARQUIVOS = [('dados', 'dados.js', 'Mapa e bordas dos bairros'), ('territorial', 'territorial.js', 'Panorama das empresas'),
-            ('emprego', 'emprego.js', 'Emprego e renda')]
+            ('emprego', 'emprego.js', 'Emprego e renda'), ('setores', 'setores.js', 'Setores; opcional')]
+OPCIONAIS = {'setores'}
 
 
 @gestor
@@ -32,8 +33,10 @@ def carregar(request):
     with tempfile.TemporaryDirectory() as pasta:
         for chave, nome, _ in ARQUIVOS:
             arq = request.FILES.get(chave)
+            if arq is None and chave in OPCIONAIS:
+                continue
             if arq is None:
-                messages.error(request, f'Falta o arquivo {nome}. Envie os três.')
+                messages.error(request, f'Falta o arquivo {nome}. Envie dados.js, territorial.js e emprego.js.')
                 return redirect('gestao_painel')
             (Path(pasta) / nome).write_bytes(arq.read())
         try:
@@ -42,5 +45,6 @@ def carregar(request):
             messages.error(request, f'Não foi possível carregar: {erro}')
             return redirect('gestao_painel')
     messages.success(request, f"Dados carregados: {r['mapa'][0]} bairros, {r['mapa'][1]} linhas bairro×atividade, "
-                              f"{r['panorama'][1]} da série anual, {r['emprego']} bairros com emprego.")
+                              f"{r['panorama'][1]} da série anual, {r['emprego']} bairros com emprego"
+                              f"{', ' + str(r['setores']) + ' setores' if 'setores' in r else ''}.")
     return redirect('gestao_painel')

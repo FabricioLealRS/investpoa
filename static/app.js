@@ -23,28 +23,37 @@
   }
 
   // ------------------------------------------------------------------ dados de empresas (CNPJ) e de emprego (RAIS) por bairro
-  var N = T.anos.length, ULT = N - 1, COMPLETO = N - 2, I21 = T.anos.indexOf(2021);
+  var N = T.anos.length, ULT = N - 1, COMPLETO = N - 2, I22 = T.anos.indexOf(2022);
   var terr = {};
   T.bairros.forEach(function (b) { terr[b.c] = b; });
   function soma(a) { return a.reduce(function (s, x) { return s + (x || 0); }, 0); }
   function pctDe(parte, todo) { return todo ? 100 * parte / todo : null; }
   // Medidas de empresas de um bairro (ou de toda a cidade, somando os bairros).
+  // Séries novas (tipos de negócio, saídas por motivo) existem só depois da recarga do cadastro; antes disso, null = sem informação.
+  function valorNovo(b, chave, i) { return b[chave] && b[chave][i] !== null && b[chave][i] !== undefined ? b[chave][i] : null; }
   function medidasEmpresas(lista) {
     var est = new Array(N).fill(0), ab = new Array(N).fill(0), sai = new Array(N).fill(0);
-    var mei = 0, sn = 0, idade = [0, 0, 0, 0];
+    var mei = 0, sn = 0, meiSrv = null, enc = null, idade = [0, 0, 0, 0];
     lista.forEach(function (b) {
       for (var i = 0; i < N; i++) { est[i] += b.est[i]; ab[i] += b.ab[i]; sai[i] += b.sai[i]; }
       mei += b.mei[ULT]; sn += b.sn[ULT];
+      var v = valorNovo(b, 'mei_srv', ULT); if (v !== null) meiSrv = (meiSrv || 0) + v;
+      var e = valorNovo(b, 'sai_enc', COMPLETO); if (e !== null) enc = (enc || 0) + e;
       for (var k = 0; k < 4; k++) idade[k] += b.idade[k];
     });
     return {
       mei: pctDe(mei, est[ULT]), simples: pctDe(sn, est[ULT]), idade: idade,
-      cresc: est[I21] > 0 ? 100 * (Math.pow(est[COMPLETO] / est[I21], 1 / (COMPLETO - I21)) - 1) : null,
+      meiServico: meiSrv === null ? null : pctDe(meiSrv, est[ULT]),
+      meiNegocio: meiSrv === null ? null : pctDe(mei - meiSrv, est[ULT]),
+      cresc: est[I22] > 0 ? 100 * (Math.pow(est[COMPLETO] / est[I22], 1 / (COMPLETO - I22)) - 1) : null,
       saldo: ab[COMPLETO] - sai[COMPLETO], ab: ab[COMPLETO], sai: sai[COMPLETO],
-      capMed: lista.length === 1 ? lista[0].cap_med : null
+      encerramentos: enc, taxaEnc: enc === null || !est[COMPLETO - 1] ? null : 100 * enc / est[COMPLETO - 1]
     };
   }
   var cidadeEmp = medidasEmpresas(T.bairros);
+  var popCidade = R.populacao || soma(D.bairros.features.map(function (f) { return f.properties.populacao; }));
+  var vinculosCidade = E ? soma(Object.keys(E.bairros).map(function (c) { return E.bairros[c].vinculos; })) : 0;
+  var popComEmprego = E ? soma(D.bairros.features.filter(function (f) { return E.bairros[f.properties.codigo]; }).map(function (f) { return f.properties.populacao; })) : 0;
   function medidasTrabalho(codigo) { return (E && E.bairros[codigo]) || null; }
   var ROTULO_IDADE = ['Menos de 2 anos', '2 a 5 anos', '5 a 10 anos', '10 anos ou mais'];
   function sinal(v) { return (v >= 0 ? '+' : '−') + fmt.format(Math.abs(Math.round(v))); }
@@ -54,21 +63,27 @@
     { id: 'pop', rotulo: 'Moradores (Censo 2022)', fmt: function (v) { return fmt.format(v); } },
     { id: 'dom', rotulo: 'Domicílios ocupados', semComparar: true, fmt: function (v) { return fmt.format(v); } },
     { id: 'empresas', rotulo: 'Empresas ativas', fmt: function (v) { return fmt.format(v); } },
-    { id: 'empresasMil', rotulo: 'Empresas por mil moradores', fmt: function (v) { return fmt1.format(v); } },
+    { id: 'empresasMil', rotulo: 'Empresas por mil moradores', fmt: function (v) { return fmt1.format(v); },
+      cidade: function () { return fmt1.format(1000 * R.total_ativas / popCidade); } },
     { id: 'aberturas', rotulo: 'Aberturas nos últimos 12 meses', fmt: function (v) { return fmt.format(v); } },
     { id: 'idadeMedia', rotulo: 'Idade média das empresas', fmt: function (v) { return fmt1.format(v) + ' anos'; },
       cidade: function () { return fmt1.format(R.idade_media_empresas_cidade) + ' anos'; } },
-    { id: 'mei', rotulo: 'Empresas que são MEI', fmt: function (v) { return fmt1.format(v) + '%'; },
-      cidade: function () { return fmt1.format(cidadeEmp.mei) + '%'; } },
-    { id: 'simples', rotulo: 'Empresas no Simples (não MEI)', fmt: function (v) { return fmt1.format(v) + '%'; },
+    { id: 'meiNegocio', rotulo: 'MEI de negócio próprio', fmt: function (v) { return fmt1.format(v) + '%'; },
+      cidade: function () { return cidadeEmp.meiNegocio === null ? '–' : fmt1.format(cidadeEmp.meiNegocio) + '%'; } },
+    { id: 'meiServico', rotulo: 'MEI que presta serviço a empresas', fmt: function (v) { return fmt1.format(v) + '%'; },
+      cidade: function () { return cidadeEmp.meiServico === null ? '–' : fmt1.format(cidadeEmp.meiServico) + '%'; } },
+    { id: 'simples', rotulo: 'Micro e pequenas no Simples (fora o MEI)', fmt: function (v) { return fmt1.format(v) + '%'; },
       cidade: function () { return fmt1.format(cidadeEmp.simples) + '%'; } },
-    { id: 'cresc', rotulo: 'Crescimento médio das empresas por ano (' + T.anos[I21] + ' a ' + T.anos[COMPLETO] + ')', fmt: function (v) { return fmt1.format(v) + '%'; },
+    { id: 'cresc', rotulo: 'Crescimento médio das empresas por ano (' + T.anos[I22] + ' a ' + T.anos[COMPLETO] + ')', fmt: function (v) { return fmt1.format(v) + '%'; },
       cidade: function () { return fmt1.format(cidadeEmp.cresc) + '%'; } },
-    { id: 'saldo', rotulo: 'Saldo de empresas em ' + T.anos[COMPLETO] + ' (aberturas menos saídas)', fmt: sinal,
+    { id: 'taxaEnc', rotulo: 'Encerramentos declarados em ' + T.anos[COMPLETO] + ' (% das empresas)', fmt: function (v) { return fmt1.format(v) + '%'; },
+      cidade: function () { return cidadeEmp.taxaEnc === null ? '–' : fmt1.format(cidadeEmp.taxaEnc) + '%'; } },
+    { id: 'saldo', rotulo: 'Saldo do cadastro em ' + T.anos[COMPLETO] + ' (aberturas menos todas as saídas)', fmt: sinal,
       cidade: function () { return sinal(cidadeEmp.saldo); } },
-    { id: 'capMed', rotulo: 'Capital social mediano', fmt: function (v) { return reais.format(v); } },
-    { id: 'vinculos', rotulo: 'Vínculos formais (RAIS ' + (E ? E.ano_rais : '') + ')', fmt: function (v) { return fmt.format(v); } },
-    { id: 'remMedia', rotulo: 'Remuneração média estimada dos empregos', fmt: function (v) { return reais.format(v); },
+    { id: 'vinculos', rotulo: 'Empregos formais (RAIS ' + (E ? E.ano_rais : '') + ')', fmt: function (v) { return fmt.format(v); } },
+    { id: 'empregosMorador', rotulo: 'Empregos formais por 100 moradores', fmt: function (v) { return fmt1.format(v); },
+      cidade: function () { return popComEmprego ? fmt1.format(100 * vinculosCidade / popComEmprego) : '–'; } },
+    { id: 'remMedia', rotulo: 'Remuneração esperada dos empregos do bairro', fmt: function (v) { return reais.format(v); },
       cidade: function () { return reais.format(E.remuneracao.resumo.media); } }
   ];
   function indicadorPor(id) { return INDICADORES.filter(function (i) { return i.id === id; })[0]; }
@@ -270,21 +285,23 @@
     empresasMil: { rotulo: 'Empresas por mil moradores', valor: function (p) { return p.populacao ? 1000 * p.ativas / p.populacao : null; }, fmt: function (v) { return fmt1.format(v); } },
     idadeMedia: { rotulo: 'Idade média das empresas', valor: function (p) { return p.idade_media_empresas; }, fmt: function (v) { return fmt1.format(v) + ' anos'; } },
     ativas: { rotulo: 'Empresas ativas', valor: function (p) { return p.ativas; }, fmt: function (v) { return fmt.format(v); } },
-    mei: { rotulo: '% de MEI', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).mei : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
-    simples: { rotulo: '% no Simples (não MEI)', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).simples : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
-    cresc: { rotulo: 'Crescimento médio por ano', valor: function (p) { return terr[p.codigo] && terr[p.codigo].est[ULT] >= 30 ? medidasEmpresas([terr[p.codigo]]).cresc : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
-    saldo: { rotulo: 'Saldo de empresas em ' + T.anos[COMPLETO], valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).saldo : null; }, fmt: sinal },
-    capMed: { rotulo: 'Capital social mediano', valor: function (p) { return terr[p.codigo] ? terr[p.codigo].cap_med : null; }, fmt: function (v) { return reais.format(v); } },
-    remMedia: { rotulo: 'Remuneração média estimada', valor: function (p) { var t = medidasTrabalho(p.codigo); return t && t.vinculos >= 100 ? t.media : null; }, fmt: function (v) { return reais.format(v); } },
+    meiNegocio: { rotulo: '% MEI de negócio próprio', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).meiNegocio : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    meiServico: { rotulo: '% MEI que presta serviço a empresas', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).meiServico : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    simples: { rotulo: '% micro e pequenas no Simples', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).simples : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    cresc: { rotulo: 'Crescimento médio por ano desde ' + T.anos[I22], valor: function (p) { return terr[p.codigo] && terr[p.codigo].est[ULT] >= 30 ? medidasEmpresas([terr[p.codigo]]).cresc : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    taxaEnc: { rotulo: 'Encerramentos declarados (% das empresas)', valor: function (p) { return terr[p.codigo] && terr[p.codigo].est[ULT] >= 30 ? medidasEmpresas([terr[p.codigo]]).taxaEnc : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
+    empregosMorador: { rotulo: 'Empregos formais por 100 moradores', valor: function (p) { var t = medidasTrabalho(p.codigo); return t && p.populacao >= 500 ? 100 * t.vinculos / p.populacao : null; }, fmt: function (v) { return fmt1.format(v); } },
+    remMedia: { rotulo: 'Remuneração esperada dos empregos', valor: function (p) { var t = medidasTrabalho(p.codigo); return t && t.vinculos >= 100 ? t.media : null; }, fmt: function (v) { return reais.format(v); } },
     atvIgual: { rotulo: 'Empresas com a mesma atividade', valor: function (p) { return contagemAtividade(p.codigo, 'concorrente'); }, fmt: function (v) { return fmt.format(v); } },
     atvParecida: { rotulo: 'Empresas parecidas (mesmo grupo da CNAE)', valor: function (p) { return contagemAtividade(p.codigo, 'parecida'); }, fmt: function (v) { return fmt.format(v); } },
     nenhum: { rotulo: 'Sem cores', valor: function () { return null; } }
   };
   var seletorCor = document.getElementById('colorir');
   [['empresasMil', 'Empresas por mil moradores'], ['densidade', 'Moradores por km²'],
-   ['ativas', 'Empresas ativas'], ['idadeMedia', 'Idade média das empresas'], ['mei', '% de MEI'], ['simples', '% no Simples (não MEI)'],
-   ['cresc', 'Crescimento médio por ano'], ['saldo', 'Saldo de empresas no último ano'], ['capMed', 'Capital social mediano'],
-   ['remMedia', 'Remuneração média estimada'], ['nenhum', 'Sem cores']].forEach(function (o) {
+   ['ativas', 'Empresas ativas'], ['idadeMedia', 'Idade média das empresas'], ['cresc', 'Crescimento médio por ano'],
+   ['taxaEnc', 'Encerramentos declarados (% das empresas)'], ['meiNegocio', '% MEI de negócio próprio'],
+   ['meiServico', '% MEI que presta serviço a empresas'], ['simples', '% micro e pequenas no Simples'],
+   ['empregosMorador', 'Empregos formais por 100 moradores'], ['remMedia', 'Remuneração esperada dos empregos'], ['nenhum', 'Sem cores']].forEach(function (o) {
     var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; seletorCor.appendChild(op);
   });
   // Com uma atividade escolhida, o mapa passa a ser pintado pelo número de empresas dela em cada bairro.
@@ -420,10 +437,16 @@
     var te = terr[b.codigo], tr = medidasTrabalho(b.codigo);
     if (te) {
       var me = medidasEmpresas([te]);
-      m.mei = me.mei; m.simples = me.simples; m.cresc = te.est[I21] > 0 ? me.cresc : null; m.saldo = me.saldo;
-      m.ab = me.ab; m.sai = me.sai; m.capMed = me.capMed; m.faixasIdade = me.idade;
+      m.mei = me.mei; m.meiNegocio = me.meiNegocio; m.meiServico = me.meiServico; m.simples = me.simples;
+      m.cresc = te.est[I22] > 0 ? me.cresc : null; m.saldo = me.saldo; m.taxaEnc = me.taxaEnc; m.encerramentos = me.encerramentos;
+      m.ab = me.ab; m.sai = me.sai; m.faixasIdade = me.idade;
     }
-    if (tr) { m.vinculos = tr.vinculos; m.estabRais = tr.estabelecimentos; m.remMedia = tr.media || null; }
+    m.outros = b.outros_cadastros;
+    if (tr) {
+      m.vinculos = tr.vinculos; m.estabRais = tr.estabelecimentos; m.remMedia = tr.media || null;
+      m.empregosMorador = b.populacao >= 500 ? 100 * tr.vinculos / b.populacao : null;
+      m.privados = tr.privados === undefined ? null : tr.privados; m.secoesEmprego = tr.secoes || null;
+    }
     m.r = atividade ? varrer(b.codigo) : null;
     return m;
   }
@@ -455,6 +478,7 @@
     h += '</div>';
     var par = maiores(r.grupos.parecida, 6);
     if (par.length) h += '<h4>Parecidas ' + m.onde + '</h4>' + listaHtml(par.map(function (p) { return [nomeCnae(p[0]), p[1]]; }));
+    h += '<p class="nota"><a href="setores#' + esc(String(atividade).slice(0, 3)) + '">Ver o setor na cidade: crescimento, sobrevivência, empregos e salários</a></p>';
     return h;
   }
   function htmlMedidas(m) {
@@ -464,6 +488,12 @@
     });
     h += numero(fmt1.format(m.area) + ' km²', fmt.format(Math.round(m.pop / m.area)) + ' moradores por km²');
     h += '</div>';
+    if (m.outros !== null && m.outros !== undefined) {
+      h += '<p class="nota">Além das empresas, o bairro tem ' + fmt.format(m.outros) + ' CNPJs ativos de condomínios, associações, igrejas, órgãos públicos e holdings, que não entram nos números de empresas.</p>';
+    }
+    if (m.empresasMil !== null && m.vinculos !== undefined && m.empregosMorador !== null && m.empregosMorador > 100) {
+      h += '<p class="nota">Bairro com mais empregos que moradores: aqui, empresas por morador mede um polo de trabalho, não a oferta para quem mora.</p>';
+    }
     h += blocoAtividade(m);
     h += '<h4>Empresas por porte</h4>' + portesHtml(m.portes, m.empresas);
     h += blocoEmpresas(m);
@@ -475,10 +505,13 @@
   function blocoEmpresas(m) {
     if (m.mei === undefined) return '';
     var h = '<h4>Idade das empresas</h4>' + listaHtml(ROTULO_IDADE.map(function (r, i) { return [r, m.faixasIdade[i]]; }), m.empresas);
-    h += '<h4>MEI e Simples</h4><div class="numeros">' + numeroInd(m, 'mei', true) + numeroInd(m, 'simples', true) + '</div>';
-    h += '<h4>Crescimento e capital</h4><div class="numeros">' + numeroInd(m, 'cresc', true) + numeroInd(m, 'saldo', true) +
-      numero(fmt.format(m.ab) + ' / ' + fmt.format(m.sai), 'aberturas / saídas em ' + T.anos[COMPLETO]) +
-      numeroInd(m, 'capMed', false) + '</div>';
+    h += '<h4>Tipos de negócio</h4><div class="numeros">' + numeroInd(m, 'meiNegocio', true) + numeroInd(m, 'meiServico', true) + numeroInd(m, 'simples', true) + '</div>';
+    if (m.meiServico === null) h += '<p class="nota">A separação dos MEI aparece depois da próxima atualização do cadastro (hoje, ' + fmt1.format(m.mei) + '% das empresas do bairro são MEI).</p>';
+    else h += '<p class="nota">MEI que presta serviço a empresas: vendedores, apoio administrativo, TI, treinamento e trabalho por aplicativo, que muitas vezes substituem um emprego. <a href="metodologia">Como separamos</a>.</p>';
+    h += '<h4>Crescimento e fechamentos</h4><div class="numeros">' + numeroInd(m, 'cresc', true) + numeroInd(m, 'taxaEnc', true) +
+      numero(fmt.format(m.ab) + ' / ' + (m.encerramentos === null || m.encerramentos === undefined ? '–' : fmt.format(m.encerramentos)), 'aberturas / encerramentos declarados em ' + T.anos[COMPLETO]) +
+      numeroInd(m, 'saldo', true) + '</div>';
+    h += '<p class="nota">Encerramento declarado é a baixa pedida pela empresa. O saldo do cadastro inclui também as baixas e inaptidões feitas pela Receita em lote, que chegam anos depois de o negócio parar.</p>';
     return h;
   }
   function barrasSaldo() {
@@ -501,9 +534,15 @@
     if (!E) return '';
     var h = '<h4>Mercado de trabalho formal (RAIS ' + E.ano_rais + ')</h4>';
     if (m.vinculos !== undefined) {
-      h += '<div class="numeros">' + numeroInd(m, 'vinculos', false) + numero(fmt.format(m.estabRais), 'estabelecimentos com empregados') +
+      h += '<div class="numeros">' + numeroInd(m, 'vinculos', false) + numeroInd(m, 'empregosMorador', true) +
+        numero(fmt.format(m.estabRais), 'empregadores (estabelecimentos com empregados)') +
+        (m.privados !== null && m.privados !== undefined ? numero(fmt1.format(100 * m.privados / m.vinculos) + '%', 'dos empregos fora da administração pública') : '') +
         numeroInd(m, 'remMedia', true) + '</div>';
-      h += '<p class="nota">A remuneração do bairro é uma estimativa, a partir do CEP do estabelecimento.</p>';
+      if (m.secoesEmprego) {
+        h += '<h5>Onde estão os empregos</h5>' + listaHtml(maiores(m.secoesEmprego, 5).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.vinculos);
+      }
+      h += '<p class="nota">Empregos localizados pelo CEP do estabelecimento' + (E.cobertura_bairros ? ' (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro)' : '') +
+        '. A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>';
     } else {
       h += '<p class="dica">Sem dados de emprego formal para este bairro.</p>';
     }

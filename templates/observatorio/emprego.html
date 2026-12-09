@@ -5,6 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Emprego e renda · Invest POA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 </head>
@@ -20,6 +22,8 @@
       <a href="mapa">Mapa dos bairros</a>
       <a href="panorama">Empresas</a>
       <a href="emprego" aria-current="page">Emprego e renda</a>
+      <a href="setores">Setores</a>
+      <a href="conjuntura">Conjuntura</a>
     </nav>
     <div class="topo-direita">
       <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
@@ -34,7 +38,7 @@
       <span class="porta-icone icone icone-emprego" aria-hidden="true"></span>
       <div>
         <h1>Emprego e renda</h1>
-        <p class="intro">Veja onde estão os empregos formais, quanto pagam e como variam as admissões e os desligamentos em Porto Alegre.</p>
+        <p class="intro">Onde estão os empregos formais, quanto pagam e como variam as admissões e os desligamentos em Porto Alegre. Remuneração e desigualdade aparecem também sem a administração pública, que pesa muito numa capital.</p>
       </div>
     </div>
   </header>
@@ -60,10 +64,14 @@
   </section>
 
   <section id="aba-bairros" hidden>
-    <p class="aviso">Os números por bairro são <strong>estimativas</strong>: o estabelecimento é localizado pelo CEP. Entram só os CEPs que ficam inteiros num bairro, e bairros com poucos estabelecimentos ficam sem valor.</p>
+    <p class="aviso">Os números por bairro são <strong>estimativas</strong>: o estabelecimento é localizado pelo CEP. Entram só os CEPs que ficam inteiros num bairro, e bairros com poucos estabelecimentos ficam sem valor. A remuneração do bairro é a <strong>esperada</strong> pelas atividades e portes que existem nele (médias da cidade), não o salário pago ali.</p>
+    <div class="grade2">
+      <div class="cartao"><h3>Polos de emprego</h3><p class="nota">Empregos formais por 100 moradores. Acima de 100, o bairro recebe gente de fora para trabalhar; perto de zero, é um bairro-dormitório. Bairros com menos de 500 moradores ficam de fora.</p><div class="g alto"><canvas id="g-polos"></canvas></div></div>
+      <div class="cartao"><h3>Empregos por morador no mapa</h3><p class="nota">A mesma medida, para a cidade inteira.</p><div id="mapa-polos" class="mapa-painel"></div></div>
+    </div>
     <div class="grade2">
       <div class="cartao"><h3>Vínculos formais por bairro</h3><p class="nota">Os 20 bairros com mais empregos formais (no local de trabalho).</p><div class="g alto"><canvas id="g-bairros"></canvas></div></div>
-      <div class="cartao"><h3>Remuneração média estimada</h3><p class="nota">Os 20 bairros com maior remuneração, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
+      <div class="cartao"><h3>Remuneração esperada dos empregos</h3><p class="nota">Os 20 bairros com maior remuneração esperada, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
     </div>
     <div class="cartao"><h3>Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
   </section>
@@ -78,6 +86,7 @@
   </section>
 
   <section id="aba-remuneracao" hidden>
+    <div class="cartao" style="margin-bottom:16px"><h3>Com e sem a administração pública</h3><p class="nota">Servidores públicos são cerca de um quinto dos vínculos da cidade e ganham, em média, bem mais que o setor privado. Para quem vai contratar, a referência é a linha sem a administração pública.</p><div class="tabela-rolagem" id="t-remcomp"></div></div>
     <div class="grade2">
       <div class="cartao"><h3>Quanto ganham, em salários mínimos</h3><p class="nota">Remuneração média do ano de cada vínculo.</p><div class="g"><canvas id="g-faixas"></canvas></div></div>
       <div class="cartao"><h3>Média e mediana por sexo</h3><div class="g"><canvas id="g-remsexo"></canvas></div></div>
@@ -92,7 +101,7 @@
       <div class="cartao"><h3>Vínculos formais por setor</h3><p class="nota">Empregos em 31 de dezembro de <span class="ano-rais"></span>.</p><div class="g alto"><canvas id="g-vinsetor"></canvas></div></div>
       <div class="cartao"><h3>Saldo de empregos por setor</h3><p class="nota">Admissões menos desligamentos nos últimos 12 meses (CAGED).</p><div class="g alto"><canvas id="g-cagedsetor"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Por setor</h3><div class="tabela-rolagem" id="t-setores"></div></div>
+    <div class="cartao"><h3>Por setor</h3><p class="nota">Grandes áreas da CNAE. Para um ramo específico (restaurantes, software, construção…), com sobrevivência das empresas e salário de admissão, veja a página <a href="setores">Setores</a>.</p><div class="tabela-rolagem" id="t-setores"></div></div>
   </section>
 
   <section id="aba-cruzamento" hidden>
@@ -126,6 +135,9 @@
         <li><a href="mapa">Mapa dos bairros</a></li>
         <li><a href="panorama">Panorama das empresas</a></li>
         <li><a href="emprego">Emprego e renda</a></li>
+        <li><a href="setores">Setores</a></li>
+        <li><a href="conjuntura">Conjuntura</a></li>
+        <li><a href="metodologia">Metodologia</a></li>
         <li><a href="./#projeto">Sobre o Invest POA</a></li>
         <li><a href="./#fontes">Fontes dos dados</a></li>
       </ul>
@@ -141,7 +153,9 @@
     <li><strong>Remuneração:</strong> remuneração média do ano, em reais da época, dos vínculos com valor positivo. A razão entre os 90% que mais ganham e os 10% que menos ganham mostra a desigualdade; o Gini vai de 0 (todos ganham igual) a 1.</li>
     <li><strong>Só um ano:</strong> a base de vínculos tem apenas a RAIS <span class="ano-rais"></span>, por isso não há série histórica da RAIS. O CAGED traz o movimento mensal desde janeiro de 2025.</li>
     <li><strong>CAGED:</strong> admissões e desligamentos com carteira assinada, no município. O saldo é a diferença.</li>
-    <li><strong>Bairros:</strong> estimados pelo CEP do estabelecimento; ver o aviso na aba Bairros.</li>
+    <li><strong>Administração pública:</strong> vínculos de órgãos com natureza jurídica pública (1xxx). Aparecem nos totais, mas a remuneração e a desigualdade também são mostradas sem eles.</li>
+    <li><strong>Empregadores:</strong> estabelecimentos com pelo menos um vínculo ativo em 31 de dezembro.</li>
+    <li><strong>Bairros:</strong> estimados pelo CEP do estabelecimento; ver o aviso na aba Bairros. Mais detalhes na <a href="metodologia">metodologia</a>.</li>
     <li><strong>Setores:</strong> seções da CNAE, pela atividade do estabelecimento.</li>
   </ul>
   <div class="realizacao">
@@ -152,12 +166,14 @@
   <form method="dialog"><button>Fechar</button></form>
 </dialog>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
 <script src="{% url 'dados_js' arquivo='emprego' %}"></script>
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
 <script src="{% static 'painel.js' %}"></script>
-<script src="emprego.js"></script>
+<script src="{% static 'emprego.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>
 <script src="{% static 'efeitos-painel-conteudo.js' %}"></script>
 </body>

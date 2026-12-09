@@ -60,7 +60,9 @@ class EstabelecimentoTrabalho(models.Model):
     """Estabelecimento de Porto Alegre da edição carregada do CNPJ. Sem nome, sem CNPJ e sem contato."""
     competencia = models.CharField(max_length=7)
     chave = models.CharField(max_length=16, db_index=True, help_text='Hash da raiz do CNPJ com sal desta carga.')
+    matriz = models.BooleanField(default=True, help_text='Identificador matriz (1) ou filial (2) do arquivo de estabelecimentos.')
     situacao = models.CharField(max_length=2)
+    motivo_situacao = models.CharField(max_length=2, blank=True, help_text='Código do motivo da situação cadastral (tabela Motivos da Receita).')
     data_situacao = models.DateField(null=True)
     data_inicio = models.DateField(null=True)
     cnae = models.CharField(max_length=7, blank=True)
@@ -79,6 +81,7 @@ class EstabelecimentoTrabalho(models.Model):
 class EmpresaTrabalho(models.Model):
     chave = models.CharField(max_length=16, unique=True)
     porte = models.CharField(max_length=2, blank=True)
+    natureza = models.CharField(max_length=4, blank=True, help_text='Natureza jurídica (código de 4 dígitos da Receita).')
     capital_social = models.DecimalField(max_digits=18, decimal_places=2, null=True)
 
 

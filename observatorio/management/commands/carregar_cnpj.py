@@ -1,9 +1,9 @@
 """Carrega o CNPJ aberto da Receita (edição mais recente em `var/fontes/cnpj/AAAA-MM/`), só Porto Alegre (UF RS, município 8801).
 
 Método copiado de outra plataforma: os ZIPs nacionais são lidos em fluxo, sem descompactar em disco; o resto do país é descartado.
- 1. descrições da CNAE (Cnaes.zip);
+ 1. descrições da CNAE (Cnaes.zip) e, quando baixadas, dos motivos de situação (Motivos.zip) e das naturezas jurídicas (Naturezas.zip);
  2. estabelecimentos de Porto Alegre: define as raízes de CNPJ do recorte;
- 3. empresas dessas raízes (porte e capital social);
+ 3. empresas dessas raízes (porte, natureza jurídica e capital social);
  4. Simples/MEI.
 Privacidade (mais rígida que a da plataforma de origem do método): nome da empresa, nome fantasia, CNPJ, telefone, e-mail, complemento e bairro do arquivo NÃO são gravados.
 A empresa vira uma chave embaralhada com sal aleatório desta carga, só para juntar estabelecimento, porte e Simples.
@@ -47,6 +47,7 @@ class Command(BaseCommand):
         self.sal = secrets.token_bytes(16)  # descartado ao fim do comando: ninguém recompõe o CNPJ a partir da chave
         self.stdout.write(f'Edição {competencia}; só Porto Alegre (UF {UF}, município {RECEITA}).')
         self.cnaes(pasta)
+        self.tabelas(pasta)
         basicos = self.estabelecimentos(pasta, competencia)
         self.empresas(pasta, basicos)
         self.simples(pasta, basicos)
@@ -61,6 +62,23 @@ class Command(BaseCommand):
             novas = [m.Atividade(codigo=k, descricao=v) for k, v in descricoes.items() if len(k) == 7 and k not in existentes]
             m.Atividade.objects.bulk_create(novas)
             self.stdout.write(f'  CNAE: {len(descricoes)} descrições, {len(novas)} atividades novas.')
+
+    def tabelas(self, pasta):
+        """Motivos e naturezas: só descrições, usadas para classificar saídas e para a página de metodologia."""
+        dados = {}
+        for nome, chave in (('Motivos.zip', 'motivos'), ('Naturezas.zip', 'naturezas')):
+            caminho = pasta / nome
+            if not caminho.is_file():
+                self.stdout.write(self.style.WARNING(f'  {nome} ausente: rode baixar_fontes cnpj para ter as descrições.'))
+                continue
+            d = {}
+            for linha in leitura.linhas_do_zip(caminho):
+                c = leitura.campos(linha)
+                if len(c) >= 2:
+                    d[c[0].strip()] = leitura.texto(c[1])
+            dados[chave] = d
+            self.stdout.write(f'  {nome}: {len(d)} descrições.')
+        m.ResumoCidade.objects.update_or_create(chave='cnpj_tabelas', defaults={'dados': dados})
 
     def estabelecimentos(self, pasta, competencia):
         m.EstabelecimentoTrabalho.objects.all().delete()
@@ -79,7 +97,8 @@ class Command(BaseCommand):
                     continue
                 basicos.add(c[0].strip())
                 lote.append(m.EstabelecimentoTrabalho(
-                    competencia=competencia, chave=self.chave(c[0].strip()), situacao=c[5].strip(),
+                    competencia=competencia, chave=self.chave(c[0].strip()), matriz=c[3].strip() != '2', situacao=c[5].strip(),
+                    motivo_situacao=c[7].strip().zfill(2)[:2],
                     data_situacao=leitura.data_compacta(c[6]), data_inicio=leitura.data_compacta(c[10]), cnae=c[11].strip(),
                     tipo_logradouro=leitura.texto(c[13])[:40], logradouro=leitura.texto(c[14])[:300], numero=leitura.texto(c[15])[:20],
                     cep=''.join(ch for ch in c[18] if ch.isdigit())[:8]))
@@ -101,12 +120,13 @@ class Command(BaseCommand):
                 c = leitura.campos(linha)
                 if len(c) != 7:
                     raise CommandError(f'{caminho.name}: {len(c)} campos (esperado 7).')
-                lote.append(m.EmpresaTrabalho(chave=self.chave(c[0].strip()), porte=c[5].strip(), capital_social=leitura.decimal_br(c[4])))
+                lote.append(m.EmpresaTrabalho(chave=self.chave(c[0].strip()), porte=c[5].strip(), natureza=c[2].strip()[:4],
+                                              capital_social=leitura.decimal_br(c[4])))
                 if len(lote) >= LOTE:
                     m.EmpresaTrabalho.objects.bulk_create(lote)
                     lote = []
         m.EmpresaTrabalho.objects.bulk_create(lote)
-        self.stdout.write(f'  {m.EmpresaTrabalho.objects.count():,} empresas (porte e capital social; razão social não gravada).')
+        self.stdout.write(f'  {m.EmpresaTrabalho.objects.count():,} empresas (porte, natureza e capital social; razão social não gravada).')
 
     def simples(self, pasta, basicos):
         m.SimplesTrabalho.objects.all().delete()

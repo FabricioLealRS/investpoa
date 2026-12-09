@@ -36,25 +36,34 @@ class Command(BaseCommand):
             if not arq.is_file():
                 raise CommandError(f'{arq} não existe; rode baixar_fontes rais.')
         self.stdout.write(f'RAIS {ano}: lendo estabelecimentos…')
-        grupos, n_estab = emprego.ler_estabelecimentos(estab)
-        self.stdout.write(f'  {n_estab:,} estabelecimentos de Porto Alegre. Lendo vínculos (arquivo grande)…')
+        grupos, n_estab, empregadores = emprego.ler_estabelecimentos(estab)
+        self.stdout.write(f'  {n_estab:,} estabelecimentos de Porto Alegre, {empregadores:,} com vínculo ativo. Lendo vínculos (arquivo grande)…')
         r = emprego.ler_vinculos(vinc)
-        self.stdout.write(f'  {r["lidas"]:,} linhas lidas; {r["ativos"]:,} vínculos ativos; {r["so_trabalho"]:,} só trabalham em Porto Alegre e foram descartados.')
+        self.stdout.write(f'  {r["lidas"]:,} linhas lidas; {r["ativos"]:,} vínculos ativos ({r["publicos"]:,} na administração pública; natureza '
+                          f'{"lida do arquivo" if r["natureza_no_arquivo"] else "ausente, usada a seção O"}); {r["so_trabalho"]:,} só trabalham em Porto Alegre e foram descartados.')
         if not r['ativos']:
             raise CommandError('Nenhum vínculo ativo de Porto Alegre encontrado: layout ou município diferente do esperado.')
         secoes = list(m.Secao.objects.values_list('letra', flat=True))
         painel = emprego.montar_painel(r, n_estab, ano, secoes)
         bairros = {b.codigo: b for b in m.Bairro.objects.exclude(geom=None)}
-        estimado = emprego.estimar_bairros(grupos, r['celulas'], bairros)
-        self.gravar(ano, painel, estimado, bairros)
+        estimado, cobertura = emprego.estimar_bairros(grupos, r['celulas'], bairros)
+        self.empregadores_grupo = emprego.empregadores_por_grupo(grupos)
+        self.gravar(ano, painel, estimado, bairros, empregadores, cobertura)
         self.stdout.write(self.style.SUCCESS(
             f'RAIS {ano} gravada: {painel["ativos"]:,} vínculos, {estimado.__len__()} de {len(bairros)} bairros com estimativa.'))
 
-    def gravar(self, ano, p, estimado, bairros):
+    def gravar(self, ano, p, estimado, bairros, empregadores, cobertura):
         hoje = date.today()
         m.ResumoCidade.objects.update_or_create(chave='emprego', defaults={'dados': {
-            'gerado_em': hoje.strftime('%d/%m/%Y'), 'ano_rais': ano, 'vinculos_ativos': p['ativos'], 'estabelecimentos': p['estabelecimentos']}})
+            'gerado_em': hoje.strftime('%d/%m/%Y'), 'ano_rais': ano, 'vinculos_ativos': p['ativos'], 'estabelecimentos': p['estabelecimentos'],
+            'empregadores': empregadores, 'vinculos_publicos': p['publicos'], 'cobertura_bairros': cobertura}})
         m.ResumoCidade.objects.update_or_create(chave='remuneracao', defaults={'dados': p['resumo']})
+        m.ResumoCidade.objects.update_or_create(chave='emprego_grupos', defaults={'dados': {
+            g: {**d, 'empregadores': (self.empregadores_grupo.get(g) or [None])[0]} for g, d in p['grupos'].items()}})
+        if p['resumo_privado']:
+            m.ResumoCidade.objects.update_or_create(chave='remuneracao_privada', defaults={'dados': p['resumo_privado']})
+        else:
+            m.ResumoCidade.objects.filter(chave='remuneracao_privada').delete()
         tipos = ['sexo', 'faixa_etaria', 'escolaridade', 'tempo_emprego', 'faixas_sm', 'rem_sexo', 'rem_tempo']
         m.DistribuicaoCidade.objects.filter(tipo__in=tipos).delete()
         linhas = []
@@ -72,7 +81,8 @@ class Command(BaseCommand):
             setor.save()
         m.EmpregoBairro.objects.all().delete()
         m.EmpregoBairro.objects.bulk_create([
-            m.EmpregoBairro(bairro=bairros[cod], ano=ano, vinculos=v['vinculos'], estabelecimentos=v['estabelecimentos'], remuneracao_media=v['media'])
+            m.EmpregoBairro(bairro=bairros[cod], ano=ano, vinculos=v['vinculos'], estabelecimentos=v['estabelecimentos'], remuneracao_media=v['media'],
+                            vinculos_privados=v['privados'], secoes=v['secoes'])
             for cod, v in estimado.items()])
         m.EdicaoDados.objects.update_or_create(fonte='rais', defaults={'referencia': str(ano), 'descricao': 'Vínculos ativos em 31/12', 'gerada_em': hoje})
         cache.clear()

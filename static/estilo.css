@@ -321,6 +321,7 @@ select:not([multiple]) {
 .titulo { font-size: clamp(1.55rem, 3.1vw, 2.15rem); }
 .explorar .titulo { margin-bottom: 18px; }
 .trio { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 12px; }
+.trio.quatro { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 .porta {
   position: relative;
   isolation: isolate;
@@ -729,7 +730,7 @@ dialog > form { margin-top: 15px; }
   .topo .marca small { font-size: .59rem; }
   .menu { justify-content: space-between; gap: 0 4px; }
   .menu a, .topo .discreto { font-size: .82rem; }
-  .heroi-miolo, .trio, .fontes, .projeto, .rodape-miolo, .filtro { grid-template-columns: minmax(0, 1fr); }
+  .heroi-miolo, .trio, .trio.quatro, .fontes, .projeto, .rodape-miolo, .filtro { grid-template-columns: minmax(0, 1fr); }
   .heroi-miolo { padding-top: 32px; padding-bottom: 58px; }
   .atlas-territorio { width: min(100%, 440px); }
   .indicadores-inicio { padding: 14px; }
@@ -973,3 +974,28 @@ dialog > form { margin-top: 15px; }
 
 /* Início: a faixa de dados fica entre o herói e os indicadores, sem sobreposição */
 .pagina.inicio .indicadores-inicio { margin-top: 32px; }
+
+/* Setores */
+.setor-escolha { grid-template-columns: minmax(0, 1fr) minmax(min(100%, 360px), 1.1fr); align-items: start; }
+.setor-escolha .busca-atividade label { display: block; margin-bottom: 4px; font-size: .875rem; color: var(--tinta-2); }
+.setor-escolha .busca-lista { position: absolute; z-index: 20; left: 0; right: 0; max-height: 300px; box-shadow: 0 12px 30px #0027a21f; }
+.setor-escolha .busca-atividade { position: relative; }
+.filtro-tabela { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+.filtro-tabela select { max-width: 420px; }
+.tabela-alta { max-height: 560px; overflow: auto; }
+.comparar-setores { margin-top: 16px; }
+@media (max-width: 760px) { .setor-escolha { grid-template-columns: 1fr; } }
+.trio.quatro.cinco { grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
+.tabela-media { max-height: 380px; overflow: auto; }
+/* Seis itens no menu: abaixo de 1120px o menu desce para a segunda linha do topo, para não cobrir os logos. */
+@media (max-width: 1120px) {
+  :root { --altura-topo: 118px; }
+  .topo-miolo { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0 0; }
+  .menu { grid-area: 2 / 1 / 3 / -1; gap: 17px; }
+}
+@media (min-width: 1121px) and (max-width: 1440px) {
+  .menu { gap: 16px; }
+  .menu a { font-size: .86rem; }
+  .topo-logos img { height: 30px; width: auto; }
+}
+.cartao .leaflet-container canvas { max-width: none; }

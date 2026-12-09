@@ -1,0 +1,1142 @@
+{
+"011": {
+"nome": "Produção de lavouras temporárias",
+"secao": "A"
+},
+"012": {
+"nome": "Horticultura e floricultura",
+"secao": "A"
+},
+"013": {
+"nome": "Produção de lavouras permanentes",
+"secao": "A"
+},
+"014": {
+"nome": "Produção de sementes e mudas certificadas",
+"secao": "A"
+},
+"015": {
+"nome": "Pecuária",
+"secao": "A"
+},
+"016": {
+"nome": "Atividades de apoio à agricultura e à pecuária; atividades de pós-colheita",
+"secao": "A"
+},
+"017": {
+"nome": "Caça e serviços relacionados",
+"secao": "A"
+},
+"021": {
+"nome": "Produção florestal - florestas plantadas",
+"secao": "A"
+},
+"022": {
+"nome": "Produção florestal - florestas nativas",
+"secao": "A"
+},
+"023": {
+"nome": "Atividades de apoio à produção florestal",
+"secao": "A"
+},
+"031": {
+"nome": "Pesca",
+"secao": "A"
+},
+"032": {
+"nome": "Aqüicultura",
+"secao": "A"
+},
+"050": {
+"nome": "Extração de carvão mineral",
+"secao": "B"
+},
+"060": {
+"nome": "Extração de petróleo e gás natural",
+"secao": "B"
+},
+"071": {
+"nome": "Extração de minério de ferro",
+"secao": "B"
+},
+"072": {
+"nome": "Extração de minerais metálicos não-ferrosos",
+"secao": "B"
+},
+"081": {
+"nome": "Extração de pedra, areia e argila",
+"secao": "B"
+},
+"089": {
+"nome": "Extração de outros minerais não-metálicos",
+"secao": "B"
+},
+"091": {
+"nome": "Atividades de apoio à extração de petróleo e gás natural",
+"secao": "B"
+},
+"099": {
+"nome": "Atividades de apoio à extração de minerais, exceto petróleo e gás natural",
+"secao": "B"
+},
+"101": {
+"nome": "Abate e fabricação de produtos de carne",
+"secao": "C"
+},
+"102": {
+"nome": "Preservação do pescado e fabricação de produtos do pescado",
+"secao": "C"
+},
+"103": {
+"nome": "Fabricação de conservas de frutas, legumes e outros vegetais",
+"secao": "C"
+},
+"104": {
+"nome": "Fabricação de óleos e gorduras vegetais e animais",
+"secao": "C"
+},
+"105": {
+"nome": "Laticínios",
+"secao": "C"
+},
+"106": {
+"nome": "Moagem, fabricação de produtos amiláceos e de alimentos para animais",
+"secao": "C"
+},
+"107": {
+"nome": "Fabricação e refino de açúcar",
+"secao": "C"
+},
+"108": {
+"nome": "Torrefação e moagem de café",
+"secao": "C"
+},
+"109": {
+"nome": "Fabricação de outros produtos alimentícios",
+"secao": "C"
+},
+"111": {
+"nome": "Fabricação de bebidas alcoólicas",
+"secao": "C"
+},
+"112": {
+"nome": "Fabricação de bebidas não-alcoólicas",
+"secao": "C"
+},
+"121": {
+"nome": "Processamento industrial do fumo",
+"secao": "C"
+},
+"122": {
+"nome": "Fabricação de produtos do fumo",
+"secao": "C"
+},
+"131": {
+"nome": "Preparação e fiação de fibras têxteis",
+"secao": "C"
+},
+"132": {
+"nome": "Tecelagem, exceto malha",
+"secao": "C"
+},
+"133": {
+"nome": "Fabricação de tecidos de malha",
+"secao": "C"
+},
+"134": {
+"nome": "Acabamentos em fios, tecidos e artefatos têxteis",
+"secao": "C"
+},
+"135": {
+"nome": "Fabricação de artefatos têxteis, exceto vestuário",
+"secao": "C"
+},
+"141": {
+"nome": "Confecção de artigos do vestuário e acessórios",
+"secao": "C"
+},
+"142": {
+"nome": "Fabricação de artigos de malharia e tricotagem",
+"secao": "C"
+},
+"151": {
+"nome": "Curtimento e outras preparações de couro",
+"secao": "C"
+},
+"152": {
+"nome": "Fabricação de artigos para viagem e de artefatos diversos de couro",
+"secao": "C"
+},
+"153": {
+"nome": "Fabricação de calçados",
+"secao": "C"
+},
+"154": {
+"nome": "Fabricação de partes para calçados, de qualquer material",
+"secao": "C"
+},
+"161": {
+"nome": "Desdobramento de madeira",
+"secao": "C"
+},
+"162": {
+"nome": "Fabricação de produtos de madeira, cortiça e material trançado, exceto móveis",
+"secao": "C"
+},
+"171": {
+"nome": "Fabricação de celulose e outras pastas para a fabricação de papel",
+"secao": "C"
+},
+"172": {
+"nome": "Fabricação de papel, cartolina e papel-cartão",
+"secao": "C"
+},
+"173": {
+"nome": "Fabricação de embalagens de papel, cartolina, papel-cartão e papelão ondulado",
+"secao": "C"
+},
+"174": {
+"nome": "Fabricação de produtos diversos de papel, cartolina, papel-cartão e papelão ondulado",
+"secao": "C"
+},
+"181": {
+"nome": "Atividade de impressão",
+"secao": "C"
+},
+"182": {
+"nome": "Serviços de pré-impressão e acabamentos gráficos",
+"secao": "C"
+},
+"183": {
+"nome": "Reprodução de materiais gravados em qualquer suporte",
+"secao": "C"
+},
+"191": {
+"nome": "Coquerias",
+"secao": "C"
+},
+"192": {
+"nome": "Fabricação de produtos derivados do petróleo",
+"secao": "C"
+},
+"193": {
+"nome": "Fabricação de biocombustíveis",
+"secao": "C"
+},
+"201": {
+"nome": "Fabricação de produtos químicos inorgânicos",
+"secao": "C"
+},
+"202": {
+"nome": "Fabricação de produtos químicos orgânicos",
+"secao": "C"
+},
+"203": {
+"nome": "Fabricação de resinas e elastômeros",
+"secao": "C"
+},
+"204": {
+"nome": "Fabricação de fibras artificiais e sintéticas",
+"secao": "C"
+},
+"205": {
+"nome": "Fabricação de defensivos agrícolas e desinfestantes domissanitários",
+"secao": "C"
+},
+"206": {
+"nome": "Fabricação de sabões, detergentes, produtos de limpeza, cosméticos, produtos de perfumaria e de higiene pessoal",
+"secao": "C"
+},
+"207": {
+"nome": "Fabricação de tintas, vernizes, esmaltes, lacas e produtos afins",
+"secao": "C"
+},
+"209": {
+"nome": "Fabricação de produtos e preparados químicos diversos",
+"secao": "C"
+},
+"211": {
+"nome": "Fabricação de produtos farmoquímicos",
+"secao": "C"
+},
+"212": {
+"nome": "Fabricação de produtos farmacêuticos",
+"secao": "C"
+},
+"221": {
+"nome": "Fabricação de produtos de borracha",
+"secao": "C"
+},
+"222": {
+"nome": "Fabricação de produtos de material plástico",
+"secao": "C"
+},
+"231": {
+"nome": "Fabricação de vidro e de produtos do vidro",
+"secao": "C"
+},
+"232": {
+"nome": "Fabricação de cimento",
+"secao": "C"
+},
+"233": {
+"nome": "Fabricação de artefatos de concreto, cimento, fibrocimento, gesso e materiais semelhantes",
+"secao": "C"
+},
+"234": {
+"nome": "Fabricação de produtos cerâmicos",
+"secao": "C"
+},
+"239": {
+"nome": "Aparelhamento de pedras e fabricação de outros produtos de minerais não-metálicos",
+"secao": "C"
+},
+"241": {
+"nome": "Produção de ferro-gusa e de ferroligas",
+"secao": "C"
+},
+"242": {
+"nome": "Siderurgia",
+"secao": "C"
+},
+"243": {
+"nome": "Produção de tubos de aço, exceto tubos sem costura",
+"secao": "C"
+},
+"244": {
+"nome": "Metalurgia dos metais não-ferrosos",
+"secao": "C"
+},
+"245": {
+"nome": "Fundição",
+"secao": "C"
+},
+"251": {
+"nome": "Fabricação de estruturas metálicas e obras de caldeiraria pesada",
+"secao": "C"
+},
+"252": {
+"nome": "Fabricação de tanques, reservatórios metálicos e caldeiras",
+"secao": "C"
+},
+"253": {
+"nome": "Forjaria, estamparia, metalurgia do pó e serviços de tratamento de metais",
+"secao": "C"
+},
+"254": {
+"nome": "Fabricação de artigos de cutelaria, de serralheria e ferramentas",
+"secao": "C"
+},
+"255": {
+"nome": "Fabricação de equipamento bélico pesado, armas e munições",
+"secao": "C"
+},
+"259": {
+"nome": "Fabricação de produtos de metal não especificados anteriormente",
+"secao": "C"
+},
+"261": {
+"nome": "Fabricação de componentes eletrônicos",
+"secao": "C"
+},
+"262": {
+"nome": "Fabricação de equipamentos de informática e periféricos",
+"secao": "C"
+},
+"263": {
+"nome": "Fabricação de equipamentos de comunicação",
+"secao": "C"
+},
+"264": {
+"nome": "Fabricação de aparelhos de recepção, reprodução, gravação e amplificação de áudio e vídeo",
+"secao": "C"
+},
+"265": {
+"nome": "Fabricação de aparelhos e instrumentos de medida, teste e controle; cronômetros e relógios",
+"secao": "C"
+},
+"266": {
+"nome": "Fabricação de aparelhos eletromédicos e eletroterapêuticos e equipamentos de irradiação",
+"secao": "C"
+},
+"267": {
+"nome": "Fabricação de equipamentos e instrumentos ópticos, fotográficos e cinematográficos",
+"secao": "C"
+},
+"268": {
+"nome": "Fabricação de mídias virgens, magnéticas e ópticas",
+"secao": "C"
+},
+"271": {
+"nome": "Fabricação de geradores, transformadores e motores elétricos",
+"secao": "C"
+},
+"272": {
+"nome": "Fabricação de pilhas, baterias e acumuladores elétricos",
+"secao": "C"
+},
+"273": {
+"nome": "Fabricação de equipamentos para distribuição e controle de energia elétrica",
+"secao": "C"
+},
+"274": {
+"nome": "Fabricação de lâmpadas e outros equipamentos de iluminação",
+"secao": "C"
+},
+"275": {
+"nome": "Fabricação de eletrodomésticos",
+"secao": "C"
+},
+"279": {
+"nome": "Fabricação de equipamentos e aparelhos elétricos não especificados anteriormente",
+"secao": "C"
+},
+"281": {
+"nome": "Fabricação de motores, bombas, compressores e equipamentos de transmissão",
+"secao": "C"
+},
+"282": {
+"nome": "Fabricação de máquinas e equipamentos de uso geral",
+"secao": "C"
+},
+"283": {
+"nome": "Fabricação de tratores e de máquinas e equipamentos para a agricultura e pecuária",
+"secao": "C"
+},
+"284": {
+"nome": "Fabricação de máquinas-ferramenta",
+"secao": "C"
+},
+"285": {
+"nome": "Fabricação de máquinas e equipamentos de uso na extração mineral e na construção",
+"secao": "C"
+},
+"286": {
+"nome": "Fabricação de máquinas e equipamentos de uso industrial específico",
+"secao": "C"
+},
+"291": {
+"nome": "Fabricação de automóveis, camionetas e utilitários",
+"secao": "C"
+},
+"292": {
+"nome": "Fabricação de caminhões e ônibus",
+"secao": "C"
+},
+"293": {
+"nome": "Fabricação de cabines, carrocerias e reboques para veículos automotores",
+"secao": "C"
+},
+"294": {
+"nome": "Fabricação de peças e acessórios para veículos automotores",
+"secao": "C"
+},
+"295": {
+"nome": "Recondicionamento e recuperação de motores para veículos automotores",
+"secao": "C"
+},
+"301": {
+"nome": "Construção de embarcações",
+"secao": "C"
+},
+"303": {
+"nome": "Fabricação de veículos ferroviários",
+"secao": "C"
+},
+"304": {
+"nome": "Fabricação de aeronaves",
+"secao": "C"
+},
+"305": {
+"nome": "Fabricação de veículos militares de combate",
+"secao": "C"
+},
+"309": {
+"nome": "Fabricação de equipamentos de transporte não especificados anteriormente",
+"secao": "C"
+},
+"310": {
+"nome": "Fabricação de móveis",
+"secao": "C"
+},
+"321": {
+"nome": "Fabricação de artigos de joalheria, bijuteria e semelhantes",
+"secao": "C"
+},
+"322": {
+"nome": "Fabricação de instrumentos musicais",
+"secao": "C"
+},
+"323": {
+"nome": "Fabricação de artefatos para pesca e esporte",
+"secao": "C"
+},
+"324": {
+"nome": "Fabricação de brinquedos e jogos recreativos",
+"secao": "C"
+},
+"325": {
+"nome": "Fabricação de instrumentos e materiais para uso médico e odontológico e de artigos ópticos",
+"secao": "C"
+},
+"329": {
+"nome": "Fabricação de produtos diversos",
+"secao": "C"
+},
+"331": {
+"nome": "Manutenção e reparação de máquinas e equipamentos",
+"secao": "C"
+},
+"332": {
+"nome": "Instalação de máquinas e equipamentos",
+"secao": "C"
+},
+"351": {
+"nome": "Geração, transmissão e distribuição de energia elétrica",
+"secao": "D"
+},
+"352": {
+"nome": "Produção e distribuição de combustíveis gasosos por redes urbanas",
+"secao": "D"
+},
+"353": {
+"nome": "Produção e distribuição de vapor, água quente e ar condicionado",
+"secao": "D"
+},
+"360": {
+"nome": "Captação, tratamento e distribuição de água",
+"secao": "E"
+},
+"370": {
+"nome": "Esgoto e atividades relacionadas",
+"secao": "E"
+},
+"381": {
+"nome": "Coleta de resíduos",
+"secao": "E"
+},
+"382": {
+"nome": "Tratamento e disposição de resíduos",
+"secao": "E"
+},
+"383": {
+"nome": "Recuperação de materiais",
+"secao": "E"
+},
+"390": {
+"nome": "Descontaminação e outros serviços de gestão de resíduos",
+"secao": "E"
+},
+"411": {
+"nome": "Incorporação de empreendimentos imobiliários",
+"secao": "F"
+},
+"412": {
+"nome": "Construção de edifícios",
+"secao": "F"
+},
+"421": {
+"nome": "Construção de rodovias, ferrovias, obras urbanas e obras-de-arte especiais",
+"secao": "F"
+},
+"422": {
+"nome": "Obras de infra-estrutura para energia elétrica, telecomunicações, água, esgoto e transporte por dutos",
+"secao": "F"
+},
+"429": {
+"nome": "Construção de outras obras de infra-estrutura",
+"secao": "F"
+},
+"431": {
+"nome": "Demolição e preparação do terreno",
+"secao": "F"
+},
+"432": {
+"nome": "Instalações elétricas, hidráulicas e outras instalações em construções",
+"secao": "F"
+},
+"433": {
+"nome": "Obras de acabamento",
+"secao": "F"
+},
+"439": {
+"nome": "Outros serviços especializados para construção",
+"secao": "F"
+},
+"451": {
+"nome": "Comércio de veículos automotores",
+"secao": "G"
+},
+"452": {
+"nome": "Manutenção e reparação de veículos automotores",
+"secao": "G"
+},
+"453": {
+"nome": "Comércio de peças e acessórios para veículos automotores",
+"secao": "G"
+},
+"454": {
+"nome": "Comércio, manutenção e reparação de motocicletas, peças e acessórios",
+"secao": "G"
+},
+"461": {
+"nome": "Representantes comerciais e agentes do comércio, exceto de veículos automotores e motocicletas",
+"secao": "G"
+},
+"462": {
+"nome": "Comércio atacadista de matérias-primas agrícolas e animais vivos",
+"secao": "G"
+},
+"463": {
+"nome": "Comércio atacadista especializado em produtos alimentícios, bebidas e fumo",
+"secao": "G"
+},
+"464": {
+"nome": "Comércio atacadista de produtos de consumo não-alimentar",
+"secao": "G"
+},
+"465": {
+"nome": "Comércio atacadista de equipamentos e produtos de tecnologias de informação e comunicação",
+"secao": "G"
+},
+"466": {
+"nome": "Comércio atacadista de máquinas, aparelhos e equipamentos, exceto de tecnologias de informação e comunicação",
+"secao": "G"
+},
+"467": {
+"nome": "Comércio atacadista de madeira, ferragens, ferramentas, material elétrico e material de construção",
+"secao": "G"
+},
+"468": {
+"nome": "Comércio atacadista especializado em outros produtos",
+"secao": "G"
+},
+"469": {
+"nome": "Comércio atacadista não-especializado",
+"secao": "G"
+},
+"471": {
+"nome": "Comércio varejista não-especializado",
+"secao": "G"
+},
+"472": {
+"nome": "Comércio varejista de produtos alimentícios, bebidas e fumo",
+"secao": "G"
+},
+"473": {
+"nome": "Comércio varejista de combustíveis para veículos automotores",
+"secao": "G"
+},
+"474": {
+"nome": "Comércio varejista de material de construção",
+"secao": "G"
+},
+"475": {
+"nome": "Comércio varejista de equipamentos de informática e comunicação; equipamentos e artigos de uso doméstico",
+"secao": "G"
+},
+"476": {
+"nome": "Comércio varejista de artigos culturais, recreativos e esportivos",
+"secao": "G"
+},
+"477": {
+"nome": "Comércio varejista de produtos farmacêuticos, perfumaria e cosméticos e artigos médicos, ópticos e ortopédicos",
+"secao": "G"
+},
+"478": {
+"nome": "Comércio varejista de produtos novos não especificados anteriormente e de produtos usados",
+"secao": "G"
+},
+"479": {
+"nome": "Comércio ambulante e outros tipos de comércio varejista",
+"secao": "G"
+},
+"491": {
+"nome": "Transporte ferroviário e metroferroviário",
+"secao": "H"
+},
+"492": {
+"nome": "Transporte rodoviário de passageiros",
+"secao": "H"
+},
+"493": {
+"nome": "Transporte rodoviário de carga",
+"secao": "H"
+},
+"494": {
+"nome": "Transporte dutoviário",
+"secao": "H"
+},
+"495": {
+"nome": "Trens turísticos, teleféricos e similares",
+"secao": "H"
+},
+"501": {
+"nome": "Transporte marítimo de cabotagem e longo curso",
+"secao": "H"
+},
+"502": {
+"nome": "Transporte por navegação interior",
+"secao": "H"
+},
+"503": {
+"nome": "Navegação de apoio",
+"secao": "H"
+},
+"509": {
+"nome": "Outros transportes aquaviários",
+"secao": "H"
+},
+"511": {
+"nome": "Transporte aéreo de passageiros",
+"secao": "H"
+},
+"512": {
+"nome": "Transporte aéreo de carga",
+"secao": "H"
+},
+"513": {
+"nome": "Transporte espacial",
+"secao": "H"
+},
+"521": {
+"nome": "Armazenamento, carga e descarga",
+"secao": "H"
+},
+"522": {
+"nome": "Atividades auxiliares dos transportes terrestres",
+"secao": "H"
+},
+"523": {
+"nome": "Atividades auxiliares dos transportes aquaviários",
+"secao": "H"
+},
+"524": {
+"nome": "Atividades auxiliares dos transportes aéreos",
+"secao": "H"
+},
+"525": {
+"nome": "Atividades relacionadas à organização do transporte de carga",
+"secao": "H"
+},
+"531": {
+"nome": "Atividades de correio",
+"secao": "H"
+},
+"532": {
+"nome": "Atividades de malote e de entrega",
+"secao": "H"
+},
+"551": {
+"nome": "Hotéis e similares",
+"secao": "I"
+},
+"559": {
+"nome": "Outros tipos de alojamento não especificados anteriormente",
+"secao": "I"
+},
+"561": {
+"nome": "Restaurantes e outros serviços de alimentação e bebidas",
+"secao": "I"
+},
+"562": {
+"nome": "Serviços de catering, bufê e outros serviços de comida preparada",
+"secao": "I"
+},
+"581": {
+"nome": "Edição de livros, jornais, revistas e outras atividades de edição",
+"secao": "J"
+},
+"582": {
+"nome": "Edição integrada à impressão de livros, jornais, revistas e outras publicações",
+"secao": "J"
+},
+"591": {
+"nome": "Atividades cinematográficas, produção de vídeos e de programas de televisão",
+"secao": "J"
+},
+"592": {
+"nome": "Atividades de gravação de som e de edição de música",
+"secao": "J"
+},
+"601": {
+"nome": "Atividades de rádio",
+"secao": "J"
+},
+"602": {
+"nome": "Atividades de televisão",
+"secao": "J"
+},
+"611": {
+"nome": "Telecomunicações por fio",
+"secao": "J"
+},
+"612": {
+"nome": "Telecomunicações sem fio",
+"secao": "J"
+},
+"613": {
+"nome": "Telecomunicações por satélite",
+"secao": "J"
+},
+"614": {
+"nome": "Operadoras de televisão por assinatura",
+"secao": "J"
+},
+"619": {
+"nome": "Outras atividades de telecomunicações",
+"secao": "J"
+},
+"620": {
+"nome": "Atividades dos serviços de tecnologia da informação",
+"secao": "J"
+},
+"631": {
+"nome": "Tratamento de dados, hospedagem na internet e outras atividades relacionadas",
+"secao": "J"
+},
+"639": {
+"nome": "Outras atividades de prestação de serviços de informação",
+"secao": "J"
+},
+"641": {
+"nome": "Banco central",
+"secao": "K"
+},
+"642": {
+"nome": "Intermediação monetária - depósitos à vista",
+"secao": "K"
+},
+"643": {
+"nome": "Intermediação não-monetária - outros instrumentos de captação",
+"secao": "K"
+},
+"644": {
+"nome": "Arrendamento mercantil",
+"secao": "K"
+},
+"645": {
+"nome": "Sociedades de capitalização",
+"secao": "K"
+},
+"646": {
+"nome": "Atividades de sociedades de participação",
+"secao": "K"
+},
+"647": {
+"nome": "Fundos de investimento",
+"secao": "K"
+},
+"649": {
+"nome": "Atividades de serviços financeiros não especificadas anteriormente",
+"secao": "K"
+},
+"651": {
+"nome": "Seguros de vida e não-vida",
+"secao": "K"
+},
+"652": {
+"nome": "Seguros-saúde",
+"secao": "K"
+},
+"653": {
+"nome": "Resseguros",
+"secao": "K"
+},
+"654": {
+"nome": "Previdência complementar",
+"secao": "K"
+},
+"655": {
+"nome": "Planos de saúde",
+"secao": "K"
+},
+"661": {
+"nome": "Atividades auxiliares dos serviços financeiros",
+"secao": "K"
+},
+"662": {
+"nome": "Atividades auxiliares dos seguros, da previdência complementar e dos planos de saúde",
+"secao": "K"
+},
+"663": {
+"nome": "Atividades de administração de fundos por contrato ou comissão",
+"secao": "K"
+},
+"681": {
+"nome": "Atividades imobiliárias de imóveis próprios",
+"secao": "L"
+},
+"682": {
+"nome": "Atividades imobiliárias por contrato ou comissão",
+"secao": "L"
+},
+"691": {
+"nome": "Atividades jurídicas",
+"secao": "M"
+},
+"692": {
+"nome": "Atividades de contabilidade, consultoria e auditoria contábil e tributária",
+"secao": "M"
+},
+"701": {
+"nome": "Sedes de empresas e unidades administrativas locais",
+"secao": "M"
+},
+"702": {
+"nome": "Atividades de consultoria em gestão empresarial",
+"secao": "M"
+},
+"711": {
+"nome": "Serviços de arquitetura e engenharia e atividades técnicas relacionadas",
+"secao": "M"
+},
+"712": {
+"nome": "Testes e análises técnicas",
+"secao": "M"
+},
+"721": {
+"nome": "Pesquisa e desenvolvimento experimental em ciências físicas e naturais",
+"secao": "M"
+},
+"722": {
+"nome": "Pesquisa e desenvolvimento experimental em ciências sociais e humanas",
+"secao": "M"
+},
+"731": {
+"nome": "Publicidade",
+"secao": "M"
+},
+"732": {
+"nome": "Pesquisas de mercado e de opinião pública",
+"secao": "M"
+},
+"741": {
+"nome": "Design e decoração de interiores",
+"secao": "M"
+},
+"742": {
+"nome": "Atividades fotográficas e similares",
+"secao": "M"
+},
+"749": {
+"nome": "Atividades profissionais, científicas e técnicas não especificadas anteriormente",
+"secao": "M"
+},
+"750": {
+"nome": "Atividades veterinárias",
+"secao": "M"
+},
+"771": {
+"nome": "Locação de meios de transporte sem condutor",
+"secao": "N"
+},
+"772": {
+"nome": "Aluguel de objetos pessoais e domésticos",
+"secao": "N"
+},
+"773": {
+"nome": "Aluguel de máquinas e equipamentos sem operador",
+"secao": "N"
+},
+"774": {
+"nome": "Gestão de ativos intangíveis não-financeiros",
+"secao": "N"
+},
+"781": {
+"nome": "Seleção e agenciamento de mão-de-obra",
+"secao": "N"
+},
+"782": {
+"nome": "Locação de mão-de-obra temporária",
+"secao": "N"
+},
+"783": {
+"nome": "Fornecimento e gestão de recursos humanos para terceiros",
+"secao": "N"
+},
+"791": {
+"nome": "Agências de viagens e operadores turísticos",
+"secao": "N"
+},
+"799": {
+"nome": "Serviços de reservas e outros serviços de turismo não especificados anteriormente",
+"secao": "N"
+},
+"801": {
+"nome": "Atividades de vigilância, segurança privada e transporte de valores",
+"secao": "N"
+},
+"802": {
+"nome": "Atividades de monitoramento de sistemas de segurança",
+"secao": "N"
+},
+"803": {
+"nome": "Atividades de investigação particular",
+"secao": "N"
+},
+"811": {
+"nome": "Serviços combinados para apoio a edifícios",
+"secao": "N"
+},
+"812": {
+"nome": "Atividades de limpeza",
+"secao": "N"
+},
+"813": {
+"nome": "Atividades paisagísticas",
+"secao": "N"
+},
+"821": {
+"nome": "Serviços de escritório e apoio administrativo",
+"secao": "N"
+},
+"822": {
+"nome": "Atividades de teleatendimento",
+"secao": "N"
+},
+"823": {
+"nome": "Atividades de organização de eventos, exceto culturais e esportivos",
+"secao": "N"
+},
+"829": {
+"nome": "Outras atividades de serviços prestados principalmente às empresas",
+"secao": "N"
+},
+"841": {
+"nome": "Administração do estado e da política econômica e social",
+"secao": "O"
+},
+"842": {
+"nome": "Serviços coletivos prestados pela administração pública",
+"secao": "O"
+},
+"843": {
+"nome": "Seguridade social obrigatória",
+"secao": "O"
+},
+"851": {
+"nome": "Educação infantil e ensino fundamental",
+"secao": "P"
+},
+"852": {
+"nome": "Ensino médio",
+"secao": "P"
+},
+"853": {
+"nome": "Educação superior",
+"secao": "P"
+},
+"854": {
+"nome": "Educação profissional de nível técnico e tecnológico",
+"secao": "P"
+},
+"855": {
+"nome": "Atividades de apoio à educação",
+"secao": "P"
+},
+"859": {
+"nome": "Outras atividades de ensino",
+"secao": "P"
+},
+"861": {
+"nome": "Atividades de atendimento hospitalar",
+"secao": "Q"
+},
+"862": {
+"nome": "Serviços móveis de atendimento a urgências e de remoção de pacientes",
+"secao": "Q"
+},
+"863": {
+"nome": "Atividades de atenção ambulatorial executadas por médicos e odontólogos",
+"secao": "Q"
+},
+"864": {
+"nome": "Atividades de serviços de complementação diagnóstica e terapêutica",
+"secao": "Q"
+},
+"865": {
+"nome": "Atividades de profissionais da área de saúde, exceto médicos e odontólogos",
+"secao": "Q"
+},
+"866": {
+"nome": "Atividades de apoio à gestão de saúde",
+"secao": "Q"
+},
+"869": {
+"nome": "Atividades de atenção à saúde humana não especificadas anteriormente",
+"secao": "Q"
+},
+"871": {
+"nome": "Atividades de assistência a idosos, deficientes físicos, imunodeprimidos e convalescentes, e de infra-estrutura e apoio a pacientes prestadas em residências coletivas e particulares",
+"secao": "Q"
+},
+"872": {
+"nome": "Atividades de assistência psicossocial e à saúde a portadores de distúrbios psíquicos, deficiência mental e dependência química",
+"secao": "Q"
+},
+"873": {
+"nome": "Atividades de assistência social prestadas em residências coletivas e particulares",
+"secao": "Q"
+},
+"880": {
+"nome": "Serviços de assistência social sem alojamento",
+"secao": "Q"
+},
+"900": {
+"nome": "Atividades artísticas, criativas e de espetáculos",
+"secao": "R"
+},
+"910": {
+"nome": "Atividades ligadas ao patrimônio cultural e ambiental",
+"secao": "R"
+},
+"920": {
+"nome": "Atividades de exploração de jogos de azar e apostas",
+"secao": "R"
+},
+"931": {
+"nome": "Atividades esportivas",
+"secao": "R"
+},
+"932": {
+"nome": "Atividades de recreação e lazer",
+"secao": "R"
+},
+"941": {
+"nome": "Atividades de organizações associativas patronais, empresariais e profissionais",
+"secao": "S"
+},
+"942": {
+"nome": "Atividades de organizações sindicais",
+"secao": "S"
+},
+"943": {
+"nome": "Atividades de associações de defesa de direitos sociais",
+"secao": "S"
+},
+"949": {
+"nome": "Atividades de organizações associativas não especificadas anteriormente",
+"secao": "S"
+},
+"951": {
+"nome": "Reparação e manutenção de equipamentos de informática e comunicação",
+"secao": "S"
+},
+"952": {
+"nome": "Reparação e manutenção de objetos e equipamentos pessoais e domésticos",
+"secao": "S"
+},
+"960": {
+"nome": "Outras atividades de serviços pessoais",
+"secao": "S"
+},
+"970": {
+"nome": "Serviços domésticos",
+"secao": "T"
+},
+"990": {
+"nome": "Organismos internacionais e outras instituições extraterritoriais",
+"secao": "U"
+}
+}
