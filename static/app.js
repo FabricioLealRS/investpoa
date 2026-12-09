@@ -684,75 +684,104 @@
     atualizarBotaoAdicionar();
   }
 
-  // ------------------------------------------------------------------ comparação
-  var comparacao = [];  // { letra, codigo, latlng, nome }
-  var LETRAS = ['A', 'B'];
+  // ------------------------------------------------------------------ comparação de bairros (até 4: A, B, C e D)
+  var MAX_BAIRROS = 4;
+  var LETRAS = ['A', 'B', 'C', 'D'];
+  var CORES_BAIRRO = { A: '#1d5f8a', B: '#b5541c', C: '#6a3d9a', D: '#a3305f' };
+  var comparacao = [];  // { letra, codigo, latlng, nome, feicao }
+  var notaComparacao = document.getElementById('nota-comparacao');
+  var TEXTO_NOTA_COMP = 'Escolha um bairro no mapa ou na lista e adicione à comparação (até 4).';
+  function seloBairro(l) { return '<span class="letra" style="background:' + CORES_BAIRRO[l] + '">' + l + '</span>'; }
   function atualizarBotaoAdicionar() {
     var bairro = selecao && selecao.bairro;
     var adicionado = bairro && comparacao.some(function (item) { return item.codigo === bairro.properties.codigo; });
-    botaoAdicionar.disabled = !bairro || adicionado || comparacao.length >= 2;
+    botaoAdicionar.disabled = !bairro || adicionado;
     botaoAdicionar.textContent = adicionado ? 'Bairro adicionado' : 'Adicionar bairro';
     var bf = document.querySelector('[data-acao="comparar"]');
     if (bf) { bf.disabled = botaoAdicionar.disabled; bf.textContent = adicionado ? 'Bairro na comparação' : 'Adicionar à comparação'; }
   }
-  function adicionarComparacao() {
-    if (!atual || comparacao.length >= 2) return;
+  function incluirNaComparacao(f) {
+    var codigo = f.properties.codigo;
+    if (comparacao.some(function (c) { return c.codigo === codigo; })) return false;
+    if (comparacao.length >= MAX_BAIRROS) {
+      notaComparacao.textContent = 'Você já tem 4 bairros na comparação, o máximo. Tire um deles (×) para incluir ' + f.properties.nome + '.';
+      notaComparacao.classList.add('aviso-limite');
+      return false;
+    }
     var letra = LETRAS.filter(function (l) { return !comparacao.some(function (c) { return c.letra === l; }); })[0];
-    if (comparacao.some(function (c) { return c.codigo === selecao.bairro.properties.codigo; })) return;
-    comparacao.push({ letra: letra, codigo: selecao.bairro.properties.codigo,
-      latlng: camadaSelecao.getBounds().getCenter(), nome: atual.titulo });
+    comparacao.push({ letra: letra, codigo: codigo, latlng: L.geoJSON(f).getBounds().getCenter(), nome: f.properties.nome, feicao: f });
     comparacao.sort(function (a, b) { return a.letra < b.letra ? -1 : 1; });
-    redesenharComparacao();
+    return true;
+  }
+  function adicionarComparacao() {
+    if (!atual || !selecao || !selecao.bairro) return;
+    if (incluirNaComparacao(selecao.bairro)) redesenharComparacao();
   }
   function removerComparacao(letra) {
     comparacao = comparacao.filter(function (c) { return c.letra !== letra; });
     redesenharComparacao();
   }
-  function redesenharComparacao() {
+  function redesenharComparacao(semUrl) {
     atualizarBotaoAdicionar();
     var chips = document.getElementById('chips');
     chips.innerHTML = comparacao.map(function (c) {
-      return '<span class="chip"><b>' + c.letra + '</b>' + esc(c.nome) +
+      return '<span class="chip chip-bairro"><b style="background:' + CORES_BAIRRO[c.letra] + '">' + c.letra + '</b>' + esc(c.nome) +
         '<button type="button" data-remover="' + c.letra + '" aria-label="Tirar ' + esc(c.nome) + ' da comparação">×</button></span>';
     }).join('');
-    document.getElementById('abrir-comparar').disabled = comparacao.length < 2;
+    var n = comparacao.length;
+    notaComparacao.classList.remove('aviso-limite');
+    notaComparacao.textContent = n === 0 ? TEXTO_NOTA_COMP : n === 1 ? 'Adicione mais um bairro para comparar (até 4).' :
+      n < MAX_BAIRROS ? n + ' bairros na comparação; dá para incluir mais ' + (MAX_BAIRROS - n) + '.' : '4 bairros na comparação, o máximo.';
+    var abrir = document.getElementById('abrir-comparar');
+    abrir.disabled = n < 2;
+    abrir.textContent = n >= 2 ? 'Comparar os ' + n + ' bairros' : 'Comparar bairros';
     camadaComparacao.clearLayers();
     comparacao.forEach(function (c) {
-      L.marker(c.latlng, { icon: L.divIcon({ className: '', html: '<div class="marca-letra">' + c.letra + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
+      L.geoJSON(c.feicao, { style: { color: CORES_BAIRRO[c.letra], weight: 3, dashArray: '6 4', fillOpacity: 0 }, interactive: false }).addTo(camadaComparacao);
+      L.marker(c.latlng, { icon: L.divIcon({ className: '', html: '<div class="marca-letra" style="background:' + CORES_BAIRRO[c.letra] + '">' + c.letra + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
         interactive: false, keyboard: false }).addTo(camadaComparacao);
     });
+    if (!semUrl && podeGravarUrl) gravarUrl();
   }
   document.getElementById('chips').addEventListener('click', function (e) {
     var b = e.target.closest('[data-remover]');
     if (b) removerComparacao(b.getAttribute('data-remover'));
   });
   document.getElementById('abrir-comparar').addEventListener('click', function () {
-    var cols = comparacao.map(function (c) {
-      var f = D.bairros.features.filter(function (x) { return x.properties.codigo === c.codigo; })[0];
-      return { c: c, m: medidasBairro(f) };
-    });
-    var h = '<table class="comp"><thead><tr><th></th>' + cols.map(function (x) {
-      return '<th><span class="letra">' + x.c.letra + '</span><br>' + esc(x.c.nome) +
-        '<small>Bairro</small></th>';
+    var cols = comparacao.map(function (c) { return { c: c, m: medidasBairro(c.feicao) }; });
+    var destacar = cols.length >= 3;
+    var h = '<table class="comp comp-fixa comp-bairros"><thead><tr><th></th>' + cols.map(function (x) {
+      return '<th style="border-top:4px solid ' + CORES_BAIRRO[x.c.letra] + '">' + seloBairro(x.c.letra) + '<br>' + esc(x.c.nome) + '<small>Bairro</small></th>';
     }).join('') + '<th>Cidade</th></tr></thead><tbody>';
-    function linha(rotulo, fn, ref) {
-      return '<tr><td>' + rotulo + '</td>' + cols.map(function (x) { return '<td>' + fn(x.m) + '</td>'; }).join('') +
-        '<td class="ref">' + (ref || '') + '</td></tr>';
+    // Com 3 ou 4 bairros, marca o maior e o menor valor da linha entre os bairros escolhidos (sem dizer qual é melhor).
+    function linha(rotulo, valor, texto, ref) {
+      var v = cols.map(function (x) { return valor(x.m); });
+      var nums = v.filter(function (x) { return x !== null && x !== undefined && !isNaN(x); });
+      var max = nums.length >= 2 ? Math.max.apply(null, nums) : null, min = nums.length >= 2 ? Math.min.apply(null, nums) : null;
+      return '<tr><td>' + rotulo + '</td>' + cols.map(function (x, i) {
+        var marca = '';
+        if (destacar && max !== null && max !== min && v[i] !== null && v[i] !== undefined) {
+          if (v[i] === max) marca = ' <span class="ext ext-max" title="maior entre os bairros escolhidos">▲</span>';
+          else if (v[i] === min) marca = ' <span class="ext ext-min" title="menor entre os bairros escolhidos">▼</span>';
+        }
+        return '<td>' + texto(v[i], x.m) + marca + '</td>';
+      }).join('') + '<td class="ref">' + (ref || '') + '</td></tr>';
     }
     INDICADORES.filter(function (ind) { return !ind.semComparar; }).forEach(function (ind) {
-      h += linha(ind.rotulo, function (m) { var v = valorInd(m, ind.id); return v === null ? '–' : ind.fmt(v); }, ind.cidade ? ind.cidade() : '');
+      h += linha(ind.rotulo + info(ind.id), function (m) { return valorInd(m, ind.id); }, function (v) { return v === null ? '–' : ind.fmt(v); }, ind.cidade ? ind.cidade() : '');
     });
     if (escolhidas.length) {
       escolhidas.forEach(function (c, i) {
         h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">' + selo(c) + ' ' + esc(codigoFmt(c) + ' ' + nomeCnae(c)) + '</td></tr>';
-        h += linha('Empresas com a mesma atividade', function (m) { return fmt.format(m.r[i].n.igual); });
-        h += linha('Parecidas (mesmo grupo da CNAE)', function (m) { return fmt.format(m.r[i].n.parecida); });
+        h += linha('Empresas com a mesma atividade' + info('atvIgual'), function (m) { return m.r[i].n.igual; }, function (v) { return fmt.format(v); });
+        h += linha('Parecidas (mesmo grupo da CNAE)' + info('atvParecida'), function (m) { return m.r[i].n.parecida; }, function (v) { return fmt.format(v); });
       });
     } else {
       h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">Informe até 4 atividades no painel para comparar as empresas da mesma atividade e as parecidas</td></tr>';
     }
     h += '</tbody></table>';
     document.getElementById('tabela-comparar').innerHTML = h;
+    document.getElementById('legenda-comparar').hidden = !destacar;
     document.getElementById('comparar').showModal();
   });
 
@@ -827,7 +856,7 @@
     });
     var cid = S ? medidasGrupo(cidadeSetores(S), S) : null;
     var anoC = S ? S.anos[S.anos.length - 2] : T.anos[COMPLETO];
-    var h = '<table class="comp comp-atividades"><thead><tr><th></th>' + cols.map(function (x) {
+    var h = '<table class="comp comp-fixa comp-atividades"><thead><tr><th></th>' + cols.map(function (x) {
       return '<th>' + selo(x.c) + '<br>' + esc(nomeCnae(x.c)) + '<small>' + esc(codigoFmt(x.c)) + '</small></th>';
     }).join('') + '<th>Cidade<small>todas as atividades</small></th></tr></thead><tbody>';
     function linha(rotulo, chave, fn, ref) {
@@ -885,6 +914,7 @@
     if (escolhidas.length) p.set('atividades', escolhidas.join(',')); else p.delete('atividades');
     var b = selecao && selecao.bairro ? String(selecao.bairro.properties.codigo) : '';
     if (b) p.set('bairro', b); else p.delete('bairro');
+    if (comparacao.length) p.set('comparar', comparacao.map(function (c) { return c.codigo; }).join(',')); else p.delete('comparar');
     var q = p.toString().replace(/%2C/gi, ',');
     history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
   }
@@ -909,6 +939,11 @@
     sincronizarAtividadeNoMapa();
     carregarSetores();
   }
+  (params.get('comparar') || '').split(',').forEach(function (c) {
+    var f = bairrosPorCodigo.get(c.trim());
+    if (f) incluirNaComparacao(f);
+  });
+  if (comparacao.length) redesenharComparacao(true);
   if (bairrosPorCodigo.has(bairroInicial)) {
     seletorBairro.value = bairroInicial;
     selecionarBairro();
