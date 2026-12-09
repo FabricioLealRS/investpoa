@@ -194,7 +194,7 @@
     }
     var linhas = g.bairros.map(function (x) { return { c: x[0], n: S.bairros[x[0]] ? S.bairros[x[0]][0] : x[0], v: x[1], pop: populacao[x[0]] }; });
     P.tabela('t-bairros', [
-      { t: 'Bairro', v: function (r) { return r.n; }, esq: true },
+      { t: 'Bairro', v: function (r) { return r.n; }, f: function (x, r) { return '<a href="bairros#' + encodeURIComponent(r.c) + '">' + P.esc(x) + '</a>'; }, esq: true },
       { t: 'Empresas do setor', v: function (r) { return r.v; }, f: P.num },
       { t: '% das empresas do setor com bairro', v: function (r) { return localizadas ? 100 * r.v / localizadas : null; }, f: P.pct },
       { t: 'Por mil moradores', v: function (r) { return r.pop ? 1000 * r.v / r.pop : null; }, f: function (x) { return x === null ? '–' : P.fmt1.format(x); } }

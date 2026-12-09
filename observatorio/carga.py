@@ -8,7 +8,7 @@ from django.db import transaction
 
 from . import models as m
 
-ARQUIVOS = {'dados': 'DADOS', 'territorial': 'TERRITORIAL', 'emprego': 'EMPREGO', 'setores': 'SETORES'}
+ARQUIVOS = {'dados': 'DADOS', 'territorial': 'TERRITORIAL', 'emprego': 'EMPREGO', 'setores': 'SETORES', 'potencial': 'POTENCIAL'}
 
 
 def ler_js(caminho):
@@ -179,7 +179,7 @@ def carregar_setores(x):
 
 @transaction.atomic
 def carregar(pasta):
-    """Lê dados.js, territorial.js, emprego.js e (se houver) setores.js de `pasta` e grava tudo no banco (substitui o que havia)."""
+    """Lê dados.js, territorial.js, emprego.js e (se houver) setores.js e potencial.js de `pasta` e grava tudo no banco (substitui o que havia)."""
     pasta = Path(pasta)
     d = ler_js(pasta / 'dados.js')
     t = ler_js(pasta / 'territorial.js')
@@ -190,5 +190,9 @@ def carregar(pasta):
     resultado['emprego'] = carregar_emprego(e)
     if (pasta / 'setores.js').is_file():
         resultado['setores'] = carregar_setores(ler_js(pasta / 'setores.js'))
+    if (pasta / 'potencial.js').is_file():  # extras da página Bairros (Censo e endereços do IBGE por bairro)
+        p = ler_js(pasta / 'potencial.js')
+        _resumo('potencial', p)
+        resultado['potencial'] = len(p.get('bairros') or {})
     cache.clear()
     return resultado

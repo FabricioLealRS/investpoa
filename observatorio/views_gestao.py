@@ -12,8 +12,9 @@ from . import models as m
 gestor = lambda f: login_required(user_passes_test(lambda u: u.is_active and u.is_staff, login_url=None)(f))
 
 ARQUIVOS = [('dados', 'dados.js', 'Mapa e bordas dos bairros'), ('territorial', 'territorial.js', 'Panorama das empresas'),
-            ('emprego', 'emprego.js', 'Emprego e renda'), ('setores', 'setores.js', 'Setores; opcional')]
-OPCIONAIS = {'setores'}
+            ('emprego', 'emprego.js', 'Emprego e renda'), ('setores', 'setores.js', 'Setores; opcional'),
+            ('potencial', 'potencial.js', 'Retrato dos bairros; opcional')]
+OPCIONAIS = {'setores', 'potencial'}
 
 
 @gestor
@@ -46,5 +47,6 @@ def carregar(request):
             return redirect('gestao_painel')
     messages.success(request, f"Dados carregados: {r['mapa'][0]} bairros, {r['mapa'][1]} linhas bairro×atividade, "
                               f"{r['panorama'][1]} da série anual, {r['emprego']} bairros com emprego"
-                              f"{', ' + str(r['setores']) + ' setores' if 'setores' in r else ''}.")
+                              f"{', ' + str(r['setores']) + ' setores' if 'setores' in r else ''}"
+                              f"{', retrato de ' + str(r['potencial']) + ' bairros' if 'potencial' in r else ''}.")
     return redirect('gestao_painel')

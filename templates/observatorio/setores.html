@@ -20,6 +20,7 @@
     <nav class="menu" aria-label="Navegação principal">
       <a href="./">Início</a>
       <a href="mapa">Mapa dos bairros</a>
+      <a href="bairros">Bairros</a>
       <a href="panorama">Empresas</a>
       <a href="emprego">Emprego e renda</a>
       <a href="setores" aria-current="page">Setores</a>
@@ -68,7 +69,7 @@
     <div class="cartao"><h3 data-info="setorMapa">Onde o setor está</h3><p class="nota">Empresas do setor por mil moradores em cada bairro. Bairros de comércio e escritórios, com poucos moradores, aparecem com números altos.</p><div id="mapa-setor" class="mapa-painel"></div></div>
   </div>
   <div class="cartao" style="margin-bottom:16px"><h3 data-info="setorPorte">Porte das empresas do setor</h3><p class="nota">Empresas ativas por porte, em % do setor e da cidade. MEI pelas datas de opção; os demais pelo porte declarado à Receita. <span id="nota-porte"></span></p><div class="g baixo"><canvas id="g-porte"></canvas></div></div>
-  <div class="cartao"><h3 data-info="setorBairros">Bairros com mais empresas do setor</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem tabela-media" id="t-bairros"></div></div>
+  <div class="cartao"><h3 data-info="setorBairros">Bairros com mais empresas do setor</h3><p class="nota">Clique no título de uma coluna para ordenar e no nome do bairro para ver o retrato dele.</p><div class="tabela-rolagem tabela-media" id="t-bairros"></div></div>
 
   <section class="comparar-setores" aria-labelledby="titulo-comparar">
     <div class="cartao">
@@ -97,6 +98,7 @@
     <nav aria-label="Links do rodapé">
       <ul>
         <li><a href="mapa">Mapa dos bairros</a></li>
+        <li><a href="bairros">Retrato dos bairros</a></li>
         <li><a href="panorama">Panorama das empresas</a></li>
         <li><a href="emprego">Emprego e renda</a></li>
         <li><a href="setores">Setores</a></li>

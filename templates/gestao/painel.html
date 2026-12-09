@@ -6,8 +6,8 @@
 {% empty %}<tr><td colspan="5">Nenhum dado carregado ainda.</td></tr>{% endfor %}</table></section>
 <section><h2>Registros</h2><table>{% for nome, n in contagens %}<tr><td>{{ nome }}</td><td>{{ n }}</td></tr>{% endfor %}</table></section>
 <section><h2>Carregar dados novos</h2>
-<p>Envie os arquivos de <code>extracao/saida/</code> (gravados por <code>manage.py exportar_dados</code>). A carga substitui os dados atuais e só vale se todos forem lidos sem erro; setores.js é opcional.</p>
+<p>Envie os arquivos de <code>extracao/saida/</code> (gravados por <code>manage.py exportar_dados</code>). A carga substitui os dados atuais e só vale se todos forem lidos sem erro; setores.js e potencial.js são opcionais.</p>
 <form method="post" action="{% url 'gestao_carregar' %}" enctype="multipart/form-data">{% csrf_token %}
-{% for chave, nome, desc in arquivos %}<label for="f_{{ chave }}">{{ nome }} <small>({{ desc }})</small></label><input id="f_{{ chave }}" type="file" name="{{ chave }}" accept=".js"{% if chave != 'setores' %} required{% endif %}>{% endfor %}
+{% for chave, nome, desc in arquivos %}<label for="f_{{ chave }}">{{ nome }} <small>({{ desc }})</small></label><input id="f_{{ chave }}" type="file" name="{{ chave }}" accept=".js"{% if chave != 'setores' and chave != 'potencial' %} required{% endif %}>{% endfor %}
 <div><input type="submit" value="Carregar"></div></form></section>
 {% endblock %}

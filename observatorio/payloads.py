@@ -146,8 +146,16 @@ def dados_setores():
     }
 
 
+def dados_potencial():
+    """Extras da página Bairros por bairro (faixas de idade e massa de renda do Censo 2022, endereços do CNEFE por tipo). O resto da
+    página vem de dados, emprego e territorial. Grava-se com manage.py carregar_potencial."""
+    r = m.ResumoCidade.objects.filter(chave='potencial').first()
+    return r.dados if r else {}
+
+
 CONSTRUTORES = {'dados': ('DADOS', dados_mapa), 'territorial': ('TERRITORIAL', dados_territorial),
-                'emprego': ('EMPREGO', dados_emprego), 'setores': ('SETORES', dados_setores)}
+                'emprego': ('EMPREGO', dados_emprego), 'setores': ('SETORES', dados_setores),
+                'potencial': ('POTENCIAL', dados_potencial)}
 
 
 def js(arquivo):

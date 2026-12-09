@@ -22,6 +22,10 @@ Um mapa de Porto Alegre para quem tem ou quer abrir uma empresa.
   em 5 anos, aberturas e encerramentos por ano, sobrevivência em 1, 2, 3 e 5 anos (abriu como MEI ou não), parte de MEI, empregos
   formais e empregadores (RAIS), remuneração mediana, saldo e salário mediano de admissão em 12 meses (CAGED) e os bairros onde o
   setor está. Uma tabela compara todos os setores. Só descreve: não indica onde abrir nem dá nota a setores ou lugares.
+- **Bairros** (`bairros`): retrato público de cada bairro comparado com a cidade: moradores, densidade, renda, idade,
+  empregos formais por morador (movimento de pessoas durante o dia), endereços de comércio, ensino e saúde (CNEFE), empresas
+  ativas e aberturas, do que vive o bairro (só por seção da CNAE) e um mapa para comparar bairros. Descreve o bairro inteiro:
+  sem ruas, endereços ou raios, e sem ranking de onde abrir um negócio. O link `bairros#<código>` abre um bairro direto.
 - **Conjuntura** (`conjuntura`): saldo de empregos em 12 meses, aberturas e encerramentos de empresas por mês, MEI que
   cresceram e uma leitura automática do momento.
 - **Metodologia** (`metodologia`): o que cada número mede e não mede, a lista de atividades do "MEI em atividades típicas de
@@ -79,6 +83,7 @@ manage.py geocodificar                                      # endereço → pont
 manage.py agregar_empresas                                  # contagens por bairro: mapa e panorama; porte e capital social por setor
 manage.py comparar_aberturas                                # aberturas de estabelecimentos por mês em Porto Alegre, RS e Brasil (arquivos nacionais do CNPJ)
 manage.py carregar_censo                                    # Censo 2022 por setor, somado pelo código de bairro: população, renda, faixa de idade
+manage.py carregar_potencial                                # página Bairros: faixas de idade e renda somada (Censo) e endereços por tipo (CNEFE), por bairro
 manage.py carregar_rais                                     # RAIS: perfil, remuneração, massa salarial, vínculos por setor e por bairro (via CEP); vínculos CLT de POA, RS e Brasil
 manage.py carregar_caged                                    # CAGED: admissões e desligamentos por mês, setor e ocupação (CBO); salário de admissão; saldo do RS e do Brasil
 manage.py exportar_dados                                    # grava extracao/saida/*.js a partir do banco (cópia do que o site mostra)
