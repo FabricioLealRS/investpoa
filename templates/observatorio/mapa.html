@@ -60,9 +60,9 @@
         </div>
       </section>
 
-      <section class="bloco">
-        <h2>Atividade econômica</h2>
-        <label for="atividade">Nome da atividade ou código CNAE</label>
+      <section class="bloco" id="bloco-atividades">
+        <h2 data-info="atividadesEscolhidas">Atividades econômicas</h2>
+        <label for="atividade">Nome da atividade ou código CNAE <span id="contador-atividades" class="contador-atv">até 4</span></label>
         <div class="busca-atividade">
           <div class="busca-campo">
             <input id="atividade" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-cnaes" aria-describedby="atividade-escolhida" placeholder="Ex. restaurante ou 5611-2/01" autocomplete="off" spellcheck="false">
@@ -70,6 +70,10 @@
           </div>
           <ul id="lista-cnaes" class="busca-lista" role="listbox" aria-label="Sugestões de atividade econômica" hidden></ul>
           <p id="atividade-escolhida" class="escolhida" aria-live="polite">Digite pelo menos 2 caracteres.</p>
+        </div>
+        <div id="chips-atividades" class="chips chips-atv" aria-label="Atividades escolhidas"></div>
+        <div class="botoes">
+          <button type="button" id="abrir-comparar-atividades" class="leve" data-setores="{% url 'dados_js' arquivo='setores' %}" disabled>Ver a atividade na cidade</button>
         </div>
       </section>
 
@@ -126,7 +130,14 @@
   <div class="dlg-topo"><h2 id="titulo-comparar">Comparação de bairros</h2>
     <form method="dialog"><button class="discreto escuro" aria-label="Fechar">Fechar</button></form></div>
   <div id="tabela-comparar" class="rolagem"></div>
-  <p class="nota">As empresas contadas são todas as ativas do bairro. Os números de empresas com a mesma atividade e de parecidas usam a atividade informada no painel.</p>
+  <p class="nota">As empresas contadas são todas as ativas do bairro. Os números de empresas com a mesma atividade e de parecidas usam as atividades escolhidas no painel.</p>
+</dialog>
+
+<dialog id="comparar-atividades" aria-labelledby="titulo-comparar-atividades">
+  <div class="dlg-topo"><h2 id="titulo-comparar-atividades">Atividades lado a lado, na cidade</h2>
+    <form method="dialog"><button class="discreto escuro" aria-label="Fechar">Fechar</button></form></div>
+  <div id="tabela-comparar-atividades" class="rolagem"></div>
+  <div id="notas-comparar-atividades"></div>
 </dialog>
 
 <dialog id="sobre" aria-labelledby="titulo-sobre">
@@ -139,7 +150,7 @@
     <li><strong>Crescimento e fechamentos:</strong> o crescimento é a variação média anual das empresas ativas entre 2022 e o último ano completo. Encerramento declarado é a baixa pedida pela própria empresa; o saldo do cadastro inclui também baixas e inaptidões feitas pela Receita em lote.</li>
     <li><strong>Emprego e remuneração:</strong> RAIS (vínculos formais) e Novo CAGED (admissões e desligamentos), do Ministério do Trabalho e Emprego. Os empregos do bairro são localizados pelo CEP do estabelecimento, e a remuneração é a esperada pelas atividades e portes do bairro. O saldo mensal e o perfil dos trabalhadores são os de Porto Alegre inteira.</li>
     <li><strong>Bairros:</strong> <span id="sobre-malha"></span>.</li>
-    <li><strong>Parecidas:</strong> outra atividade do mesmo grupo da CNAE (mesmos três primeiros dígitos).</li>
+    <li><strong>Parecidas:</strong> outra atividade do mesmo grupo da CNAE (mesmos três primeiros dígitos). Dá para escolher até 4 atividades e compará-las na cidade.</li>
     <li>Um CNPJ ativo não garante que o negócio esteja funcionando no endereço. Mais detalhes na <a href="metodologia">metodologia</a>.</li>
   </ul>
   <p class="nota">Dados gerados em <span id="sobre-gerado"></span>. Mapa base © colaboradores do OpenStreetMap.</p>

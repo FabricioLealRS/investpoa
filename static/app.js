@@ -5,7 +5,6 @@
   var fmt = new Intl.NumberFormat('pt-BR');
   var fmt1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   var reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-  var CORES = { concorrente: '#ac304e', parecida: '#3866ae' };
   var ESCALA_COR = ['#e6effe', '#c6d8f5', '#8daee6', '#4e78c0', '#204f9d'];
   var COR_SELECAO = '#9c4e21';
 
@@ -94,27 +93,36 @@
     return numero(v === null ? '–' : ind.fmt(v), r, '', id);
   }
 
-  // ------------------------------------------------------------------ busca de atividade econômica
+  // ------------------------------------------------------------------ busca de atividades econômicas (até 4, para comparar lado a lado)
   var campoAtividade = document.getElementById('atividade');
   var lista = document.getElementById('lista-cnaes');
   var avisoAtividade = document.getElementById('atividade-escolhida');
   var limparAtividade = document.getElementById('limpar-atividade');
+  var chipsAtv = document.getElementById('chips-atividades');
+  var botaoCompararAtv = document.getElementById('abrir-comparar-atividades');
   var limiteSugestoes = 5;
+  var MAX_ATIVIDADES = 4;
+  var CORES_ATV = ['#ac304e', '#1f7a5a', '#8a5a00', '#6b3fa0'];
   var atividades = Object.keys(D.cnaes).map(function (codigo) {
     var nome = nomeCnae(codigo);
     return { codigo: codigo, nome: nome, busca: normalizar(nome) };
   });
-  var atividade = null;
+  var escolhidas = [];  // subclasses CNAE escolhidas, na ordem da escolha
   var selecionada = -1;
 
   function normalizar(texto) {
     return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim();
   }
-  function definirAtividade(codigo) {
-    if (atividade === codigo) return;
-    atividade = codigo;
-    sincronizarAtividadeNoMapa();
-    atualizar();
+  function corAtv(c) { return CORES_ATV[escolhidas.indexOf(c)] || '#5b6b88'; }
+  function selo(c) { return '<span class="selo-atv" style="background:' + corAtv(c) + '" aria-hidden="true">' + (escolhidas.indexOf(c) + 1) + '</span>'; }
+  function nomeCurto(c) { var n = nomeCnae(c); return n.length > 42 ? n.slice(0, 40).trim() + '…' : n; }
+  function restantesTexto() {
+    var r = MAX_ATIVIDADES - escolhidas.length;
+    return r > 0 ? 'Você pode incluir mais ' + r + (r === 1 ? ' atividade' : ' atividades') + ' para comparar.' : 'Limite de 4 atividades atingido.';
+  }
+  function avisoLimite() {
+    avisoAtividade.textContent = 'Você já escolheu 4 atividades, o máximo para comparar lado a lado. Tire uma delas (×) para incluir outra.';
+    avisoAtividade.classList.add('aviso-limite');
   }
   function fecharSugestoes() {
     selecionada = -1;
@@ -124,18 +132,34 @@
     lista.replaceChildren();
   }
   function escolherAtividade(codigo) {
-    campoAtividade.value = nomeCnae(codigo);
-    limparAtividade.hidden = false;
     fecharSugestoes();
-    avisoAtividade.textContent = 'CNAE ' + codigoFmt(codigo) + ' selecionado.';
-    definirAtividade(codigo);
+    avisoAtividade.classList.remove('aviso-limite');
+    if (escolhidas.indexOf(codigo) >= 0) {
+      avisoAtividade.textContent = codigoFmt(codigo) + ' ' + nomeCnae(codigo) + ' já está entre as atividades escolhidas.';
+      return;
+    }
+    if (escolhidas.length >= MAX_ATIVIDADES) { avisoLimite(); return; }
+    escolhidas.push(codigo);
+    campoAtividade.value = '';
+    limparAtividade.hidden = true;
+    avisoAtividade.textContent = 'CNAE ' + codigoFmt(codigo) + ' incluído. ' + restantesTexto();
+    colorirPor = 'atvIgual_' + codigo;
+    aoMudarAtividades();
+  }
+  function removerAtividade(codigo) {
+    escolhidas = escolhidas.filter(function (c) { return c !== codigo; });
+    avisoAtividade.classList.remove('aviso-limite');
+    avisoAtividade.textContent = 'CNAE ' + codigoFmt(codigo) + ' retirado. ' + (escolhidas.length ? restantesTexto() : 'Digite pelo menos 2 caracteres.');
+    aoMudarAtividades();
   }
   function sugerirAtividades() {
     fecharSugestoes();
+    avisoAtividade.classList.remove('aviso-limite');
     var busca = normalizar(campoAtividade.value);
     limparAtividade.hidden = !campoAtividade.value;
+    if (escolhidas.length >= MAX_ATIVIDADES) { avisoLimite(); return; }
     if (busca.length < 2) {
-      avisoAtividade.textContent = 'Digite pelo menos 2 caracteres.';
+      avisoAtividade.textContent = escolhidas.length ? restantesTexto() : 'Digite pelo menos 2 caracteres.';
       return;
     }
     var completo = busca.match(/^(\d{4})\s*-?\s*(\d)\s*\/?\s*(\d{2})(?=\s|$)/);
@@ -147,6 +171,7 @@
     var codigo = /^[\d\s/-]+$/.test(busca) ? busca.replace(/\D/g, '') : '';
     var termos = busca.split(/\s+/);
     var resultados = atividades.filter(function (item) {
+      if (escolhidas.indexOf(item.codigo) >= 0) return false;
       return codigo ? item.codigo.startsWith(codigo) : termos.every(function (termo) { return item.busca.includes(termo); });
     });
     resultados.sort(function (a, b) {
@@ -174,13 +199,8 @@
     campoAtividade.setAttribute('aria-expanded', 'true');
     avisoAtividade.textContent = resultados.length > limiteSugestoes ? 'Refine a busca para ver outras atividades.' : 'Selecione uma sugestão.';
   }
-  campoAtividade.addEventListener('input', function () {
-    definirAtividade(null);
-    sugerirAtividades();
-  });
-  campoAtividade.addEventListener('focus', function () {
-    if (!atividade) sugerirAtividades();
-  });
+  campoAtividade.addEventListener('input', sugerirAtividades);
+  campoAtividade.addEventListener('focus', sugerirAtividades);
   campoAtividade.addEventListener('blur', fecharSugestoes);
   campoAtividade.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !lista.hidden) {
@@ -189,7 +209,7 @@
     } else if (e.key === 'Enter' && selecionada >= 0) {
       e.preventDefault();
       escolherAtividade(lista.children[selecionada].dataset.codigo);
-    } else if (!atividade && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (lista.hidden) sugerirAtividades();
       if (lista.hidden) return;
       e.preventDefault();
@@ -210,20 +230,41 @@
   });
   limparAtividade.addEventListener('click', function () {
     campoAtividade.value = '';
-    definirAtividade(null);
     sugerirAtividades();
     campoAtividade.focus();
   });
+  chipsAtv.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-remover-atv]');
+    if (!b) return;
+    removerAtividade(b.getAttribute('data-remover-atv'));
+    campoAtividade.focus();
+  });
+  function desenharChipsAtividades() {
+    chipsAtv.innerHTML = escolhidas.map(function (c) {
+      return '<span class="chip chip-atv">' + selo(c) + '<span class="chip-nome" title="' + esc(codigoFmt(c) + ' ' + nomeCnae(c)) + '"><span>' + esc(nomeCnae(c)) +
+        '</span><small>' + esc(codigoFmt(c)) + '</small></span><button type="button" data-remover-atv="' + c + '" aria-label="Tirar ' + esc(nomeCnae(c)) + ' da comparação">×</button></span>';
+    }).join('');
+    botaoCompararAtv.disabled = !escolhidas.length;
+    botaoCompararAtv.textContent = escolhidas.length > 1 ? 'Comparar as ' + escolhidas.length + ' atividades na cidade' : 'Ver a atividade na cidade';
+    document.getElementById('contador-atividades').textContent = escolhidas.length + ' de 4';
+  }
+  function aoMudarAtividades() {
+    desenharChipsAtividades();
+    sincronizarAtividadeNoMapa();
+    atualizar();
+    if (escolhidas.length) carregarSetores();
+  }
 
-  function relacoes() {
-    if (!atividade) return null;
-    return {
-      tipo: function (c) {
-        if (c === atividade) return 'concorrente';
-        if (c.slice(0, 3) === atividade.slice(0, 3)) return 'parecida';
-        return null;
-      }
-    };
+  // Empresas ativas de uma atividade num bairro: com a mesma subclasse e parecidas (mesmo grupo, 3 primeiros dígitos).
+  var cacheAtividade = {};
+  function contagemAtividade(bairro, c) {
+    var k = bairro + ':' + c;
+    if (cacheAtividade[k]) return cacheAtividade[k];
+    var cont = D.atividades_bairro[bairro] || {}, r = { igual: cont[c] || 0, parecida: 0, parecidas: {} };
+    Object.keys(cont).forEach(function (x) {
+      if (x !== c && x.slice(0, 3) === c.slice(0, 3)) { r.parecida += cont[x]; r.parecidas[x] = cont[x]; }
+    });
+    return (cacheAtividade[k] = r);
   }
 
   // ------------------------------------------------------------------ mapa
@@ -292,8 +333,6 @@
     taxaEnc: { rotulo: 'Encerramentos declarados (% das empresas)', valor: function (p) { return terr[p.codigo] && terr[p.codigo].est[ULT] >= 30 ? medidasEmpresas([terr[p.codigo]]).taxaEnc : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
     empregosMorador: { rotulo: 'Empregos formais por 100 moradores', valor: function (p) { var t = medidasTrabalho(p.codigo); return t && p.populacao >= 500 ? 100 * t.vinculos / p.populacao : null; }, fmt: function (v) { return fmt1.format(v); } },
     remMedia: { rotulo: 'Remuneração esperada dos empregos', valor: function (p) { var t = medidasTrabalho(p.codigo); return t && t.vinculos >= 100 ? t.media : null; }, fmt: function (v) { return reais.format(v); } },
-    atvIgual: { rotulo: 'Empresas com a mesma atividade', valor: function (p) { return contagemAtividade(p.codigo, 'concorrente'); }, fmt: function (v) { return fmt.format(v); } },
-    atvParecida: { rotulo: 'Empresas parecidas (mesmo grupo da CNAE)', valor: function (p) { return contagemAtividade(p.codigo, 'parecida'); }, fmt: function (v) { return fmt.format(v); } },
     nenhum: { rotulo: 'Sem cores', valor: function () { return null; } }
   };
   var seletorCor = document.getElementById('colorir');
@@ -304,24 +343,28 @@
    ['empregosMorador', 'Empregos formais por 100 moradores'], ['remMedia', 'Remuneração esperada dos empregos'], ['nenhum', 'Sem cores']].forEach(function (o) {
     var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; seletorCor.appendChild(op);
   });
-  // Com uma atividade escolhida, o mapa passa a ser pintado pelo número de empresas dela em cada bairro.
-  var cacheAtividade = {};
-  function contagemAtividade(codigo, tipo) {
-    if (!atividade) return null;
-    var n = cacheAtividade[codigo] || (cacheAtividade[codigo] = varrer(codigo).n);
-    return n[tipo];
-  }
+  // Com atividades escolhidas, o seletor ganha, para cada uma, as empresas com a mesma atividade e as parecidas em cada bairro;
+  // o mapa passa a ser pintado pela última atividade incluída.
   function sincronizarAtividadeNoMapa() {
-    cacheAtividade = {};
-    Array.prototype.slice.call(seletorCor.options).forEach(function (o) { if (o.value.indexOf('atv') === 0) o.remove(); });
-    if (atividade) {
-      [['atvParecida', 'Empresas parecidas (mesmo grupo da CNAE)'], ['atvIgual', 'Empresas com a mesma atividade']].forEach(function (o) {
-        var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; seletorCor.insertBefore(op, seletorCor.firstChild);
+    Object.keys(DADOS_COR).forEach(function (k) { if (k.indexOf('atv') === 0) delete DADOS_COR[k]; });
+    var grupo = seletorCor.querySelector('optgroup[data-atv]');
+    if (grupo) grupo.remove();
+    if (escolhidas.length) {
+      grupo = document.createElement('optgroup');
+      grupo.label = 'Atividades escolhidas';
+      grupo.setAttribute('data-atv', '');
+      escolhidas.forEach(function (c, i) {
+        var nome = (i + 1) + '. ' + nomeCurto(c);
+        DADOS_COR['atvIgual_' + c] = { rotulo: nome + ': empresas com a mesma atividade', cor: corAtv(c),
+          valor: function (p) { return contagemAtividade(p.codigo, c).igual; }, fmt: function (v) { return fmt.format(v); } };
+        DADOS_COR['atvParecida_' + c] = { rotulo: nome + ': parecidas (mesmo grupo da CNAE)', cor: corAtv(c),
+          valor: function (p) { return contagemAtividade(p.codigo, c).parecida; }, fmt: function (v) { return fmt.format(v); } };
+        grupo.appendChild(new Option(nome + ': mesma atividade', 'atvIgual_' + c));
+        grupo.appendChild(new Option(nome + ': parecidas', 'atvParecida_' + c));
       });
-      colorirPor = 'atvIgual';
-    } else if (colorirPor.indexOf('atv') === 0) {
-      colorirPor = 'empresasMil';
+      seletorCor.insertBefore(grupo, seletorCor.firstChild);
     }
+    if (!DADOS_COR[colorirPor]) colorirPor = escolhidas.length ? 'atvIgual_' + escolhidas[escolhidas.length - 1] : 'empresasMil';
     seletorCor.value = colorirPor;
     recolorir();
   }
@@ -349,7 +392,7 @@
       l.on('mouseout', function () { camadaBairros.resetStyle(l); });
       l.bindTooltip(function () {
         var p = f.properties, def = DADOS_COR[colorirPor], v = def.valor(p);
-        return '<strong>' + esc(p.nome) + '</strong>' + (v !== null && def.fmt ? '<br>' + def.rotulo + ': ' + def.fmt(v) : '');
+        return '<strong>' + esc(p.nome) + '</strong>' + (v !== null && def.fmt ? '<br>' + esc(def.rotulo) + ': ' + def.fmt(v) : '');
       }, { sticky: true, direction: 'top' });
     }
   }).addTo(mapa);
@@ -376,7 +419,7 @@
     if (colorirPor === 'nenhum') { div.style.display = 'none'; return; }
     div.style.display = '';
     var f = def.fmt;
-    var h = '<strong>' + def.rotulo + '</strong>';
+    var h = '<strong>' + (def.cor ? '<span class="bolinha" style="background:' + def.cor + '"></span>' : '') + esc(def.rotulo) + '</strong>';
     ESCALA_COR.forEach(function (c, i) {
       var txt = i === 0 ? 'até ' + f(cortes[0]) : (i < cortes.length ? 'até ' + f(cortes[i]) : 'acima de ' + f(cortes[cortes.length - 1]));
       h += '<div><i style="background:' + c + '"></i>' + txt + '</div>';
@@ -413,21 +456,6 @@
     return null;
   }
   // ------------------------------------------------------------------ medidas de um bairro
-  function varrer(codigo) {
-    // Empresas ativas do bairro, por atividade (contagens).
-    var rel = relacoes();
-    var r = { total: 0, atividades: {}, grupos: { concorrente: {}, parecida: {} }, n: { concorrente: 0, parecida: 0 } };
-    var cont = D.atividades_bairro[codigo] || {};
-    Object.keys(cont).forEach(function (c) {
-      r.total += cont[c];
-      var tipo = rel ? rel.tipo(c) : null;
-      if (!tipo) return;
-      r.n[tipo] += cont[c];
-      r.grupos[tipo][c] = cont[c];
-    });
-    return r;
-  }
-
   function medidasBairro(f) {
     var b = f.properties;
     var m = { tipo: 'bairro', titulo: b.nome, sub: 'Bairro', pop: b.populacao, dom: b.domicilios,
@@ -447,7 +475,7 @@
       m.empregosMorador = b.populacao >= 500 ? 100 * tr.vinculos / b.populacao : null;
       m.privados = tr.privados === undefined ? null : tr.privados; m.secoesEmprego = tr.secoes || null;
     }
-    m.r = atividade ? varrer(b.codigo) : null;
+    m.r = escolhidas.map(function (c) { return { c: c, n: contagemAtividade(b.codigo, c) }; });
     return m;
   }
 
@@ -472,15 +500,20 @@
       .map(function (k) { return [D.portes[k], portes[k]]; }), total);
   }
   function blocoAtividade(m) {
-    if (!atividade) return '<section class="cartao-ficha larga dica-atividade"><h4>Atividade econômica</h4><p class="dica">Informe uma atividade na barra acima para ver quantas empresas com o mesmo CNAE ou do mesmo grupo existem ' + m.onde + '.</p></section>';
-    var r = m.r;
-    var h = '<section class="cartao-ficha larga"><h4>' + esc(codigoFmt(atividade) + ' ' + nomeCnae(atividade)) + '</h4><div class="numeros">';
-    h += numero(fmt.format(r.n.concorrente), '<span class="bolinha" style="background:' + CORES.concorrente + '"></span>empresas com a mesma atividade', 'concorrente', 'atvIgual');
-    h += numero(fmt.format(r.n.parecida), '<span class="bolinha" style="background:' + CORES.parecida + '"></span>parecidas (mesmo grupo da CNAE)', 'parecida', 'atvParecida');
-    h += '</div>';
-    var par = maiores(r.grupos.parecida, 6);
-    if (par.length) h += '<h5>Parecidas ' + m.onde + '</h5>' + listaHtml(par.map(function (p) { return [nomeCnae(p[0]), p[1]]; }));
-    h += '<p class="nota"><a href="setores#' + esc(String(atividade).slice(0, 3)) + '">Ver o setor na cidade: crescimento, sobrevivência, empregos e salários</a></p></section>';
+    if (!escolhidas.length) return '<section class="cartao-ficha larga dica-atividade"><h4>Atividades econômicas</h4><p class="dica">Informe até 4 atividades na barra acima para ver quantas empresas com o mesmo CNAE ou do mesmo grupo existem ' + m.onde + ' e comparar as atividades na cidade.</p></section>';
+    var h = '<section class="cartao-ficha larga"><h4>' + (escolhidas.length > 1 ? 'Atividades escolhidas ' : 'Atividade escolhida ') + m.onde + '</h4>' +
+      '<div class="rolagem"><table class="comp comp-atv"><thead><tr><th>Atividade</th><th>Mesma atividade' + info('atvIgual') + '</th><th>Parecidas (mesmo grupo)' + info('atvParecida') + '</th></tr></thead><tbody>';
+    m.r.forEach(function (x) {
+      h += '<tr><td>' + selo(x.c) + ' ' + esc(nomeCnae(x.c)) + ' <small class="cod-atv">' + esc(codigoFmt(x.c)) + ' · <a href="setores#' + esc(x.c.slice(0, 3)) + '">ver o setor</a></small></td>' +
+        '<td>' + fmt.format(x.n.igual) + '</td><td>' + fmt.format(x.n.parecida) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    if (m.r.length === 1) {
+      var par = maiores(m.r[0].n.parecidas, 6);
+      if (par.length) h += '<h5>Parecidas ' + m.onde + '</h5>' + listaHtml(par.map(function (p) { return [nomeCnae(p[0]), p[1]]; }));
+    }
+    h += '<p class="nota">Descreve onde as atividades estão; não é recomendação de onde abrir. ' +
+      '<button type="button" class="link-botao" data-acao="comparar-atividades">' + (escolhidas.length > 1 ? 'Comparar as atividades na cidade' : 'Ver a atividade na cidade') + '</button></p></section>';
     return h;
   }
   function cartao(titulo, corpo, cls) {
@@ -622,6 +655,7 @@
     if (a === 'ficha') irParaFicha();
     else if (a === 'voltar') document.getElementById('palco').scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (a === 'comparar') adicionarComparacao();
+    else if (a === 'comparar-atividades') abrirComparacaoAtividades();
     else if (a === 'fechar') { selecao = null; seletorBairro.value = ''; atualizar(); }
   });
   mapa.on('click', function (e) {
@@ -634,7 +668,9 @@
   botaoAdicionar.addEventListener('click', adicionarComparacao);
 
   var atual = null;  // medidas do que está no painel
+  var podeGravarUrl = false;  // só depois de ler o estado inicial da URL
   function atualizar() {
+    if (podeGravarUrl) gravarUrl();
     camadaSelecao.clearLayers();
     atual = null;
     atualizarBotaoAdicionar();
@@ -706,17 +742,152 @@
     INDICADORES.filter(function (ind) { return !ind.semComparar; }).forEach(function (ind) {
       h += linha(ind.rotulo, function (m) { var v = valorInd(m, ind.id); return v === null ? '–' : ind.fmt(v); }, ind.cidade ? ind.cidade() : '');
     });
-    if (atividade) {
-      h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">' + esc(codigoFmt(atividade) + ' ' + nomeCnae(atividade)) + '</td></tr>';
-      h += linha('Empresas com a mesma atividade', function (m) { return fmt.format(m.r.n.concorrente); });
-      h += linha('Parecidas (mesmo grupo da CNAE)', function (m) { return fmt.format(m.r.n.parecida); });
+    if (escolhidas.length) {
+      escolhidas.forEach(function (c, i) {
+        h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">' + selo(c) + ' ' + esc(codigoFmt(c) + ' ' + nomeCnae(c)) + '</td></tr>';
+        h += linha('Empresas com a mesma atividade', function (m) { return fmt.format(m.r[i].n.igual); });
+        h += linha('Parecidas (mesmo grupo da CNAE)', function (m) { return fmt.format(m.r[i].n.parecida); });
+      });
     } else {
-      h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">Informe a atividade no painel para comparar as empresas da mesma atividade e as parecidas</td></tr>';
+      h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">Informe até 4 atividades no painel para comparar as empresas da mesma atividade e as parecidas</td></tr>';
     }
     h += '</tbody></table>';
     document.getElementById('tabela-comparar').innerHTML = h;
     document.getElementById('comparar').showModal();
   });
+
+  // ------------------------------------------------------------------ atividades lado a lado, na cidade
+  // Empresas da subclasse: soma dos bairros (dados do mapa). Aberturas, encerramentos, MEI, sobrevivência e empregos existem
+  // só por grupo da CNAE (3 primeiros dígitos), no arquivo de setores, carregado quando a primeira atividade é escolhida.
+  var setoresEstado = window.SETORES ? 'ok' : null, aoCarregarSetores = [];
+  function carregarSetores(cb) {
+    if (cb) aoCarregarSetores.push(cb);
+    if (setoresEstado === 'carregando') return;
+    if (setoresEstado === 'ok' || setoresEstado === 'erro') {
+      var fila = aoCarregarSetores; aoCarregarSetores = [];
+      fila.forEach(function (f) { f(); });
+      return;
+    }
+    setoresEstado = 'carregando';
+    var s = document.createElement('script');
+    s.src = botaoCompararAtv.getAttribute('data-setores');
+    s.onload = function () { setoresEstado = window.SETORES && window.SETORES.grupos ? 'ok' : 'erro'; carregarSetores(); };
+    s.onerror = function () { setoresEstado = 'erro'; carregarSetores(); };
+    document.head.appendChild(s);
+  }
+  var ativasSubclasse = null;
+  function empresasDaSubclasse(c) {
+    if (!ativasSubclasse) {
+      ativasSubclasse = { '*': 0 };
+      Object.keys(D.atividades_bairro).forEach(function (b) {
+        var cont = D.atividades_bairro[b];
+        Object.keys(cont).forEach(function (x) { ativasSubclasse[x] = (ativasSubclasse[x] || 0) + cont[x]; ativasSubclasse['*'] += cont[x]; });
+      });
+    }
+    return ativasSubclasse[c] || 0;
+  }
+  function medidasGrupo(g, S) {
+    // g: um grupo de SETORES.grupos ou a soma de todos (cidade). null = sem informação.
+    if (!g) return null;
+    var nA = S.anos.length, iC = nA - 2, at = g.est[nA - 1], H = S.horizontes, i3 = H.indexOf(3);
+    var sv = g.sv && g.sv['0'] && g.sv['1'] ? g.sv['0'].map(function (x, i) { return x + g.sv['1'][i]; }) : null;
+    var enc = g.enc ? g.enc[iC] : null;
+    return {
+      ativas: at,
+      mei: at && g.mei !== null && g.mei !== undefined ? 100 * g.mei / at : null,
+      meiSrv: at && g.mei_srv !== null && g.mei_srv !== undefined ? 100 * g.mei_srv / at : null,
+      aberturas: g.ab ? g.ab[iC] : null,
+      encerramentos: enc,
+      taxaEnc: enc !== null && enc !== undefined && g.est[iC - 1] ? 100 * enc / g.est[iC - 1] : null,
+      sobrev3: sv && i3 >= 0 && sv[2 * i3] >= 20 ? 100 * sv[2 * i3 + 1] / sv[2 * i3] : null,
+      empregos: g.rais ? g.rais[0] : null
+    };
+  }
+  function cidadeSetores(S) {
+    var nA = S.anos.length, H = S.horizontes;
+    var c = { est: new Array(nA).fill(0), ab: new Array(nA).fill(0), enc: new Array(nA).fill(0), mei: 0, mei_srv: 0,
+              sv: { '0': new Array(2 * H.length).fill(0), '1': new Array(2 * H.length).fill(0) }, rais: [0] };
+    Object.keys(S.grupos).forEach(function (k) {
+      var g = S.grupos[k];
+      g.est.forEach(function (x, i) { c.est[i] += x || 0; });
+      (g.ab || []).forEach(function (x, i) { c.ab[i] += x || 0; });
+      (g.enc || []).forEach(function (x, i) { c.enc[i] += x || 0; });
+      c.mei += g.mei || 0; c.mei_srv += g.mei_srv || 0;
+      ['0', '1'].forEach(function (k2) { if (g.sv && g.sv[k2]) g.sv[k2].forEach(function (x, i) { c.sv[k2][i] += x || 0; }); });
+      if (g.rais) c.rais[0] += g.rais[0] || 0;
+    });
+    return c;
+  }
+  var dlgAtv = document.getElementById('comparar-atividades');
+  function desenharComparacaoAtividades() {
+    var S = setoresEstado === 'ok' ? window.SETORES : null;
+    var cols = escolhidas.map(function (c) {
+      var g = S ? S.grupos[c.slice(0, 3)] : null;
+      return { c: c, n: empresasDaSubclasse(c), g: g, mg: S ? medidasGrupo(g, S) : null };
+    });
+    var cid = S ? medidasGrupo(cidadeSetores(S), S) : null;
+    var anoC = S ? S.anos[S.anos.length - 2] : T.anos[COMPLETO];
+    var h = '<table class="comp comp-atividades"><thead><tr><th></th>' + cols.map(function (x) {
+      return '<th>' + selo(x.c) + '<br>' + esc(nomeCnae(x.c)) + '<small>' + esc(codigoFmt(x.c)) + '</small></th>';
+    }).join('') + '<th>Cidade<small>todas as atividades</small></th></tr></thead><tbody>';
+    function linha(rotulo, chave, fn, ref) {
+      return '<tr><td>' + rotulo + info(chave) + '</td>' + cols.map(function (x) { return '<td>' + fn(x) + '</td>'; }).join('') +
+        '<td class="ref">' + ref + '</td></tr>';
+    }
+    function num(v) { return v === null || v === undefined ? '–' : fmt.format(v); }
+    function pct(v) { return v === null || v === undefined ? '–' : fmt1.format(v) + '%'; }
+    h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">A atividade (subclasse da CNAE)</td></tr>';
+    h += linha('Empresas ativas com a mesma atividade', 'atvCidade', function (x) { return num(x.n); }, num(empresasDaSubclasse('*')));
+    h += '<tr class="sec"><td colspan="' + (cols.length + 2) + '">O grupo da atividade (3 primeiros dígitos da CNAE)</td></tr>';
+    if (!S) {
+      h += '<tr><td colspan="' + (cols.length + 2) + '">' + (setoresEstado === 'erro' ? 'Sem informação: os números dos grupos não puderam ser carregados.' : 'Carregando os números dos grupos…') + '</td></tr>';
+    } else {
+      h += linha('Grupo', 'atvGrupo', function (x) { return x.g ? esc(x.c.slice(0, 3) + ' ' + x.g.n) : esc(x.c.slice(0, 3)) + ' (sem informação)'; }, '');
+      function g(fn) { return function (x) { return x.mg ? fn(x.mg) : '–'; }; }
+      h += linha('Empresas ativas do grupo', 'setorAtivas', g(function (m) { return num(m.ativas); }), num(cid.ativas));
+      h += linha('Parte de MEI <small>(em serviço a empresas, estimativa pela CNAE)</small>', 'mei',
+        g(function (m) { return pct(m.mei) + (m.meiSrv === null ? '' : ' <small>(' + pct(m.meiSrv) + ')</small>'); }),
+        pct(cid.mei) + (cid.meiSrv === null ? '' : ' <small>(' + pct(cid.meiSrv) + ')</small>'));
+      h += linha('Aberturas em ' + anoC, 'atvAberturas', g(function (m) { return num(m.aberturas); }), num(cid.aberturas));
+      h += linha('Encerramentos declarados em ' + anoC, 'atvEncerramentos',
+        g(function (m) { return num(m.encerramentos) + (m.taxaEnc === null ? '' : ' <small>(' + pct(m.taxaEnc) + ')</small>'); }),
+        num(cid.encerramentos) + (cid.taxaEnc === null ? '' : ' <small>(' + pct(cid.taxaEnc) + ')</small>'));
+      h += linha('Sobrevivência em 3 anos <small>(de cada 100 abertas)</small>', 'atvSobrev', g(function (m) { return m.sobrev3 === null ? '–' : fmt1.format(m.sobrev3); }),
+        cid.sobrev3 === null ? '–' : fmt1.format(cid.sobrev3));
+      h += linha('Empregos formais (RAIS' + (S.ano_rais ? ' ' + S.ano_rais : '') + ')', 'setorEmpregos', g(function (m) { return num(m.empregos); }), num(cid.empregos));
+      h += '<tr><td></td>' + cols.map(function (x) { return '<td><a href="setores#' + esc(x.c.slice(0, 3)) + '">Ver o setor</a></td>'; }).join('') + '<td></td></tr>';
+    }
+    h += '</tbody></table>';
+    document.getElementById('tabela-comparar-atividades').innerHTML = h;
+    var notas = '<p class="nota">Por subclasse, o mapa tem só o número de empresas ativas (com bairro identificado). Aberturas, encerramentos, MEI, sobrevivência e empregos vêm do grupo da CNAE na cidade inteira: atividades do mesmo grupo mostram os mesmos números.</p>';
+    var porGrupo = {};
+    escolhidas.forEach(function (c, i) { (porGrupo[c.slice(0, 3)] = porGrupo[c.slice(0, 3)] || []).push(i + 1); });
+    Object.keys(porGrupo).forEach(function (k) {
+      var l = porGrupo[k];
+      if (l.length > 1) notas += '<p class="nota">As atividades ' + l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] + ' são do mesmo grupo (' + esc(k) + ').</p>';
+    });
+    notas += '<p class="nota">Os números descrevem as atividades na cidade. Não são ranking, recomendação de onde abrir nem previsão para um negócio em particular.</p>';
+    document.getElementById('notas-comparar-atividades').innerHTML = notas;
+  }
+  function abrirComparacaoAtividades() {
+    if (!escolhidas.length) return;
+    desenharComparacaoAtividades();
+    if (!dlgAtv.open) dlgAtv.showModal();
+    if (setoresEstado !== 'ok') carregarSetores(function () { if (dlgAtv.open) desenharComparacaoAtividades(); });
+  }
+  botaoCompararAtv.addEventListener('click', abrirComparacaoAtividades);
+
+  // ------------------------------------------------------------------ estado na URL (?bairro=…&atividades=…)
+  function gravarUrl() {
+    if (!window.history || !history.replaceState) return;
+    var p = new URLSearchParams(location.search);
+    p.delete('atividade');
+    if (escolhidas.length) p.set('atividades', escolhidas.join(',')); else p.delete('atividades');
+    var b = selecao && selecao.bairro ? String(selecao.bairro.properties.codigo) : '';
+    if (b) p.set('bairro', b); else p.delete('bairro');
+    var q = p.toString().replace(/%2C/gi, ',');
+    history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
+  }
 
   // ------------------------------------------------------------------ sobre os dados
   var dlg = document.getElementById('sobre');
@@ -726,11 +897,23 @@
     R.malha_bairros.descricao + ' (' + R.malha_bairros.referencia + ')' : 'malha oficial de bairros';
   document.getElementById('sobre-gerado').textContent = R.gerado_em.split('-').reverse().join('/');
   redesenharComparacao();
-  var bairroInicial = new URLSearchParams(location.search).get('bairro');
+  var params = new URLSearchParams(location.search);
+  var bairroInicial = params.get('bairro');
+  var atvIniciais = (params.get('atividades') || params.get('atividade') || '').split(',').map(function (x) { return x.replace(/\D/g, ''); })
+    .filter(function (x, i, l) { return Object.hasOwn(D.cnaes, x) && l.indexOf(x) === i; }).slice(0, MAX_ATIVIDADES);
+  if (atvIniciais.length) {
+    escolhidas = atvIniciais;
+    colorirPor = 'atvIgual_' + escolhidas[escolhidas.length - 1];
+    avisoAtividade.textContent = restantesTexto();
+    desenharChipsAtividades();
+    sincronizarAtividadeNoMapa();
+    carregarSetores();
+  }
   if (bairrosPorCodigo.has(bairroInicial)) {
     seletorBairro.value = bairroInicial;
     selecionarBairro();
   } else {
     dica();
   }
+  podeGravarUrl = true;
 })();
