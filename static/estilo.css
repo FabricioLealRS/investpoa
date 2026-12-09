@@ -1060,3 +1060,25 @@ dialog > form { margin-top: 15px; }
 #kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 #kpis > .numero { padding: 16px 18px; }
 #kpis > .numero .v { font-size: clamp(1.6rem, 2.8vw, 2.3rem); }
+
+.sinais { width: var(--largura-conteudo); margin: 18px auto 6px; }
+.sinais-titulo { margin: 0 0 10px; font-size: 1.25rem; }
+.sinais-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.sinal { position: relative; padding: 16px 16px 14px 20px; border: 1px solid var(--linha); border-left: 6px solid var(--cor-sinal, #4675c1); border-radius: 14px; background: var(--superficie); box-shadow: 0 6px 18px #12234810; animation: cm-entra .5s cubic-bezier(.2, .7, .2, 1) both; }
+.sinal:nth-child(2) { animation-delay: .07s; } .sinal:nth-child(3) { animation-delay: .14s; } .sinal:nth-child(4) { animation-delay: .21s; }
+.sinal.tom-bom { --cor-sinal: #237d69; } .sinal.tom-atencao { --cor-sinal: #c0762a; } .sinal.tom-neutro { --cor-sinal: #4675c1; }
+.sinal h3 { margin: 0 0 6px; font-size: .92rem; font-weight: 650; color: var(--apagado); }
+.sinal-resp { display: block; font-size: clamp(1.15rem, 1.7vw, 1.4rem); line-height: 1.2; letter-spacing: -.02em; color: var(--cor-sinal); }
+.sinal p { margin: 7px 0 0; font-size: .9rem; line-height: 1.4; color: var(--tinta-2); }
+.sinal-ico { position: absolute; top: 12px; right: 14px; font-size: .95rem; color: var(--cor-sinal); }
+
+.aprofundar { margin: 18px 0 8px; border: 1px solid var(--linha-forte); border-radius: 14px; background: #ffffffc0; }
+.aprofundar > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 16px 20px; cursor: pointer; list-style: none; color: var(--marca-escura); }
+.aprofundar > summary::-webkit-details-marker { display: none; }
+.aprofundar > summary::before { content: "+"; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--marca-escura); color: #fff; font-weight: 700; flex: none; align-self: center; }
+.aprofundar[open] > summary::before { content: "−"; }
+.aprofundar > summary b { font-size: 1.05rem; }
+.aprofundar > summary span { color: var(--apagado); font-size: .9rem; }
+.aprofundar[open] > summary { border-bottom: 1px solid var(--linha); margin-bottom: 14px; }
+.aprofundar > :not(summary) { margin-inline: 14px; }
+.aprofundar > .tabs, .aprofundar > .abas { margin-top: 0; }

@@ -46,6 +46,21 @@
   document.getElementById('kpis').innerHTML = kP +
     '<details class="kpis-mais"><summary>Mais indicadores: saldo do mês, variação das aberturas e MEI que cresceram</summary><div class="kpis">' + kM + '</div></details>';
 
+  var topoSetor = E.caged.setores_12m.map(function (x) { return [x[1], x[2] - x[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  function vp(v) { return v === null ? '' : (v >= 0 ? '+' : '−') + P.pct(Math.abs(v)); }
+  var vAb = variacao(ab12, ab12ant), vEnc = variacao(enc12, enc12ant);
+  P.sinais('sinais', 'A economia de Porto Alegre agora', [
+    s12 === null ? null : { pergunta: 'O emprego está crescendo?', resposta: s12 >= 0 ? 'Sim, a cidade está criando vagas' : 'Não, a cidade está perdendo vagas',
+      texto: 'Saldo de ' + sinal(s12) + ' empregos com carteira em 12 meses até ' + rotuloMes(meses[u][0]) + (s12ant !== null ? ' (nos 12 meses anteriores: ' + sinal(s12ant) + ').' : '.'),
+      tom: s12 < 0 || (s12ant !== null && s12 < s12ant) ? 'atencao' : 'bom', info: 'saldo12' },
+    ab12 === null ? null : { pergunta: 'Estão abrindo mais empresas?', resposta: vAb === null ? P.num(ab12) + ' abriram' : (vAb >= 0 ? 'Sim, mais negócios abrindo' : 'Menos negócios abrindo'),
+      texto: P.num(ab12) + ' empresas abriram em 12 meses' + (vAb === null ? '.' : ' (' + vp(vAb) + ' frente aos 12 meses anteriores).'), tom: vAb !== null && vAb < 0 ? 'atencao' : 'bom', info: 'aberturas12' },
+    enc12 === null ? null : { pergunta: 'Estão fechando mais?', resposta: vEnc === null ? P.num(enc12) + ' encerramentos' : (vEnc > 0 ? 'Sim, mais encerramentos' : 'Não, menos encerramentos'),
+      texto: P.num(enc12) + ' empresas pediram baixa em 12 meses' + (vEnc === null ? '' : ' (' + vp(vEnc) + ' no período)') + '. Não conta a limpeza do cadastro feita pela Receita.', tom: vEnc !== null && vEnc > 5 ? 'atencao' : 'neutro', info: 'encerramentos' },
+    topoSetor.length < 2 ? null : { pergunta: 'Quem está contratando?', resposta: topoSetor[0][0] + ' lidera',
+      texto: 'Saldo de ' + sinal(topoSetor[0][1]) + ' vagas em 12 meses. No outro extremo, ' + topoSetor[topoSetor.length - 1][0].toLowerCase() + ' (' + sinal(topoSetor[topoSetor.length - 1][1]) + ').', tom: 'neutro' }
+  ]);
+
   // ------------------------------------------------------------------ leitura automática
   var frases = [];
   if (s12 !== null) {

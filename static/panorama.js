@@ -105,6 +105,17 @@
       P.numero(P.pct(met.meiNeg), 'são MEI fora das atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiNegocio') +
       P.numero(P.pct(met.meiSrv), 'são MEI em atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiServico') +
       P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></details>';
+    var topSec = Object.keys(agg.secoes).map(function (k) { return [k, agg.secoes[k]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    P.sinais('sinais', 'Em resumo: como está o empreendedorismo' + (todos ? ' em Porto Alegre' : ' no recorte escolhido'), [
+      { pergunta: 'Abrem mais empresas do que fecham?', resposta: met.ab >= met.enc ? 'Sim, abrem mais do que fecham' : 'Não, fecham mais do que abrem',
+        texto: P.num(met.ab) + ' abriram e ' + P.num(met.enc) + ' pediram baixa em ' + anos[COMPLETO] + '. Mais ' + P.num(met.adm) + ' saíram por limpeza do cadastro pela Receita.', tom: met.ab >= met.enc ? 'bom' : 'atencao', info: 'aberturasAno' },
+      met.cresc === null ? null : { pergunta: 'O número de empresas está crescendo?', resposta: (met.cresc >= 0 ? 'Sim, ' : 'Não, ') + P.pct(met.cresc) + ' ao ano',
+        texto: 'Média anual de ' + anos[I22] + ' a ' + anos[COMPLETO] + ', com ' + P.num(met.ativas) + ' empresas ativas hoje.', tom: met.cresc >= 0 ? 'bom' : 'atencao', info: 'cresc' },
+      met.mei === null ? null : { pergunta: 'Quem empreende?', resposta: P.pct(met.mei) + ' são MEI',
+        texto: 'MEI é o negócio de uma pessoa só, com faturamento limitado. Quanto maior a fatia, mais o mercado local é de autônomos e pequenos prestadores.', tom: 'neutro', info: 'meiNegocio' },
+      !topSec ? null : { pergunta: 'Onde estão as empresas?', resposta: SECOES[topSec[0]] || 'Não informado',
+        texto: 'É o setor com mais empresas: ' + P.num(topSec[1]) + ' (' + P.pct(100 * topSec[1] / agg.est[ULT]) + ' do total).', tom: 'neutro' }
+    ]);
     document.getElementById('kpis').innerHTML = k;
     document.getElementById('nota-outros').innerHTML = met.outros === null ? '' :
       'Fora desses números: <strong>' + P.num(met.outros) + '</strong> CNPJs ativos de condomínios, associações, igrejas, órgãos públicos e holdings, que não são empresas em atividade no bairro.';

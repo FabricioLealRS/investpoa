@@ -32,6 +32,25 @@
   P.numero = function (valor, rotulo, classe, info) {
     return '<div class="numero ' + (classe || '') + '"><div class="v">' + valor + '</div><div class="r">' + rotulo + P.info(info) + '</div></div>';
   };
+  // Sinais: respostas diretas, em linguagem comum, para quem decide (empreendedor ou investidor).
+  // item: { pergunta, resposta, texto, tom: 'bom' | 'atencao' | 'neutro', info }
+  P.sinais = function (id, titulo, itens) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var seta = { bom: '▲', atencao: '▼', neutro: '●' };
+    el.innerHTML = '<h2 class="sinais-titulo">' + P.esc(titulo) + '</h2><div class="sinais-grade">' + itens.filter(Boolean).map(function (i) {
+      var tom = i.tom || 'neutro';
+      return '<article class="sinal tom-' + tom + '"><span class="sinal-ico" aria-hidden="true">' + seta[tom] + '</span><h3>' + P.esc(i.pergunta) + P.info(i.info) + '</h3>' +
+        '<b class="sinal-resp">' + P.esc(i.resposta) + '</b><p>' + P.esc(i.texto) + '</p></article>';
+    }).join('') + '</div>';
+  };
+  // Gráficos e mapas criados com a seção recolhida precisam se ajustar quando ela abre.
+  document.addEventListener('toggle', function (e) {
+    if (e.target.classList && e.target.classList.contains('aprofundar') && e.target.open) {
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 400);
+    }
+  }, true);
   P.lista = function (pares, total) {
     return '<ul class="lista">' + pares.map(function (p) {
       return '<li><span>' + P.esc(p[0]) + '</span><span>' + P.fmt.format(p[1]) +

@@ -96,7 +96,7 @@
     fechar();
     history.replaceState(null, '', location.pathname + '#' + codigo);
     desenhar(g);
-    if (rolar) document.getElementById('kpis').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (rolar) document.getElementById('sinais').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function desenhar(g) {
@@ -119,6 +119,17 @@
         (massa(g) && S.massa_cidade ? ', ' + P.fmt1.format(100 * massa(g) / S.massa_cidade) + '% da cidade' : ''), '', 'setorMassa');
     document.getElementById('kpis').innerHTML = kP +
       '<details class="kpis-mais"><summary>Mais indicadores do setor: aberturas, idade, MEI, empregos, capital e massa salarial</summary><div class="kpis">' + kM + '</div></details>';
+
+    P.sinais('sinais', 'Em resumo: ' + g.n, [
+      cr === null ? null : { pergunta: 'O setor está crescendo?', resposta: cr >= 0.5 ? 'Sim, ' + P.pct(cr) + ' ao ano' : (cr <= -0.5 ? 'Está encolhendo, ' + P.pct(cr) + ' ao ano' : 'Estável, ' + P.pct(cr) + ' ao ano'),
+        texto: 'Empresas ativas de ' + anos[iIni] + ' a ' + anos[iFim] + '. A cidade, no mesmo período: ' + P.pct(cidadeCresc) + ' ao ano.', tom: cr >= cidadeCresc ? 'bom' : (cr < 0 ? 'atencao' : 'neutro'), info: 'setorCresc' },
+      sv3 === null ? null : { pergunta: 'As empresas sobrevivem?', resposta: Math.round(sv3) + ' de cada 100 seguem após 3 anos',
+        texto: 'De cada 100 empresas abertas, é quanto continua ativa três anos depois. Média da cidade: ' + Math.round(cidadeSv3) + '.', tom: sv3 >= cidadeSv3 ? 'bom' : 'atencao', info: 'setorSv3' },
+      { pergunta: 'Qual o tamanho do setor?', resposta: P.num(at) + ' empresas',
+        texto: P.pct(100 * at / totalAtivas) + ' das empresas da cidade' + (v ? ', com ' + P.num(v) + ' empregos formais.' : '.'), tom: 'neutro', info: 'setorAtivas' },
+      s12 === null ? null : { pergunta: 'O setor gera vagas?', resposta: s12 >= 0 ? 'Sim, saldo de ' + sinal(s12) + ' vagas' : 'Perdeu ' + P.num(Math.abs(s12)) + ' vagas',
+        texto: 'Saldo de empregos com carteira em 12 meses' + (g.caged && g.caged[2] ? '. Quem foi contratado agora recebe, na mediana, ' + reais(g.caged[2]) + '.' : '.'), tom: s12 >= 0 ? 'bom' : 'atencao', info: 'setorSaldo' }
+    ]);
 
     // Porte das empresas: o setor ao lado da cidade, em % das empresas ativas.
     if (g.portes) {

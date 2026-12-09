@@ -44,8 +44,12 @@
     </div>
   </header>
 
+  <section class="sinais" id="sinais" aria-live="polite"></section>
+
   <div class="cartao" style="margin-bottom:16px"><h3 data-info="leitura">Leitura do momento</h3><ul class="metodo" id="leitura"></ul></div>
 
+  <details class="aprofundar" id="aprofundar">
+    <summary><b>Ver os números, gráficos e tabelas</b><span>Para quem quer se aprofundar: séries, comparações e tabelas para baixar</span></summary>
   <div class="kpis" id="kpis"></div>
 
 
@@ -60,6 +64,8 @@
     <div class="cartao"><h3 data-info="comparacaoAberturas">Porto Alegre, RS e Brasil lado a lado</h3><p class="nota">As aberturas aqui contam todos os estabelecimentos do cadastro de CNPJ (matriz e filiais, qualquer natureza), a mesma regra nos três recortes: por isso o número de Porto Alegre é maior que o de "empresas" do resto do site. <span id="nota-comparacao"></span></p><div class="tabela-rolagem" id="t-comparacao"></div></div>
   </section>
   <div class="cartao"><h3 data-info="tabelaMensal">Números por mês</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-mensal"></div></div>
+
+  </details>
 
   <p class="rodape">Fontes: Novo CAGED (Ministério do Trabalho e Emprego) e Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>. Dados gerados em <span id="gerado"></span>.</p>
 </main>
