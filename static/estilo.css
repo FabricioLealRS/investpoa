@@ -1107,7 +1107,15 @@ table.comp-atividades td small { color: var(--apagado); }
 .link-botao { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--marca); font: inherit; text-decoration: underline; cursor: pointer; }
 .link-botao:hover:not(:disabled) { background: none; color: var(--marca-escura); }
 .info-pop.info-pop-fixo { position: fixed; }
-table.comp-atividades tbody td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; min-width: 130px; box-shadow: 1px 0 0 var(--linha); }
-table.comp-atividades tbody tr:nth-child(even) td:first-child { background: #f7f9fd; }
-table.comp-atividades tbody tr.sec td:first-child { background: var(--marca-clara); box-shadow: none; }
-table.comp-atividades thead th:first-child { position: sticky; left: 0; z-index: 2; }
+table.comp-fixa tbody td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; min-width: 130px; box-shadow: 1px 0 0 var(--linha); }
+table.comp-fixa tbody tr:nth-child(even) td:first-child { background: #f7f9fd; }
+table.comp-fixa tbody tr.sec td:first-child { background: var(--marca-clara); box-shadow: none; }
+table.comp-fixa thead th:first-child { position: sticky; left: 0; z-index: 2; }
+
+/* Mapa: comparação de até 4 bairros (A a D), cada um com sua cor */
+table.comp-bairros thead th { vertical-align: top; min-width: 110px; }
+table.comp .ext { font-size: .7rem; vertical-align: 1px; }
+table.comp .ext-max { color: #1d5f8a; }
+table.comp .ext-min { color: #8a5a00; }
+.nota.aviso-limite { padding: 6px 9px; border-radius: 7px; background: #fff6e4; color: #6b4a00; }
+.chip-bairro { max-width: 100%; }

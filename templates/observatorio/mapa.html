@@ -78,9 +78,9 @@
       </section>
 
       <section class="bloco" id="comparacao">
-        <h2>Comparar bairros</h2>
+        <h2 data-info="compararBairros">Comparar bairros</h2>
         <div id="chips" class="chips"></div>
-        <p class="nota">Escolha um bairro e adicione à comparação.</p>
+        <p class="nota" id="nota-comparacao" aria-live="polite">Escolha um bairro no mapa ou na lista e adicione à comparação (até 4).</p>
         <div class="botoes">
           <button type="button" id="adicionar-bairro" class="leve" disabled>Adicionar bairro</button>
           <button type="button" id="abrir-comparar" disabled>Comparar bairros</button>
@@ -130,6 +130,7 @@
   <div class="dlg-topo"><h2 id="titulo-comparar">Comparação de bairros</h2>
     <form method="dialog"><button class="discreto escuro" aria-label="Fechar">Fechar</button></form></div>
   <div id="tabela-comparar" class="rolagem"></div>
+  <p class="nota" id="legenda-comparar" hidden><span class="ext ext-max">▲</span> maior e <span class="ext ext-min">▼</span> menor valor de cada linha entre os bairros escolhidos. Só descreve: não indica qual bairro é melhor nem onde abrir um negócio.</p>
   <p class="nota">As empresas contadas são todas as ativas do bairro. Os números de empresas com a mesma atividade e de parecidas usam as atividades escolhidas no painel.</p>
 </dialog>
 
