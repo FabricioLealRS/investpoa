@@ -63,6 +63,12 @@
     atividades: { t: 'Atividades mais comuns', f: ['cnpj'], m: 'As subclasses da CNAE com mais empresas ativas no bairro.', c: 'Contagem pela atividade principal do estabelecimento.', k: ENDERECO, a: 'setores' },
     atvIgual: { t: 'Empresas com a mesma atividade', f: ['cnpj'], m: 'Empresas ativas com a mesma subclasse CNAE da atividade escolhida.', c: 'Contagem pela atividade principal, por bairro.', k: 'Descreve onde a atividade está; não é recomendação de onde abrir. ' + ENDERECO, a: 'setores' },
     atvParecida: { t: 'Empresas parecidas', f: ['cnpj'], m: 'Empresas ativas do mesmo grupo da CNAE (3 primeiros dígitos) da atividade escolhida.', c: 'Contagem pela atividade principal, por bairro, sem as de mesma subclasse.', k: 'Atividades do mesmo grupo podem atender públicos bem diferentes.', a: 'setores' },
+    atividadesEscolhidas: { t: 'Atividades escolhidas (até 4)', f: ['cnpj'], m: 'As atividades (subclasses da CNAE) que o mapa mostra bairro a bairro e que a tabela compara lado a lado na cidade.', c: 'Escolha até 4 pelo nome ou pelo código CNAE; cada uma ganha um número e uma cor. No mapa, pinte por uma delas de cada vez no seletor "Pintar o mapa por".', k: 'Descreve onde as atividades estão e como andam na cidade; não é ranking de bairros nem recomendação de onde abrir. ' + ENDERECO, a: 'comparar-atividades' },
+    atvCidade: { t: 'Empresas ativas com a mesma atividade, na cidade', f: ['cnpj'], m: 'Quantas empresas ativas têm a atividade escolhida como principal em Porto Alegre.', c: 'Soma, em todos os bairros, das empresas ativas com a mesma subclasse CNAE; na coluna Cidade, todas as empresas com bairro identificado.', k: 'Empresas sem bairro identificado ficam de fora. ' + ATIVO, a: 'comparar-atividades' },
+    atvGrupo: { t: 'Grupo da CNAE', f: ['cnpj'], m: 'O grupo (3 primeiros dígitos da CNAE) a que pertence a atividade escolhida.', c: 'Os números abaixo desta linha são do grupo inteiro, na cidade: o painel não guarda aberturas, encerramentos, MEI, sobrevivência e empregos por subclasse.', k: 'Atividades do mesmo grupo mostram os mesmos números, e um grupo pode juntar negócios bem diferentes.', a: 'comparar-atividades' },
+    atvAberturas: { t: 'Aberturas do grupo no ano', f: ['cnpj'], m: 'Empresas do grupo da atividade abertas no último ano completo, na cidade.', c: 'Contagem pela data de início de atividade, de 1º de janeiro a 31 de dezembro; inclui empresas sem bairro identificado.', k: 'Abrir um CNPJ não quer dizer que o negócio começou a operar de fato.', a: 'comparar-atividades' },
+    atvEncerramentos: { t: 'Encerramentos declarados do grupo no ano', f: ['cnpj'], m: 'Baixas pedidas pelas empresas do grupo da atividade no último ano completo; entre parênteses, em % das empresas ativas no fim do ano anterior.', c: 'Contagem pela data da situação cadastral, com o motivo classificado como encerramento.', k: 'Não inclui baixas de ofício e inaptidões feitas pela Receita em lote; parte dos negócios fecha sem dar baixa.', a: 'comparar-atividades' },
+    atvSobrev: { t: 'Sobrevivência do grupo em 3 anos', f: ['cnpj'], m: 'De cada 100 empresas do grupo abertas desde 2019, quantas seguiam ativas 3 anos depois, na cidade inteira.', c: 'Todas as coortes que já completaram 3 anos somadas, MEI e demais juntos; sem dado com menos de 20 empresas acompanhadas.', k: 'Saídas administrativas contam como fechamento, então é um piso. Só na cidade: não há sobrevivência por atividade em cada bairro.', a: 'comparar-atividades' },
     estoque: { t: 'Empresas ativas no fim de cada ano', f: ['cnpj'], m: 'O número de empresas ativas em 31 de dezembro de cada ano; o último ponto é a edição do cadastro.', c: 'Empresa ativa na data: aberta antes e sem saída do cadastro até ela.', k: 'Empresas que voltaram a ficar ativas depois de uma baixa aparecem pela situação atual.', a: 'aberturas-saidas' },
     fluxo: { t: 'Aberturas e saídas, por motivo', f: ['cnpj'], m: 'Aberturas e saídas do cadastro a cada ano, com as saídas separadas pelo motivo.', c: 'Aberturas pela data de início; saídas pela data da situação cadastral e o motivo da tabela da Receita.', k: 'Saídas administrativas em lote não indicam crise no ano em que aparecem.', a: 'aberturas-saidas' },
     taxas: { t: 'Ritmo de aberturas e encerramentos', f: ['cnpj'], m: 'Aberturas e encerramentos em proporção ao tamanho do estoque.', c: 'Aberturas (ou encerramentos declarados) no ano ÷ empresas ativas no fim do ano anterior.', k: 'O total de saídas oscila com as limpezas do cadastro.', a: 'aberturas-saidas' },
@@ -168,7 +174,8 @@
   var ALIAS = { ativas: 'empresas', idade: 'idadeMedia', meiNeg: 'meiNegocio', meiSrv: 'meiServico' };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function def(chave) { return DEF[ALIAS[chave] || chave] || null; }
+  // Chaves com sufixo (por exemplo atvIgual_5611201, uma camada do mapa por atividade) usam a definição da parte antes do _.
+  function def(chave) { var k = ALIAS[chave] || chave; return DEF[k] || DEF[String(k).split('_')[0]] || null; }
 
   var Info = window.Info = { DEF: DEF, FONTES: FONTES };
   Info.b = function (chave) {
@@ -201,13 +208,19 @@
       '</dl><a class="info-link" href="metodologia#' + esc(d.a) + '">Ver na metodologia</a>';
   }
   function posicionar(botao) {
+    // Dentro de uma janela modal (dialog), o quadro vai junto com ela e fica fixo na tela.
+    var host = botao.closest('dialog[open]') || document.body;
+    if (pop.parentNode !== host) host.appendChild(pop);
+    var fixo = host !== document.body;
+    pop.classList.toggle('info-pop-fixo', fixo);
     if (window.matchMedia('(max-width: 640px)').matches) { pop.style.left = pop.style.top = ''; return; }
     var r = botao.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
     var y = r.bottom + 8;
     if (y + h > window.innerHeight - 8 && r.top - h - 8 > 8) y = r.top - h - 8;
-    pop.style.left = (x + window.scrollX) + 'px';
-    pop.style.top = (y + window.scrollY) + 'px';
+    if (fixo) y = Math.max(8, Math.min(y, window.innerHeight - h - 8));  // fixo na tela: não pode sair dela
+    pop.style.left = (x + (fixo ? 0 : window.scrollX)) + 'px';
+    pop.style.top = (y + (fixo ? 0 : window.scrollY)) + 'px';
   }
   function chaveDo(botao) {
     var sel = botao.getAttribute('data-info-select');

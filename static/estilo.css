@@ -1089,3 +1089,25 @@ dialog > form { margin-top: 15px; }
 
 .indicadores-inicio .sinais-grade { margin-top: 6px; }
 .indicadores-inicio .sinal { animation-delay: .05s; }
+
+/* Mapa: até 4 atividades escolhidas, cada uma com número e cor */
+.contador-atv { float: right; color: var(--apagado); font-weight: 500; font-size: .8rem; }
+.selo-atv { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-weight: 750; font-size: .78rem; vertical-align: middle; }
+.chips-atv:not(:empty) { margin: 8px 0 2px; }
+.chip-atv { max-width: 100%; min-width: 0; }
+.chip-atv .chip-nome { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
+.chip-atv .chip-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-atv .chip-nome small { color: var(--apagado); font-size: .75rem; }
+.chip-atv { width: 100%; }
+.escolhida.aviso-limite { padding: 6px 9px; border-radius: 7px; background: #fff6e4; color: #6b4a00; }
+table.comp-atv td small.cod-atv { display: block; margin: 2px 0 0 27px; color: var(--apagado); font-size: .78rem; }
+table.comp-atv td:first-child { min-width: 200px; }
+table.comp-atividades thead th { vertical-align: top; min-width: 120px; }
+table.comp-atividades td small { color: var(--apagado); }
+.link-botao { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--marca); font: inherit; text-decoration: underline; cursor: pointer; }
+.link-botao:hover:not(:disabled) { background: none; color: var(--marca-escura); }
+.info-pop.info-pop-fixo { position: fixed; }
+table.comp-atividades tbody td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; min-width: 130px; box-shadow: 1px 0 0 var(--linha); }
+table.comp-atividades tbody tr:nth-child(even) td:first-child { background: #f7f9fd; }
+table.comp-atividades tbody tr.sec td:first-child { background: var(--marca-clara); box-shadow: none; }
+table.comp-atividades thead th:first-child { position: sticky; left: 0; z-index: 2; }
