@@ -519,7 +519,7 @@
   function cartao(titulo, corpo, cls) {
     return '<section class="cartao-ficha ' + (cls || '') + '"><h4>' + titulo + '</h4>' + corpo + '</section>';
   }
-  function tecnico(html) { return html ? '<details class="tecnico"><summary>Como ler estes números</summary>' + html + '</details>' : ''; }
+  function tecnico(html) { return html ? '<div class="tecnico"><h4>Como ler estes números</h4>' + html + '</div>' : ''; }
   function sinaisBairro(m) {
     var seta = { bom: '▲', atencao: '▼', neutro: '●' };
     var itens = [];
@@ -611,12 +611,12 @@
       h += cartao('Mercado de trabalho formal (RAIS ' + E.ano_rais + ')', '<p class="dica">Sem dados de emprego formal para este bairro.</p>');
     }
     var pf = E.perfil;
-    h += '<details class="cartao-ficha larga contexto" open><summary>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</summary>' +
+    h += '<div class="cartao-ficha larga contexto"><h4>Contexto de Porto Alegre: saldo de empregos e perfil dos trabalhadores</h4>' +
       '<h5>Saldo de empregos por mês' + info('saldoMes') + '</h5>' + barrasSaldo() +
       '<p class="nota">Admissões menos desligamentos (Novo CAGED), da cidade inteira: o CAGED não está separado por bairro neste painel.</p>' +
       '<h5>Perfil dos trabalhadores' + info('perfil') + '</h5><p class="nota">Vínculos formais da cidade; a RAIS não está separada por bairro neste painel.</p>' +
       '<div class="ficha-grade"><div><h5>Sexo</h5>' + percentuais(pf.sexo) + '<h5>Faixa etária</h5>' + percentuais(pf.faixa_etaria) + '</div>' +
-      '<div><h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego) + '</div></div></details>';
+      '<div><h5>Escolaridade</h5>' + percentuais(pf.escolaridade) + '<h5>Tempo no emprego</h5>' + percentuais(pf.tempo_emprego) + '</div></div></div>';
     return h;
   }
   // ------------------------------------------------------------------ seleção
