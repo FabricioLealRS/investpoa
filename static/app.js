@@ -487,9 +487,36 @@
     return '<section class="cartao-ficha ' + (cls || '') + '"><h4>' + titulo + '</h4>' + corpo + '</section>';
   }
   function tecnico(html) { return html ? '<details class="tecnico"><summary>Como ler estes números</summary>' + html + '</details>' : ''; }
+  function sinaisBairro(m) {
+    var seta = { bom: '▲', atencao: '▼', neutro: '●' };
+    var itens = [];
+    var cidMil = 1000 * R.total_ativas / popCidade, cidEmp = popComEmprego ? 100 * vinculosCidade / popComEmprego : null;
+    if (m.empregosMorador !== null && m.empregosMorador !== undefined && cidEmp) {
+      var e = m.empregosMorador, nome = e > 100 ? 'Polo de trabalho' : e >= cidEmp ? 'Mistura moradia e trabalho' : e < cidEmp / 2 ? 'Bairro residencial' : 'Mais residencial que a cidade';
+      itens.push({ p: 'Tem movimento de gente durante o dia?', r: nome, t: fmt1.format(e) + ' empregos formais para cada 100 moradores (cidade: ' + fmt1.format(cidEmp) + '). Bairros com muitos empregos recebem gente de fora para trabalhar.', tom: 'neutro', i: 'empregosMorador' });
+    }
+    if (m.empresasMil !== null && m.empresasMil !== undefined) {
+      itens.push({ p: 'Há muita empresa para o tamanho do bairro?', r: m.empresasMil >= cidMil ? 'Sim, ' + fmt1.format(m.empresasMil) + ' por mil moradores' : 'Menos que a cidade: ' + fmt1.format(m.empresasMil) + ' por mil moradores',
+        t: 'Cidade: ' + fmt1.format(cidMil) + '. Quanto mais alto, mais o bairro vive de comércio e serviços.', tom: 'neutro', i: 'empresasMil' });
+    }
+    if (m.cresc !== null && m.cresc !== undefined && cidadeEmp.cresc !== null) {
+      itens.push({ p: 'Os negócios estão crescendo?', r: (m.cresc >= 0 ? 'Sim, ' : 'Não, ') + fmt1.format(m.cresc) + '% ao ano',
+        t: 'Média anual das empresas ativas desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.', tom: m.cresc >= cidadeEmp.cresc ? 'bom' : (m.cresc < 0 ? 'atencao' : 'neutro'), i: 'cresc' });
+    }
+    if (m.aberturas !== null && m.aberturas !== undefined && m.pop) {
+      var ab = 1000 * m.aberturas / m.pop, abCid = 1000 * soma(T.bairros.map(function (b) { return b.ab ? b.ab[b.ab.length - 1] : 0; })) / popCidade;
+      itens.push({ p: 'Estão abrindo negócios por aqui?', r: fmt.format(m.aberturas) + ' aberturas em 12 meses',
+        t: fmt1.format(ab) + ' por mil moradores.', tom: 'neutro', i: 'aberturas' });
+    }
+    if (!itens.length) return '';
+    return '<section class="sinais"><h2 class="sinais-titulo">Em resumo</h2><div class="sinais-grade">' + itens.map(function (x) {
+      return '<article class="sinal tom-' + x.tom + '"><span class="sinal-ico" aria-hidden="true">' + seta[x.tom] + '</span><h3>' + esc(x.p) + info(x.i) + '</h3><b class="sinal-resp">' + esc(x.r) + '</b><p>' + esc(x.t) + '</p></article>';
+    }).join('') + '</div></section>';
+  }
   function htmlMedidas(m) {
     var h = '<div class="ficha-topo"><div><h3>' + esc(m.titulo) + '</h3><p class="nota">' + esc(m.sub) + '</p></div>' +
       '<div class="ficha-acoes"><button type="button" class="leve" data-acao="comparar">Adicionar à comparação</button><button type="button" class="leve" data-acao="voltar">↑ Voltar ao mapa</button></div></div>';
+    h += sinaisBairro(m);
     h += '<div class="numeros destaque">';
     ['pop', 'empresas', 'empresasMil', 'aberturas', 'idadeMedia'].forEach(function (id) { h += numeroInd(m, id, true); });
     if (m.vinculos !== undefined) h += numeroInd(m, 'vinculos', false);
@@ -502,7 +529,7 @@
       h += '<p class="aviso-ficha">Bairro com mais empregos que moradores: aqui, empresas por morador mede um polo de trabalho, não a oferta para quem mora.</p>';
     }
     h += blocoAtividade(m);
-    h += '<div class="ficha-grade">';
+    h += '<details class="aprofundar aprofundar-bairro"><summary><b>Ver setores, porte, idade e emprego do bairro</b><span>Para quem quer se aprofundar</span></summary><div class="ficha-grade">';
     h += cartao('Setores com mais empresas' + info('secoes'), listaHtml(maiores(m.secoes, 6).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas));
     h += cartao('Atividades mais comuns' + info('atividades'), listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas));
     h += cartao('Empresas por porte' + info('portes'), portesHtml(m.portes, m.empresas));
@@ -517,7 +544,7 @@
     }
     h += blocoTrabalho(m);
     h += '</div>';
-    return h + tecnico(notas + (E && E.cobertura_bairros && m.vinculos !== undefined ? '<p class="nota">Empregos localizados pelo CEP do estabelecimento (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro). A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>' : ''));
+    return h + '</details>' + tecnico(notas + (E && E.cobertura_bairros && m.vinculos !== undefined ? '<p class="nota">Empregos localizados pelo CEP do estabelecimento (' + fmt1.format(E.cobertura_bairros) + '% dos vínculos da cidade têm bairro). A remuneração é a esperada pelas atividades e portes do bairro (médias da cidade), não o salário pago no bairro.</p>' : ''));
   }
   function barrasSaldo() {
     var meses = E.caged.meses.map(function (x) { return { mes: x[0], saldo: x[1] - x[2] }; });

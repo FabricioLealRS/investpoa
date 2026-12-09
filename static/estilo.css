@@ -1082,3 +1082,7 @@ dialog > form { margin-top: 15px; }
 .aprofundar[open] > summary { border-bottom: 1px solid var(--linha); margin-bottom: 14px; }
 .aprofundar > :not(summary) { margin-inline: 14px; }
 .aprofundar > .tabs, .aprofundar > .abas { margin-top: 0; }
+
+.ficha .sinais { width: auto; margin: 14px 0; }
+.aprofundar-bairro { margin: 14px 0; }
+.aprofundar-bairro > .ficha-grade { margin: 0 14px 14px; }
