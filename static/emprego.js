@@ -33,17 +33,18 @@
   function cboFmt(c) { return c.length === 6 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
   var Rk = RP || R;  // números do setor privado quando houver: a administração pública distorce média e desigualdade
   var sufixo = RP ? ' no setor privado' : '';
-  document.getElementById('kpis').innerHTML =
-    P.numero(P.num(E.vinculos_ativos), 'vínculos formais ativos (RAIS ' + E.ano_rais + ')', '', 'vinculos') +
-    (E.vinculos_publicos ? P.numero(P.pct(100 * E.vinculos_publicos / E.vinculos_ativos), 'dos vínculos na administração pública', '', 'vinculosPublicos') : '') +
-    P.numero(P.num(empregadores || E.estabelecimentos), empregadores ? 'empregadores (estabelecimentos com empregados)' : 'estabelecimentos na RAIS ' + E.ano_rais, '', 'empregadores') +
+  var kpisPrincipais = P.numero(P.num(E.vinculos_ativos), 'vínculos formais ativos (RAIS ' + E.ano_rais + ')', '', 'vinculos') +
     P.numero(P.reais.format(Rk.p50), 'remuneração mediana' + sufixo + ' (metade ganha menos)', '', 'remMediana') +
+    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)', '', 'saldo12') +
+    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses', '', 'salarioAdmissao') : '');
+  var kpisMais = (E.vinculos_publicos ? P.numero(P.pct(100 * E.vinculos_publicos / E.vinculos_ativos), 'dos vínculos na administração pública', '', 'vinculosPublicos') : '') +
+    P.numero(P.num(empregadores || E.estabelecimentos), empregadores ? 'empregadores (estabelecimentos com empregados)' : 'estabelecimentos na RAIS ' + E.ano_rais, '', 'empregadores') +
     P.numero(P.reais.format(Rk.media), 'remuneração média' + sufixo, '', 'remMediaCidade') +
     P.numero(P.fmt2.format(Rk.gini), 'índice de Gini da remuneração' + sufixo, '', 'gini') +
     P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo, '', 'p90p10') +
-    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)', '', 'saldo12') +
-    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses', '', 'salarioAdmissao') : '') +
     (E.massa ? P.numero(milhoes(E.massa), 'massa salarial mensal dos empregos formais (RAIS ' + E.ano_rais + ')', '', 'massa') : '');
+  document.getElementById('kpis').innerHTML = kpisPrincipais +
+    '<details class="kpis-mais"><summary>Mais indicadores: desigualdade, administração pública e massa salarial</summary><div class="kpis">' + kpisMais + '</div></details>';
 
   function pares(lista) { return { labels: lista.map(function (x) { return x[0]; }), data: lista.map(function (x) { return x[1]; }) }; }
   function barraH(id, lista, cor, titulo) {

@@ -98,13 +98,13 @@
       : '<strong>' + sel.length + ' bairro' + (sel.length > 1 ? 's' : '') + '</strong> · ' + P.esc(sel.slice(0, 6).map(function (b) { return b.n; }).join(', ')) +
         (sel.length > 6 ? ' e mais ' + (sel.length - 6) : '');
     var k = P.numero(P.num(met.ativas), 'empresas ativas (' + mesEdicao() + ')', '', 'empresas') +
-      P.numero(P.pct(met.cresc), 'crescimento médio por ano, ' + anos[I22] + ' a ' + anos[COMPLETO], '', 'cresc') +
       P.numero(P.num(met.ab), 'aberturas em ' + anos[COMPLETO], '', 'aberturasAno') +
       P.numero(P.num(met.enc), 'encerramentos declarados em ' + anos[COMPLETO], '', 'encerramentos') +
-      P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
+      P.numero(P.pct(met.cresc), 'crescimento médio por ano, ' + anos[I22] + ' a ' + anos[COMPLETO], '', 'cresc') +
+      '<details class="kpis-mais"><summary>Mais indicadores: saídas administrativas, tipos de MEI e idade</summary><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
       P.numero(P.pct(met.meiNeg), 'são MEI fora das atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiNegocio') +
       P.numero(P.pct(met.meiSrv), 'são MEI em atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiServico') +
-      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia');
+      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></details>';
     document.getElementById('kpis').innerHTML = k;
     document.getElementById('nota-outros').innerHTML = met.outros === null ? '' :
       'Fora desses números: <strong>' + P.num(met.outros) + '</strong> CNPJs ativos de condomínios, associações, igrejas, órgãos públicos e holdings, que não são empresas em atividade no bairro.';
