@@ -59,19 +59,19 @@
 
   <div class="kpis" id="kpis"></div>
 
-  <div class="cartao" style="margin-bottom:16px"><h3>Leitura do setor</h3><ul class="metodo" id="leitura"></ul></div>
+  <div class="cartao" style="margin-bottom:16px"><h3 data-info="setorLeitura">Leitura do setor</h3><ul class="metodo" id="leitura"></ul></div>
 
   <div class="grade2">
-    <div class="cartao"><h3>Empresas ativas no fim de cada ano</h3><p class="nota">Estoque do setor; o último ponto é a edição mais recente do cadastro.</p><div class="g"><canvas id="g-estoque"></canvas></div></div>
-    <div class="cartao"><h3>Aberturas e encerramentos por ano</h3><p class="nota">Encerramento pedido pela empresa e saída administrativa (baixa de ofício, inaptidão, suspensão) aparecem separados.</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
-    <div class="cartao"><h3>Quantas sobrevivem</h3><p class="nota">De cada 100 empresas abertas desde 2019, quantas seguiam ativas 1, 2, 3 e 5 anos depois, separando quem abriu como MEI. Linha tracejada: a cidade.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
-    <div class="cartao"><h3>Onde o setor está</h3><p class="nota">Empresas do setor por mil moradores em cada bairro. Bairros de comércio e escritórios, com poucos moradores, aparecem com números altos.</p><div id="mapa-setor" class="mapa-painel"></div></div>
+    <div class="cartao"><h3 data-info="setorEstoque">Empresas ativas no fim de cada ano</h3><p class="nota">Estoque do setor; o último ponto é a edição mais recente do cadastro.</p><div class="g"><canvas id="g-estoque"></canvas></div></div>
+    <div class="cartao"><h3 data-info="setorFluxo">Aberturas e encerramentos por ano</h3><p class="nota">Encerramento pedido pela empresa e saída administrativa (baixa de ofício, inaptidão, suspensão) aparecem separados.</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
+    <div class="cartao"><h3 data-info="setorSobrev">Quantas sobrevivem</h3><p class="nota">De cada 100 empresas abertas desde 2019, quantas seguiam ativas 1, 2, 3 e 5 anos depois, separando quem abriu como MEI. Linha tracejada: a cidade.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
+    <div class="cartao"><h3 data-info="setorMapa">Onde o setor está</h3><p class="nota">Empresas do setor por mil moradores em cada bairro. Bairros de comércio e escritórios, com poucos moradores, aparecem com números altos.</p><div id="mapa-setor" class="mapa-painel"></div></div>
   </div>
-  <div class="cartao"><h3>Bairros com mais empresas do setor</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem tabela-media" id="t-bairros"></div></div>
+  <div class="cartao"><h3 data-info="setorBairros">Bairros com mais empresas do setor</h3><p class="nota">Clique no título de uma coluna para ordenar e no nome do bairro para ver o retrato dele.</p><div class="tabela-rolagem tabela-media" id="t-bairros"></div></div>
 
   <section class="comparar-setores" aria-labelledby="titulo-comparar">
     <div class="cartao">
-      <h3 id="titulo-comparar">Comparar setores</h3>
+      <h3 id="titulo-comparar" data-info="compararSetores">Comparar setores</h3>
       <p class="nota">Setores com pelo menos 30 empresas ativas. Clique em um setor para ver o retrato completo; clique no título de uma coluna para ordenar.</p>
       <div class="filtro-tabela">
         <label for="filtro-secao">Grande área</label>
@@ -131,6 +131,8 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="{% url 'dados_js' arquivo='setores' %}"></script>
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
+{{ edicoes_dados|json_script:"edicoes-dados" }}
+<script src="{% static 'info.js' %}"></script>
 <script src="{% static 'painel.js' %}"></script>
 <script src="{% static 'setores.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>

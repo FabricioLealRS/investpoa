@@ -45,15 +45,15 @@
 
   <div class="kpis" id="kpis"></div>
 
-  <div class="cartao" style="margin-bottom:16px"><h3>Leitura do momento</h3><ul class="metodo" id="leitura"></ul></div>
+  <div class="cartao" style="margin-bottom:16px"><h3 data-info="leitura">Leitura do momento</h3><ul class="metodo" id="leitura"></ul></div>
 
   <div class="grade2">
-    <div class="cartao"><h3>Empregos com carteira: saldo acumulado em 12 meses</h3><p class="nota">Admissões menos desligamentos nos 12 meses até cada mês (CAGED). Somar 12 meses tira o efeito de dezembro e das safras.</p><div class="g"><canvas id="g-caged12"></canvas></div></div>
-    <div class="cartao"><h3>Aberturas de empresas por mês</h3><p class="nota">Empresas (sem condomínios, entidades e órgãos) que começaram a funcionar no mês, separando as que nasceram MEI. Linha: média dos últimos 12 meses.</p><div class="g"><canvas id="g-aberturas"></canvas></div></div>
-    <div class="cartao"><h3>Saídas do cadastro por mês e motivo</h3><p class="nota">Encerramento pedido pela empresa, saída administrativa (Receita em lote) e reorganização. Picos de saída administrativa são limpeza do cadastro, não crise.</p><div class="g"><canvas id="g-saidas"></canvas></div></div>
-    <div class="cartao"><h3>Empregos por setor nos últimos 12 meses</h3><p class="nota">Saldo do CAGED por seção da CNAE.</p><div class="g"><canvas id="g-setores12"></canvas></div></div>
+    <div class="cartao"><h3 data-info="saldo12">Empregos com carteira: saldo acumulado em 12 meses</h3><p class="nota">Admissões menos desligamentos nos 12 meses até cada mês (CAGED). Somar 12 meses tira o efeito de dezembro e das safras.</p><div class="g"><canvas id="g-caged12"></canvas></div></div>
+    <div class="cartao"><h3 data-info="aberturasMes">Aberturas de empresas por mês</h3><p class="nota">Empresas (sem condomínios, entidades e órgãos) que começaram a funcionar no mês, separando as que nasceram MEI. Linha: média dos últimos 12 meses.</p><div class="g"><canvas id="g-aberturas"></canvas></div></div>
+    <div class="cartao"><h3 data-info="saidasMes">Saídas do cadastro por mês e motivo</h3><p class="nota">Encerramento pedido pela empresa, saída administrativa (Receita em lote) e reorganização. Picos de saída administrativa são limpeza do cadastro, não crise.</p><div class="g"><canvas id="g-saidas"></canvas></div></div>
+    <div class="cartao"><h3 data-info="cagedSetor">Empregos por setor nos últimos 12 meses</h3><p class="nota">Saldo do CAGED por seção da CNAE.</p><div class="g"><canvas id="g-setores12"></canvas></div></div>
   </div>
-  <div class="cartao"><h3>Números por mês</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-mensal"></div></div>
+  <div class="cartao"><h3 data-info="tabelaMensal">Números por mês</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-mensal"></div></div>
 
   <p class="rodape">Fontes: Novo CAGED (Ministério do Trabalho e Emprego) e Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>. Dados gerados em <span id="gerado"></span>.</p>
 </main>
@@ -104,6 +104,8 @@
 <script src="{% url 'dados_js' arquivo='emprego' %}"></script>
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
+{{ edicoes_dados|json_script:"edicoes-dados" }}
+<script src="{% static 'info.js' %}"></script>
 <script src="{% static 'painel.js' %}"></script>
 <script src="{% static 'conjuntura.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>

@@ -99,16 +99,16 @@
     var v = vinculos(g), tam = tamanhoMedio(g), s12 = saldo12(g);
     document.getElementById('setor-resumo').innerHTML = '<strong>' + P.esc(g.n) + '</strong><br><span class="nota">Grupo ' + g.c + ' da CNAE · ' + P.esc(S.secoes[g.s] || '') + '</span>';
     document.getElementById('kpis').innerHTML =
-      P.numero(P.num(at), 'empresas ativas (' + P.fmt1.format(100 * at / totalAtivas) + '% da cidade)') +
-      P.numero(cr === null ? '–' : (cr >= 0 ? '+' : '−') + P.fmt1.format(Math.abs(cr)) + '%', 'crescimento médio por ano, ' + anos[iIni] + ' a ' + anos[iFim] + ' (cidade: ' + P.pct(cidadeCresc) + ')') +
-      P.numero(P.num(aberturasMedias(g)), 'aberturas por ano, em média (' + anos[iIni + 1] + ' a ' + anos[iFim] + ')') +
-      P.numero(sv3 === null ? '–' : P.fmt.format(Math.round(sv3)) + ' de 100', 'seguiam ativas 3 anos após abrir (cidade: ' + Math.round(cidadeSv3) + ')') +
-      P.numero(g.idade_media === null ? '–' : P.fmt1.format(g.idade_media) + ' anos', 'idade média das empresas ativas') +
-      P.numero(P.pct(mei), 'são MEI' + (srv >= 1 ? ' (' + P.pct(srv) + ' prestam serviço a empresas)' : '')) +
-      P.numero(P.num(v), 'empregos formais (RAIS ' + S.ano_rais + ')' + (tam ? ', ' + P.fmt1.format(tam) + ' por empregador' : '')) +
-      P.numero(g.rais && g.rais[3] ? reais(g.rais[3]) : '–', 'remuneração mediana mensal (RAIS ' + S.ano_rais + ')') +
-      P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(S.caged_periodo[1])) +
-      P.numero(g.caged && g.caged[2] ? reais(g.caged[2]) : '–', 'salário mediano de admissão (12 meses)');
+      P.numero(P.num(at), 'empresas ativas (' + P.fmt1.format(100 * at / totalAtivas) + '% da cidade)', '', 'setorAtivas') +
+      P.numero(cr === null ? '–' : (cr >= 0 ? '+' : '−') + P.fmt1.format(Math.abs(cr)) + '%', 'crescimento médio por ano, ' + anos[iIni] + ' a ' + anos[iFim] + ' (cidade: ' + P.pct(cidadeCresc) + ')', '', 'setorCresc') +
+      P.numero(P.num(aberturasMedias(g)), 'aberturas por ano, em média (' + anos[iIni + 1] + ' a ' + anos[iFim] + ')', '', 'setorAberturas') +
+      P.numero(sv3 === null ? '–' : P.fmt.format(Math.round(sv3)) + ' de 100', 'seguiam ativas 3 anos após abrir (cidade: ' + Math.round(cidadeSv3) + ')', '', 'setorSv3') +
+      P.numero(g.idade_media === null ? '–' : P.fmt1.format(g.idade_media) + ' anos', 'idade média das empresas ativas', '', 'setorIdade') +
+      P.numero(P.pct(mei), 'são MEI' + (srv >= 1 ? ' (' + P.pct(srv) + ' em atividades de serviço a empresas, estimativa pela CNAE)' : ''), '', 'mei') +
+      P.numero(P.num(v), 'empregos formais (RAIS ' + S.ano_rais + ')' + (tam ? ', ' + P.fmt1.format(tam) + ' por empregador' : ''), '', 'setorEmpregos') +
+      P.numero(g.rais && g.rais[3] ? reais(g.rais[3]) : '–', 'remuneração mediana mensal (RAIS ' + S.ano_rais + ')', '', 'setorRem') +
+      P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(S.caged_periodo[1]), '', 'setorSaldo') +
+      P.numero(g.caged && g.caged[2] ? reais(g.caged[2]) : '–', 'salário mediano de admissão (12 meses)', '', 'salarioAdmissao');
 
     // Leitura automática: só descreve, com comparação à cidade.
     var f = [];
@@ -172,11 +172,11 @@
     }
     var linhas = g.bairros.map(function (x) { return { c: x[0], n: S.bairros[x[0]] ? S.bairros[x[0]][0] : x[0], v: x[1], pop: populacao[x[0]] }; });
     P.tabela('t-bairros', [
-      { t: 'Bairro', v: function (r) { return r.n; }, esq: true },
+      { t: 'Bairro', v: function (r) { return r.n; }, f: function (x, r) { return '<a href="bairros#' + encodeURIComponent(r.c) + '">' + P.esc(x) + '</a>'; }, esq: true },
       { t: 'Empresas do setor', v: function (r) { return r.v; }, f: P.num },
       { t: '% das empresas do setor com bairro', v: function (r) { return localizadas ? 100 * r.v / localizadas : null; }, f: P.pct },
       { t: 'Por mil moradores', v: function (r) { return r.pop ? 1000 * r.v / r.pop : null; }, f: function (x) { return x === null ? '–' : P.fmt1.format(x); } }
-    ], linhas, { i: 1, d: -1 });
+    ], linhas, { i: 1, d: -1 }, 'setor-' + g.c + '-bairros');
   }
 
   // ------------------------------------------------------------------ tabela de comparação
@@ -200,7 +200,7 @@
   ];
   function tabelaSetores() {
     var l = selSecao.value;
-    P.tabela('t-setores', colunas, grupos.filter(function (g) { return ativas(g) >= MIN_EMPRESAS && (!l || g.s === l); }), { i: 1, d: -1 });
+    P.tabela('t-setores', colunas, grupos.filter(function (g) { return ativas(g) >= MIN_EMPRESAS && (!l || g.s === l); }), { i: 1, d: -1 }, 'setores-porto-alegre');
   }
   selSecao.addEventListener('change', tabelaSetores);
   document.getElementById('t-setores').addEventListener('click', function (e) {

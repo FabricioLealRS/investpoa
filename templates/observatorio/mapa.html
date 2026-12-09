@@ -52,7 +52,7 @@
           <select id="bairro">
             <option value="">Selecione na lista ou no mapa</option>
           </select>
-          <label for="colorir">Indicador no mapa</label>
+          <label for="colorir">Indicador no mapa <button type="button" class="info-i" data-info-select="colorir" aria-label="Sobre o indicador escolhido no mapa">i</button></label>
           <select id="colorir"></select>
         </section>
 
@@ -128,7 +128,7 @@
     <li><strong>Empresas:</strong> Cadastro Nacional da Pessoa Jurídica, dados abertos da Receita Federal, edição de <span id="sobre-competencia"></span>. Contam os estabelecimentos (matrizes e filiais) ativos com endereço em Porto Alegre e natureza jurídica empresarial, pela atividade principal. Condomínios, associações, igrejas, órgãos públicos e holdings aparecem à parte.</li>
     <li><strong>População, domicílios e idade:</strong> Censo 2022 do IBGE, por setor censitário, somado pelo código de bairro do IBGE. A faixa de 20 a 59 anos é a parte dos moradores com essa idade.</li>
     <li><strong>Aberturas e idade das empresas:</strong> pela data de início de atividade no cadastro. Aberturas são as dos últimos 12 meses até a edição; a idade média conta os anos desde o início até a edição.</li>
-    <li><strong>Tipos de negócio:</strong> MEI e Simples pelas datas de opção e exclusão. O MEI aparece dividido entre negócio próprio e prestação de serviço a empresas (atividades típicas de quem trabalha para um contratante ou por aplicativo).</li>
+    <li><strong>Tipos de negócio:</strong> MEI e Simples pelas datas de opção e exclusão. O MEI aparece dividido, por estimativa pela atividade (CNAE), entre os que estão em atividades típicas de serviço a empresas (de quem trabalha para um contratante ou por aplicativo: indício de possível pejotização, não certeza) e os que estão fora delas (o que não prova negócio próprio).</li>
     <li><strong>Crescimento e fechamentos:</strong> o crescimento é a variação média anual das empresas ativas entre 2022 e o último ano completo. Encerramento declarado é a baixa pedida pela própria empresa; o saldo do cadastro inclui também baixas e inaptidões feitas pela Receita em lote.</li>
     <li><strong>Emprego e remuneração:</strong> RAIS (vínculos formais) e Novo CAGED (admissões e desligamentos), do Ministério do Trabalho e Emprego. Os empregos do bairro são localizados pelo CEP do estabelecimento, e a remuneração é a esperada pelas atividades e portes do bairro. O saldo mensal e o perfil dos trabalhadores são os de Porto Alegre inteira.</li>
     <li><strong>Bairros:</strong> <span id="sobre-malha"></span>.</li>
@@ -149,6 +149,8 @@
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='emprego' %}"></script>
+{{ edicoes_dados|json_script:"edicoes-dados" }}
+<script src="{% static 'info.js' %}"></script>
 <script src="{% static 'app.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>
 <script src="{% static 'efeitos-mapa.js' %}"></script>

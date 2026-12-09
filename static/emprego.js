@@ -26,15 +26,15 @@
   var Rk = RP || R;  // números do setor privado quando houver: a administração pública distorce média e desigualdade
   var sufixo = RP ? ' no setor privado' : '';
   document.getElementById('kpis').innerHTML =
-    P.numero(P.num(E.vinculos_ativos), 'vínculos formais ativos (RAIS ' + E.ano_rais + ')') +
-    (E.vinculos_publicos ? P.numero(P.pct(100 * E.vinculos_publicos / E.vinculos_ativos), 'dos vínculos na administração pública') : '') +
-    P.numero(P.num(empregadores || E.estabelecimentos), empregadores ? 'empregadores (estabelecimentos com empregados)' : 'estabelecimentos na RAIS ' + E.ano_rais) +
-    P.numero(P.reais.format(Rk.p50), 'remuneração mediana' + sufixo + ' (metade ganha menos)') +
-    P.numero(P.reais.format(Rk.media), 'remuneração média' + sufixo) +
-    P.numero(P.fmt2.format(Rk.gini), 'índice de Gini da remuneração' + sufixo) +
-    P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo) +
-    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)') +
-    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses') : '');
+    P.numero(P.num(E.vinculos_ativos), 'vínculos formais ativos (RAIS ' + E.ano_rais + ')', '', 'vinculos') +
+    (E.vinculos_publicos ? P.numero(P.pct(100 * E.vinculos_publicos / E.vinculos_ativos), 'dos vínculos na administração pública', '', 'vinculosPublicos') : '') +
+    P.numero(P.num(empregadores || E.estabelecimentos), empregadores ? 'empregadores (estabelecimentos com empregados)' : 'estabelecimentos na RAIS ' + E.ano_rais, '', 'empregadores') +
+    P.numero(P.reais.format(Rk.p50), 'remuneração mediana' + sufixo + ' (metade ganha menos)', '', 'remMediana') +
+    P.numero(P.reais.format(Rk.media), 'remuneração média' + sufixo, '', 'remMediaCidade') +
+    P.numero(P.fmt2.format(Rk.gini), 'índice de Gini da remuneração' + sufixo, '', 'gini') +
+    P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo, '', 'p90p10') +
+    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)', '', 'saldo12') +
+    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses', '', 'salarioAdmissao') : '');
 
   function pares(lista) { return { labels: lista.map(function (x) { return x[0]; }), data: lista.map(function (x) { return x[1]; }) }; }
   function barraH(id, lista, cor, titulo) {
@@ -150,11 +150,11 @@
       var r2 = P.pearson(c.map(function (b) { return renda[b.c]; }), c.map(function (b) { return b.m; }));
       var estRais = empregadores || E.estabelecimentos;
       document.getElementById('kpis-cruz').innerHTML =
-        P.numero(P.num(totalCnpj), 'empresas ativas no cadastro de CNPJ') +
-        P.numero(P.num(estRais), empregadores ? 'empregadores na RAIS (estabelecimentos com empregados)' : 'estabelecimentos na RAIS') +
-        P.numero(P.pct(100 * Math.max(0, totalCnpj - estRais) / totalCnpj), 'das empresas sem empregado declarado (ordem de grandeza)') +
-        P.numero(r1b === null ? '–' : P.fmt2.format(r1b), 'correlação entre empresas e empregos formais (' + a.length + ' bairros)') +
-        P.numero(r2 === null ? '–' : P.fmt2.format(r2), 'correlação entre renda dos moradores e remuneração dos empregos (' + c.length + ' bairros)');
+        P.numero(P.num(totalCnpj), 'empresas ativas no cadastro de CNPJ', '', 'empresas') +
+        P.numero(P.num(estRais), empregadores ? 'empregadores na RAIS (estabelecimentos com empregados)' : 'estabelecimentos na RAIS', '', 'empregadores') +
+        P.numero(P.pct(100 * Math.max(0, totalCnpj - estRais) / totalCnpj), 'das empresas sem empregado declarado (ordem de grandeza)', '', 'semEmpregado') +
+        P.numero(r1b === null ? '–' : P.fmt2.format(r1b), 'correlação entre empresas e empregos formais (' + a.length + ' bairros)', '', 'correlacao') +
+        P.numero(r2 === null ? '–' : P.fmt2.format(r2), 'correlação entre renda dos moradores e remuneração dos empregos (' + c.length + ' bairros)', '', 'correlacao');
       function disp(id, pts, tx, ty, log, rx, ry) {
         var esc = { x: { title: { display: true, text: tx } }, y: { title: { display: true, text: ty } } };
         if (log) { esc.x.type = 'logarithmic'; esc.y.type = 'logarithmic'; }

@@ -57,58 +57,58 @@
 
   <section id="aba-geral">
     <div class="grade2">
-      <div class="cartao"><h3>Admissões e desligamentos por mês</h3><p class="nota">Empregos formais (CAGED).</p><div class="g"><canvas id="g-caged"></canvas></div></div>
-      <div class="cartao"><h3>Saldo de empregos por mês</h3><p class="nota">Admissões menos desligamentos.</p><div class="g"><canvas id="g-saldo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="admDeslig">Admissões e desligamentos por mês</h3><p class="nota">Empregos formais (CAGED).</p><div class="g"><canvas id="g-caged"></canvas></div></div>
+      <div class="cartao"><h3 data-info="saldoMes">Saldo de empregos por mês</h3><p class="nota">Admissões menos desligamentos.</p><div class="g"><canvas id="g-saldo"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Números por mês</h3><div class="tabela-rolagem" id="t-caged"></div></div>
+    <div class="cartao"><h3 data-info="tabelaCaged">Números por mês</h3><div class="tabela-rolagem" id="t-caged"></div></div>
   </section>
 
   <section id="aba-bairros" hidden>
     <p class="aviso">Os números por bairro são <strong>estimativas</strong>: o estabelecimento é localizado pelo CEP. Entram só os CEPs que ficam inteiros num bairro, e bairros com poucos estabelecimentos ficam sem valor. A remuneração do bairro é a <strong>esperada</strong> pelas atividades e portes que existem nele (médias da cidade), não o salário pago ali.</p>
     <div class="grade2">
-      <div class="cartao"><h3>Polos de emprego</h3><p class="nota">Empregos formais por 100 moradores. Acima de 100, o bairro recebe gente de fora para trabalhar; perto de zero, é um bairro-dormitório. Bairros com menos de 500 moradores ficam de fora.</p><div class="g alto"><canvas id="g-polos"></canvas></div></div>
-      <div class="cartao"><h3>Empregos por morador no mapa</h3><p class="nota">A mesma medida, para a cidade inteira.</p><div id="mapa-polos" class="mapa-painel"></div></div>
+      <div class="cartao"><h3 data-info="empregosMorador">Polos de emprego</h3><p class="nota">Empregos formais por 100 moradores. Acima de 100, o bairro recebe gente de fora para trabalhar; perto de zero, é um bairro-dormitório. Bairros com menos de 500 moradores ficam de fora.</p><div class="g alto"><canvas id="g-polos"></canvas></div></div>
+      <div class="cartao"><h3 data-info="empregosMorador">Empregos por morador no mapa</h3><p class="nota">A mesma medida, para a cidade inteira.</p><div id="mapa-polos" class="mapa-painel"></div></div>
     </div>
     <div class="grade2">
-      <div class="cartao"><h3>Vínculos formais por bairro</h3><p class="nota">Os 20 bairros com mais empregos formais (no local de trabalho).</p><div class="g alto"><canvas id="g-bairros"></canvas></div></div>
-      <div class="cartao"><h3>Remuneração esperada dos empregos</h3><p class="nota">Os 20 bairros com maior remuneração esperada, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
+      <div class="cartao"><h3 data-info="vinculosBairro">Vínculos formais por bairro</h3><p class="nota">Os 20 bairros com mais empregos formais (no local de trabalho).</p><div class="g alto"><canvas id="g-bairros"></canvas></div></div>
+      <div class="cartao"><h3 data-info="remMedia">Remuneração esperada dos empregos</h3><p class="nota">Os 20 bairros com maior remuneração esperada, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
+    <div class="cartao"><h3 data-info="bairrosEmprego">Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
   </section>
 
   <section id="aba-perfil" hidden>
     <div class="grade2">
-      <div class="cartao"><h3>Por sexo</h3><div class="g"><canvas id="g-sexo"></canvas></div></div>
-      <div class="cartao"><h3>Por faixa etária</h3><div class="g"><canvas id="g-idade"></canvas></div></div>
-      <div class="cartao"><h3>Por escolaridade</h3><div class="g"><canvas id="g-escolaridade"></canvas></div></div>
-      <div class="cartao"><h3>Por tempo no emprego</h3><div class="g"><canvas id="g-tempo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="perfil">Por sexo</h3><div class="g"><canvas id="g-sexo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="perfil">Por faixa etária</h3><div class="g"><canvas id="g-idade"></canvas></div></div>
+      <div class="cartao"><h3 data-info="perfil">Por escolaridade</h3><div class="g"><canvas id="g-escolaridade"></canvas></div></div>
+      <div class="cartao"><h3 data-info="perfil">Por tempo no emprego</h3><div class="g"><canvas id="g-tempo"></canvas></div></div>
     </div>
   </section>
 
   <section id="aba-remuneracao" hidden>
-    <div class="cartao" style="margin-bottom:16px"><h3>Com e sem a administração pública</h3><p class="nota">Servidores públicos são cerca de um quinto dos vínculos da cidade e ganham, em média, bem mais que o setor privado. Para quem vai contratar, a referência é a linha sem a administração pública.</p><div class="tabela-rolagem" id="t-remcomp"></div></div>
+    <div class="cartao" style="margin-bottom:16px"><h3 data-info="remComp">Com e sem a administração pública</h3><p class="nota">Servidores públicos são cerca de um quinto dos vínculos da cidade e ganham, em média, bem mais que o setor privado. Para quem vai contratar, a referência é a linha sem a administração pública.</p><div class="tabela-rolagem" id="t-remcomp"></div></div>
     <div class="grade2">
-      <div class="cartao"><h3>Quanto ganham, em salários mínimos</h3><p class="nota">Remuneração média do ano de cada vínculo.</p><div class="g"><canvas id="g-faixas"></canvas></div></div>
-      <div class="cartao"><h3>Média e mediana por sexo</h3><div class="g"><canvas id="g-remsexo"></canvas></div></div>
-      <div class="cartao"><h3>Remuneração média por tempo no emprego</h3><div class="g"><canvas id="g-remtempo"></canvas></div></div>
-      <div class="cartao"><h3>Remuneração média por setor</h3><div class="g alto"><canvas id="g-remsetor"></canvas></div></div>
+      <div class="cartao"><h3 data-info="faixasSm">Quanto ganham, em salários mínimos</h3><p class="nota">Remuneração média do ano de cada vínculo.</p><div class="g"><canvas id="g-faixas"></canvas></div></div>
+      <div class="cartao"><h3 data-info="remSexo">Média e mediana por sexo</h3><div class="g"><canvas id="g-remsexo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="remTempo">Remuneração média por tempo no emprego</h3><div class="g"><canvas id="g-remtempo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="remSetor">Remuneração média por setor</h3><div class="g alto"><canvas id="g-remsetor"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Por setor</h3><div class="tabela-rolagem" id="t-remsetor"></div></div>
+    <div class="cartao"><h3 data-info="remSetor">Por setor</h3><div class="tabela-rolagem" id="t-remsetor"></div></div>
   </section>
 
   <section id="aba-setores" hidden>
     <div class="grade2">
-      <div class="cartao"><h3>Vínculos formais por setor</h3><p class="nota">Empregos em 31 de dezembro de <span class="ano-rais"></span>.</p><div class="g alto"><canvas id="g-vinsetor"></canvas></div></div>
-      <div class="cartao"><h3>Saldo de empregos por setor</h3><p class="nota">Admissões menos desligamentos nos últimos 12 meses (CAGED).</p><div class="g alto"><canvas id="g-cagedsetor"></canvas></div></div>
+      <div class="cartao"><h3 data-info="vinculosSetor">Vínculos formais por setor</h3><p class="nota">Empregos em 31 de dezembro de <span class="ano-rais"></span>.</p><div class="g alto"><canvas id="g-vinsetor"></canvas></div></div>
+      <div class="cartao"><h3 data-info="cagedSetor">Saldo de empregos por setor</h3><p class="nota">Admissões menos desligamentos nos últimos 12 meses (CAGED).</p><div class="g alto"><canvas id="g-cagedsetor"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Por setor</h3><p class="nota">Grandes áreas da CNAE. Para um ramo específico (restaurantes, software, construção…), com sobrevivência das empresas e salário de admissão, veja a página <a href="setores">Setores</a>.</p><div class="tabela-rolagem" id="t-setores"></div></div>
+    <div class="cartao"><h3 data-info="vinculosSetor">Por setor</h3><p class="nota">Grandes áreas da CNAE. Para um ramo específico (restaurantes, software, construção…), com sobrevivência das empresas e salário de admissão, veja a página <a href="setores">Setores</a>.</p><div class="tabela-rolagem" id="t-setores"></div></div>
   </section>
 
   <section id="aba-cruzamento" hidden>
     <div class="kpis" id="kpis-cruz"></div>
     <div class="grade2">
-      <div class="cartao"><h3>Empresas ativas × vínculos formais</h3><p class="nota">Cada ponto é um bairro. Eixos em escala logarítmica.</p><div class="g alto"><canvas id="g-cruz1"></canvas></div></div>
-      <div class="cartao"><h3>Renda dos moradores × remuneração dos empregos</h3><p class="nota">Renda média do responsável pelo domicílio (Censo 2022) e remuneração média estimada dos empregos do bairro (RAIS).</p><div class="g alto"><canvas id="g-cruz2"></canvas></div></div>
+      <div class="cartao"><h3 data-info="cruzEmpresas">Empresas ativas × vínculos formais</h3><p class="nota">Cada ponto é um bairro. Eixos em escala logarítmica.</p><div class="g alto"><canvas id="g-cruz1"></canvas></div></div>
+      <div class="cartao"><h3 data-info="cruzRenda">Renda dos moradores × remuneração dos empregos</h3><p class="nota">Renda média do responsável pelo domicílio (Censo 2022) e remuneração média estimada dos empregos do bairro (RAIS).</p><div class="g alto"><canvas id="g-cruz2"></canvas></div></div>
     </div>
     <div class="cartao"><h3>Como ler</h3>
       <ul class="metodo">
@@ -172,6 +172,8 @@
 <script src="{% url 'dados_js' arquivo='emprego' %}"></script>
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
+{{ edicoes_dados|json_script:"edicoes-dados" }}
+<script src="{% static 'info.js' %}"></script>
 <script src="{% static 'painel.js' %}"></script>
 <script src="{% static 'emprego.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>

@@ -44,7 +44,7 @@
   </header>
 
   <div class="grade2">
-    <div class="cartao">
+    <div class="cartao" id="empresa">
       <h3>Empresa</h3>
       <p>Conta como empresa o estabelecimento (matriz ou filial) com endereço em Porto Alegre e <strong>natureza jurídica empresarial</strong> (códigos 2xxx da Receita). Ficam fora dos números de empresas, e aparecem à parte como <em>outros CNPJs</em>:</p>
       <ul class="metodo">
@@ -54,17 +54,17 @@
       </ul>
       <p class="nota">Um CNPJ ativo não garante que o negócio esteja funcionando: muitas empresas paradas continuam ativas por anos até a Receita agir.</p>
     </div>
-    <div class="cartao">
+    <div class="cartao" id="tipos-negocio">
       <h3>Tipos de negócio</h3>
       <ul class="metodo">
-        <li><strong>MEI de negócio próprio:</strong> microempreendedor individual com clientes próprios (comércio, alimentação, beleza, reparos, obras e demais atividades).</li>
-        <li><strong>MEI que presta serviço a empresas:</strong> MEI em atividades típicas de quem trabalha de forma contínua para um contratante ou por aplicativo. Muitas vezes substitui um emprego com carteira (pejotização). A lista está abaixo; é uma convenção revisável, não uma afirmação sobre cada CNPJ.</li>
+        <li id="tipos-mei"><strong>MEI fora das atividades típicas de serviço a empresas (estimativa pela CNAE):</strong> microempreendedor individual cuja atividade registrada não está na lista abaixo (comércio, alimentação, beleza, reparos, obras e demais). É uma estimativa pela atividade: não prova que o MEI tenha clientes próprios nem que seja um negócio próprio.</li>
+        <li><strong>MEI em atividades típicas de serviço a empresas (estimativa pela CNAE):</strong> MEI em atividades típicas de quem trabalha de forma contínua para um contratante ou por aplicativo. É um indício de possível pejotização (MEI no lugar de um emprego com carteira), não uma certeza: a Receita não informa para quem o MEI trabalha. A lista está abaixo; é uma convenção revisável, não uma afirmação sobre cada CNPJ.</li>
         <li><strong>Micro e pequenas no Simples:</strong> optantes pelo Simples Nacional que não são MEI.</li>
         <li><strong>Fora do Simples:</strong> empresas médias e grandes, ou que optaram por lucro presumido ou real.</li>
       </ul>
       <p class="nota">MEI e Simples em cada data vêm das datas de opção e de exclusão. A Receita guarda só o último período de opção de cada empresa: quem entrou e saiu do MEI mais de uma vez aparece só no último período.</p>
     </div>
-    <div class="cartao">
+    <div class="cartao" id="aberturas-saidas">
       <h3>Aberturas, saídas e sobrevivência</h3>
       <ul class="metodo">
         <li><strong>Abertura:</strong> data de início de atividade do estabelecimento.</li>
@@ -76,7 +76,7 @@
       </ul>
       <p class="nota">O motivo vem da tabela de motivos da Receita. A classificação usa a descrição de cada motivo: termos de encerramento ({{ c.palavras_encerramento|join:", "|lower }}) e de reorganização ({{ c.palavras_reorganizacao|join:", "|lower }}); o resto é saída administrativa. A tabela completa, com o tipo de saída de cada motivo, está no fim da página.</p>
     </div>
-    <div class="cartao">
+    <div class="cartao" id="emprego-renda">
       <h3>Emprego e renda</h3>
       <ul class="metodo">
         <li><strong>Empregos formais:</strong> vínculos ativos em 31 de dezembro na RAIS, no local de trabalho. Não inclui informais nem conta própria.</li>
@@ -84,10 +84,10 @@
         <li><strong>Administração pública:</strong> vínculos de natureza jurídica pública. Remuneração e desigualdade são mostradas com e sem eles, porque numa capital os servidores puxam a média para cima.</li>
         <li><strong>Empregos por 100 moradores:</strong> mostra polos de trabalho (acima de 100) e bairros-dormitório (perto de zero). Bairros de comércio e escritórios têm muitas empresas por morador sem que isso diga algo sobre quem mora lá.</li>
         <li><strong>Emprego por bairro:</strong> pelo CEP do estabelecimento; só CEPs inteiros em um bairro. A remuneração do bairro é a <em>esperada</em> pela mistura de atividades e portes (médias da cidade), não o salário observado.</li>
-        <li><strong>CAGED:</strong> admissões e desligamentos com carteira. A conjuntura usa somas de 12 meses para tirar o efeito sazonal.</li>
+        <li id="caged"><strong>CAGED:</strong> admissões e desligamentos com carteira. A conjuntura usa somas de 12 meses para tirar o efeito sazonal.</li>
       </ul>
     </div>
-    <div class="cartao">
+    <div class="cartao" id="setores">
       <h3>Setores</h3>
       <ul class="metodo">
         <li><strong>Setor:</strong> grupo da CNAE 2.0, os três primeiros dígitos da atividade principal (por exemplo, 561 = restaurantes e outros serviços de alimentação). É a mesma regra de "atividades parecidas" do mapa. Nomes dos grupos: tabela oficial do IBGE.</li>
@@ -98,7 +98,7 @@
       </ul>
       <p class="nota">Os números descrevem o setor na cidade. Não são recomendação de investimento nem previsão para um negócio em particular.</p>
     </div>
-    <div class="cartao">
+    <div class="cartao" id="moradores-renda">
       <h3>Moradores e renda</h3>
       <ul class="metodo">
         <li><strong>Censo 2022 (IBGE):</strong> cada setor censitário é somado ao bairro do seu código IBGE; só setor sem bairro conhecido é dividido pela área.</li>
@@ -106,7 +106,7 @@
         <li><strong>Endereço fiscal:</strong> o bairro de uma empresa é o do endereço no cadastro. MEI costuma registrar a casa do dono; muitas empresas usam o endereço do contador ou de um escritório virtual.</li>
       </ul>
     </div>
-    <div class="cartao">
+    <div class="cartao" id="datas-fontes">
       <h3>Datas de cada fonte</h3>
       {% if edicoes %}
       <ul class="metodo">
@@ -118,7 +118,7 @@
   </div>
 
   <div class="cartao" style="margin-bottom:16px">
-    <h3>Atividades consideradas "MEI que presta serviço a empresas"</h3>
+    <h3 id="lista-mei-servico">Atividades consideradas "MEI em atividades típicas de serviço a empresas"</h3>
     <p class="nota">Subclasses da CNAE. Só o MEI entra nesse grupo; empresas maiores nessas atividades continuam como empresas.</p>
     <div class="tabela-rolagem"><table class="tab"><thead><tr><th class="esq">CNAE</th><th class="esq">Atividade</th></tr></thead><tbody>
       {% for codigo, nome in c.mei_servico %}<tr><td class="esq">{{ codigo|slice:":4" }}-{{ codigo|slice:"4:5" }}/{{ codigo|slice:"5:" }}</td><td class="esq">{{ nome }}</td></tr>{% endfor %}
@@ -127,7 +127,7 @@
 
   {% if motivos %}
   <div class="cartao" style="margin-bottom:16px">
-    <h3>Motivos de situação cadastral da Receita</h3>
+    <h3 id="motivos">Motivos de situação cadastral da Receita</h3>
     <p class="nota">Vale para estabelecimentos baixados. Inaptos, suspensos e nulos são sempre saída administrativa.</p>
     <div class="tabela-rolagem"><table class="tab"><thead><tr><th class="esq">Código</th><th class="esq">Motivo</th><th class="esq">Conta como</th></tr></thead><tbody>
       {% for codigo, nome, tipo in motivos %}<tr><td class="esq">{{ codigo }}</td><td class="esq">{{ nome }}</td><td class="esq">{{ tipo }}</td></tr>{% endfor %}
@@ -136,7 +136,7 @@
   {% endif %}
 
   <div class="cartao">
-    <h3>O que o Invest POA não faz</h3>
+    <h3 id="limites">O que o Invest POA não faz</h3>
     <p>Só dados públicos e agregados: nenhum CNPJ, nome, endereço ou posição de empresa. O menor recorte é o bairro, e os números são descritivos.</p>
   </div>
 </main>

@@ -79,52 +79,52 @@
 
   <section id="aba-visao">
     <div class="grade2">
-      <div class="cartao"><h3>Empresas por porte</h3><p class="nota">Estabelecimentos ativos.</p><div class="g"><canvas id="g-portes"></canvas></div></div>
-      <div class="cartao"><h3>Idade das empresas</h3><p class="nota">Tempo desde o início de atividade.</p><div class="g"><canvas id="g-idades"></canvas></div></div>
-      <div class="cartao"><h3>Setores com mais empresas</h3><p class="nota">Participação no total de empresas ativas.</p><div class="g alto"><canvas id="g-setores"></canvas></div></div>
+      <div class="cartao"><h3 data-info="portes">Empresas por porte</h3><p class="nota">Estabelecimentos ativos.</p><div class="g"><canvas id="g-portes"></canvas></div></div>
+      <div class="cartao"><h3 data-info="idades">Idade das empresas</h3><p class="nota">Tempo desde o início de atividade.</p><div class="g"><canvas id="g-idades"></canvas></div></div>
+      <div class="cartao"><h3 data-info="secoes">Setores com mais empresas</h3><p class="nota">Participação no total de empresas ativas.</p><div class="g alto"><canvas id="g-setores"></canvas></div></div>
     </div>
   </section>
 
   <section id="aba-evolucao" hidden>
     <p class="aviso" id="aviso-anos"></p>
     <div class="grade2">
-      <div class="cartao"><h3>Empresas ativas no fim de cada ano</h3><div class="g"><canvas id="g-estoque"></canvas></div></div>
-      <div class="cartao"><h3>Aberturas e saídas do cadastro, por motivo</h3><p class="nota">Saídas separadas entre encerramento pedido pela empresa, saída administrativa (baixa de ofício, inaptidão, suspensão) e reorganização (incorporação, fusão, cisão).</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
-      <div class="cartao"><h3>Ritmo de aberturas e encerramentos</h3><p class="nota">Em % das empresas ativas no fim do ano anterior. O encerramento declarado é o sinal mais limpo de fechamento; o total de saídas oscila com as limpezas do cadastro.</p><div class="g"><canvas id="g-taxas"></canvas></div></div>
-      <div class="cartao"><h3>Variação do ano</h3><p class="nota">Quanto o número de empresas ativas variou em relação ao fim do ano anterior.</p><div class="g"><canvas id="g-variacao"></canvas></div></div>
+      <div class="cartao"><h3 data-info="estoque">Empresas ativas no fim de cada ano</h3><div class="g"><canvas id="g-estoque"></canvas></div></div>
+      <div class="cartao"><h3 data-info="fluxo">Aberturas e saídas do cadastro, por motivo</h3><p class="nota">Saídas separadas entre encerramento pedido pela empresa, saída administrativa (baixa de ofício, inaptidão, suspensão) e reorganização (incorporação, fusão, cisão).</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="taxas">Ritmo de aberturas e encerramentos</h3><p class="nota">Em % das empresas ativas no fim do ano anterior. O encerramento declarado é o sinal mais limpo de fechamento; o total de saídas oscila com as limpezas do cadastro.</p><div class="g"><canvas id="g-taxas"></canvas></div></div>
+      <div class="cartao"><h3 data-info="variacao">Variação do ano</h3><p class="nota">Quanto o número de empresas ativas variou em relação ao fim do ano anterior.</p><div class="g"><canvas id="g-variacao"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Números por ano</h3><div class="tabela-rolagem" id="t-evolucao"></div></div>
+    <div class="cartao"><h3 data-info="tabelaAnos">Números por ano</h3><div class="tabela-rolagem" id="t-evolucao"></div></div>
   </section>
 
   <section id="aba-tipos" hidden>
-    <p class="aviso"><strong>Nem todo CNPJ é um negócio.</strong> Muitos MEI são pessoas que prestam serviço contínuo a uma empresa (vendedores, apoio administrativo, TI, treinamento) ou trabalham por aplicativo, no lugar de um emprego com carteira. Eles aparecem separados aqui como <em>MEI que presta serviço a empresas</em>; a lista de atividades está na <a href="metodologia">metodologia</a>.</p>
+    <p class="aviso"><strong>Nem todo CNPJ é um negócio.</strong> Parte dos MEI são pessoas que prestam serviço contínuo a uma empresa (vendedores, apoio administrativo, TI, treinamento) ou trabalham por aplicativo, no lugar de um emprego com carteira. Aqui os MEI são separados <em>pela atividade registrada (CNAE)</em>: estar numa atividade típica de serviço a empresas é um indício de possível pejotização, não uma certeza, e estar fora dela não prova que o MEI seja um negócio próprio. É uma estimativa; a lista de atividades está na <a href="metodologia#tipos-mei">metodologia</a>.</p>
     <div class="grade2">
-      <div class="cartao"><h3>Empresas ativas por tipo</h3><p class="nota">MEI de negócio próprio, MEI que presta serviço a empresas, micro e pequenas do Simples e empresas fora do Simples, no fim de cada ano.</p><div class="g"><canvas id="g-regime"></canvas></div></div>
-      <div class="cartao"><h3>Peso de cada tipo</h3><p class="nota">Em % das empresas ativas. MEI e Simples contados pelas datas de opção e exclusão.</p><div class="g"><canvas id="g-pesomei"></canvas></div></div>
-      <div class="cartao"><h3>MEI: quem entra, quem cresce e quem fecha</h3><p class="nota">Sair do MEI e continuar ativa é, na maior parte, mudar de porte ou de regime: um sinal de crescimento, não de fechamento.</p><div class="g"><canvas id="g-meifluxo"></canvas></div></div>
-      <div class="cartao"><h3>Quem abre já como MEI</h3><p class="nota">Parte das aberturas do ano que já nasceram MEI.</p><div class="g"><canvas id="g-meinasce"></canvas></div></div>
+      <div class="cartao"><h3 data-info="tipos">Empresas ativas por tipo</h3><p class="nota">MEI fora e MEI dentro das atividades de serviço a empresas (estimativa pela CNAE), micro e pequenas do Simples e empresas fora do Simples, no fim de cada ano.</p><div class="g"><canvas id="g-regime"></canvas></div></div>
+      <div class="cartao"><h3 data-info="pesoTipo">Peso de cada tipo</h3><p class="nota">Em % das empresas ativas. MEI e Simples contados pelas datas de opção e exclusão.</p><div class="g"><canvas id="g-pesomei"></canvas></div></div>
+      <div class="cartao"><h3 data-info="meiFluxo">MEI: quem entra, quem cresce e quem fecha</h3><p class="nota">Sair do MEI e continuar ativa é, na maior parte, mudar de porte ou de regime: um sinal de crescimento, não de fechamento.</p><div class="g"><canvas id="g-meifluxo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="meiNasce">Quem abre já como MEI</h3><p class="nota">Parte das aberturas do ano que já nasceram MEI.</p><div class="g"><canvas id="g-meinasce"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Números por ano</h3><div class="tabela-rolagem" id="t-mei"></div></div>
+    <div class="cartao"><h3 data-info="tabelaAnos">Números por ano</h3><div class="tabela-rolagem" id="t-mei"></div></div>
   </section>
 
   <section id="aba-sobrevivencia" hidden>
     <p class="aviso"><strong>Sobrevivência</strong> é a parte das empresas abertas em um ano que ainda está ativa 1, 2, 3 e 5 anos depois. Mede o risco de um negócio novo melhor que a contagem de fechamentos, porque não depende da data em que a Receita registra a baixa. Mostra a cidade inteira, por setor; as saídas administrativas contam como fechamento, então as taxas são um piso.</p>
     <div class="grade2">
-      <div class="cartao"><h3>Ainda ativas, por ano de abertura</h3><p class="nota">Só aparecem horizontes já completos até a edição do cadastro.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
-      <div class="cartao"><h3>MEI e demais empresas</h3><p class="nota">Todas as coortes juntas.</p><div class="g"><canvas id="g-sobrevmei"></canvas></div></div>
+      <div class="cartao"><h3 data-info="sobrevivencia">Ainda ativas, por ano de abertura</h3><p class="nota">Só aparecem horizontes já completos até a edição do cadastro.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
+      <div class="cartao"><h3 data-info="sobrevMei">MEI e demais empresas</h3><p class="nota">Todas as coortes juntas.</p><div class="g"><canvas id="g-sobrevmei"></canvas></div></div>
     </div>
-    <div class="cartao"><h3>Por setor</h3><p class="nota">Todas as coortes desde 2019 juntas. Setor sem pelo menos 30 empresas acompanhadas fica sem dado.</p><div class="tabela-rolagem" id="t-sobrev"></div></div>
+    <div class="cartao"><h3 data-info="sobrevSetor">Por setor</h3><p class="nota">Todas as coortes desde 2019 juntas. Setor sem pelo menos 30 empresas acompanhadas fica sem dado.</p><div class="tabela-rolagem" id="t-sobrev"></div></div>
   </section>
 
   <section id="aba-detalhe" hidden>
-    <div class="cartao"><h3>Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
+    <div class="cartao"><h3 data-info="bairrosEmpresas">Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
     <div class="grade2" style="margin-top:14px">
-      <div class="cartao"><h3>Setores mais fortes</h3><p class="nota">Os cinco setores com mais empresas em cada um dos 10 maiores bairros escolhidos, em % do bairro.</p><div class="g alto"><canvas id="g-densidade"></canvas></div></div>
+      <div class="cartao"><h3 data-info="setoresFortes">Setores mais fortes</h3><p class="nota">Os cinco setores com mais empresas em cada um dos 10 maiores bairros escolhidos, em % do bairro.</p><div class="g alto"><canvas id="g-densidade"></canvas></div></div>
     </div>
   </section>
 
   <section id="aba-mapas" hidden>
-    <div class="barra-mapa"><label for="mapa-ind" style="margin:0">Colorir por</label><select id="mapa-ind"></select></div>
+    <div class="barra-mapa"><label for="mapa-ind" style="margin:0">Colorir por</label><select id="mapa-ind"></select><button type="button" class="info-i" data-info-select="mapa-ind" aria-label="Sobre o indicador escolhido no mapa">i</button></div>
     <div id="mapa-pan" class="mapa-painel"></div>
     <p class="nota">Os mapas sempre mostram a cidade inteira.</p>
   </section>
@@ -181,6 +181,8 @@
 <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='dados' %}"></script>
+{{ edicoes_dados|json_script:"edicoes-dados" }}
+<script src="{% static 'info.js' %}"></script>
 <script src="{% static 'painel.js' %}"></script>
 <script src="{% static 'panorama.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>

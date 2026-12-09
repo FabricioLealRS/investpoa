@@ -27,8 +27,10 @@
     return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
   };
 
-  P.numero = function (valor, rotulo, classe) {
-    return '<div class="numero ' + (classe || '') + '"><div class="v">' + valor + '</div><div class="r">' + rotulo + '</div></div>';
+  // info: chave do botão "i" (static/info.js) com fonte, data e metodologia do número.
+  P.info = function (chave) { return chave && window.Info ? ' ' + window.Info.b(chave) : ''; };
+  P.numero = function (valor, rotulo, classe, info) {
+    return '<div class="numero ' + (classe || '') + '"><div class="v">' + valor + '</div><div class="r">' + rotulo + P.info(info) + '</div></div>';
   };
   P.lista = function (pares, total) {
     return '<ul class="lista">' + pares.map(function (p) {
@@ -37,10 +39,44 @@
     }).join('') + '</ul>';
   };
 
+  // CSV para planilha (separador ";" e vírgula decimal, como o Excel em português), com os valores sem formatação.
+  P.csv = function (nome, cabecalho, linhas) {
+    var celula = function (v) {
+      if (v === null || v === undefined || (typeof v === 'number' && isNaN(v))) return '';
+      if (typeof v === 'number') return String(Math.round(v * 100) / 100).replace('.', ',');
+      v = String(v);
+      return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    var texto = [cabecalho].concat(linhas).map(function (l) { return l.map(celula).join(';'); }).join('\r\n');
+    var blob = new Blob(['\ufeff' + texto], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nome.replace(/[^\w.-]+/g, '-') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+
   // Tabela com cabeçalho que ordena. colunas: [{t, v(linha) -> número|texto, f(valor) -> texto, esq}]
-  P.tabela = function (alvo, colunas, linhas, ordemInicial) {
+  // Toda tabela ganha o botão "Baixar CSV" com as linhas na ordem em que estão (`arquivo` dá o nome; padrão: página + id).
+  P.tabela = function (alvo, colunas, linhas, ordemInicial, arquivo) {
     var el = typeof alvo === 'string' ? document.getElementById(alvo) : alvo;
     var ord = ordemInicial || { i: 0, d: 1 };
+    var ordenadas = [];
+    var barra = null;
+    arquivo = 'investpoa-' + (arquivo || ((location.pathname.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'inicio') + '-' + el.id.replace(/^t-/, '')));
+    if (arquivo) {
+      barra = el.previousElementSibling && el.previousElementSibling.classList.contains('baixar-csv') ? el.previousElementSibling : null;
+      if (!barra) {
+        barra = document.createElement('div');
+        barra.className = 'baixar-csv';
+        barra.innerHTML = '<button type="button" class="leve">Baixar CSV</button>';
+        el.parentNode.insertBefore(barra, el);
+      }
+      barra.querySelector('button').onclick = function () {
+        P.csv(arquivo, colunas.map(function (c) { return c.t; }), ordenadas.map(function (r) { return colunas.map(function (c) { return c.v(r); }); }));
+      };
+    }
     function desenhar() {
       var l = linhas.slice().sort(function (a, b) {
         var x = colunas[ord.i].v(a), y = colunas[ord.i].v(b);
@@ -48,6 +84,7 @@
         if (y === null || y === undefined) return -1;
         return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * ord.d;
       });
+      ordenadas = l;
       var h = '<table class="tab"><thead><tr>' + colunas.map(function (c, i) {
         return '<th class="' + (c.esq ? 'esq' : '') + '" data-i="' + i + '" tabindex="0" role="button" aria-label="Ordenar por ' + P.esc(c.t) + '">' + P.esc(c.t) +
           (ord.i === i ? (ord.d > 0 ? ' ▲' : ' ▼') : '') + '</th>';

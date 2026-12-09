@@ -12,7 +12,8 @@ Um mapa de Porto Alegre para quem tem ou quer abrir uma empresa.
   com a média da cidade, e colorir os bairros por um indicador. O que não é Porto Alegre fica coberto.
   Não há visão por local exato nem por raio: o menor nível é o bairro.
 - **Panorama das empresas** (`panorama`): evolução de 2019 até a última edição do cadastro (empresas ativas, aberturas,
-  saídas separadas por motivo), tipos de negócio (MEI de negócio próprio, MEI que presta serviço a empresas, Simples e demais),
+  saídas separadas por motivo), tipos de negócio (MEI fora e dentro das atividades típicas de serviço a
+  empresas, separados por estimativa pela CNAE, Simples e demais),
   sobrevivência por coorte e setor, tabela bairro a bairro e mapas. Dá para escolher um ou mais bairros.
 - **Emprego e renda** (`emprego`): vínculos formais da RAIS, perfil dos trabalhadores, remuneração com e sem a administração
   pública, setores, bairros (estimados pelo CEP), polos de emprego (empregos por 100 moradores), movimento mensal do CAGED e
@@ -23,8 +24,8 @@ Um mapa de Porto Alegre para quem tem ou quer abrir uma empresa.
   setor está. Uma tabela compara todos os setores. Só descreve: não indica onde abrir nem dá nota a setores ou lugares.
 - **Conjuntura** (`conjuntura`): saldo de empregos em 12 meses, aberturas e encerramentos de empresas por mês, MEI que
   cresceram e uma leitura automática do momento.
-- **Metodologia** (`metodologia`): o que cada número mede e não mede, a lista de atividades do "MEI que presta serviço a
-  empresas" e as datas de cada fonte.
+- **Metodologia** (`metodologia`): o que cada número mede e não mede, a lista de atividades do "MEI em atividades típicas de
+  serviço a empresas" e as datas de cada fonte.
 
 Leitura econômica do cadastro (detalhes em `observatorio/extracao/classificacao.py` e na página de Metodologia):
 - **Empresa:** natureza jurídica empresarial (2xxx), sem holdings. Condomínios, entidades e órgãos públicos são "outros CNPJs".

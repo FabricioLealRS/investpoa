@@ -37,13 +37,13 @@
   var desenq12 = M ? somaJanela(M.mei_desenq, um, 12) : null;
 
   document.getElementById('kpis').innerHTML =
-    P.numero(sinal(saldoMes[u]), 'saldo de empregos com carteira em ' + rotuloMes(meses[u][0])) +
-    P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(meses[u][0])) +
-    P.numero(estoque ? P.pct(100 * s12 / estoque) : '–', 'crescimento do emprego privado em 12 meses (sobre o estoque da RAIS ' + E.ano_rais + ')') +
-    P.numero(P.num(ab12), 'empresas abertas em 12 meses' + (M ? ' até ' + rotuloMes(mm[um]) : '')) +
-    P.numero(P.pct(variacao(ab12, ab12ant)), 'aberturas frente aos 12 meses anteriores') +
-    P.numero(P.num(enc12), 'encerramentos declarados em 12 meses') +
-    P.numero(P.num(desenq12), 'MEI que saíram do MEI e seguiram ativas em 12 meses (cresceram ou mudaram de regime)');
+    P.numero(sinal(saldoMes[u]), 'saldo de empregos com carteira em ' + rotuloMes(meses[u][0]), '', 'saldoMes') +
+    P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(meses[u][0]), '', 'saldo12') +
+    P.numero(estoque ? P.pct(100 * s12 / estoque) : '–', 'crescimento do emprego privado em 12 meses (sobre o estoque da RAIS ' + E.ano_rais + ')', '', 'crescEmprego') +
+    P.numero(P.num(ab12), 'empresas abertas em 12 meses' + (M ? ' até ' + rotuloMes(mm[um]) : ''), '', 'aberturas12') +
+    P.numero(P.pct(variacao(ab12, ab12ant)), 'aberturas frente aos 12 meses anteriores', '', 'aberturasVar') +
+    P.numero(P.num(enc12), 'encerramentos declarados em 12 meses', '', 'encerramentos') +
+    P.numero(P.num(desenq12), 'MEI que saíram do MEI e seguiram ativas em 12 meses (cresceram ou mudaram de regime)', '', 'desenq');
 
   // ------------------------------------------------------------------ leitura automática
   var frases = [];
