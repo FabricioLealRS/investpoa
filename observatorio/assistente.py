@@ -17,6 +17,7 @@ from django.db.models import Max, Sum
 from django.utils import timezone
 
 from . import models as m
+from .compreensao import carregar_definicoes
 from .roteador import (Camada, ClaudeAPI, Dado, Indicador, ModeloAbertoHTTP, Parametros, Roteador)
 
 log = logging.getLogger('investpoa.assistente')
@@ -248,7 +249,7 @@ def _salario_setor(p):
 
 def indicadores():
     I = Indicador
-    return [
+    lista = [
         I('empresas_setor', 'Empresas ativas do setor', ['empresas do setor', 'empresas de setor'], _empresas_setor,
           exige_setor=True, ranking=False, tipo='conta', proximo='empregos_setor',
           modelo='Em {onde}, há {valor} empresas ativas no setor de {setor}. A conta inclui MEI, e parte deles presta serviço a outra empresa.'
@@ -330,6 +331,25 @@ def indicadores():
           pergunta='Quanto ganha, em média, quem tem carteira assinada em {onde}?', pistas=['paga', 'pagamento', 'remunera', 'ordenado', 'contracheque'],
           nota_bairro='No bairro, esse valor é uma estimativa feita a partir das atividades que existem ali, não a média medida dos salários.'),
     ]
+    # Definições dos botões "i" das telas (static/info.js) que a Rê usa para explicar cada indicador.
+    definicoes = {'empresas_setor': 'secoes', 'empregos_setor': 'vinculosSetor', 'salario_setor': 'remSetor', 'ocupacoes': 'ocupacoes',
+                  'empresas_ativas': 'empresas', 'aberturas': 'aberturas', 'empresas_por_mil': 'empresasMil', 'idade_empresas': 'idadeMedia',
+                  'populacao': 'pop', 'domicilios': 'dom', 'renda_media': 'renda', 'pct_20a59': 'bairroIdade', 'vinculos': 'vinculos',
+                  'remuneracao': 'remMediaCidade'}
+    for ind in lista:
+        ind.definicao = definicoes.get(ind.id, '')
+        if ind.id == 'remuneracao':
+            ind.definicao_bairro = 'remMedia'
+    return lista
+
+
+def _definicoes():
+    from django.contrib.staticfiles import finders
+    caminho = finders.find('info.js')
+    defs = carregar_definicoes(caminho) if caminho else {}
+    if not defs:
+        log.warning('definições de static/info.js não lidas; a Rê não vai explicar indicadores')
+    return defs
 
 
 def _com_cache(ind):
@@ -363,7 +383,7 @@ def _construir(com_claude=True):
     return Roteador([_com_cache(i) for i in indicadores()],
                     list(m.Bairro.objects.values_list('nome', flat=True)),
                     aberto, claude, CotaBanco(), registrar_uso,
-                    setores=dict(m.Secao.objects.values_list('letra', 'nome')) or None)
+                    setores=dict(m.Secao.objects.values_list('letra', 'nome')) or None, definicoes=_definicoes())
 
 
 def obter_roteador():

@@ -39,7 +39,8 @@ from enum import IntEnum
 from typing import Callable, Optional, Protocol
 
 from .compreensao import (APELIDOS, NOMES_SETOR, PALAVRAS_SETOR, RE_BAIRRO_PALAVRA, RE_CIDADE, RE_COMPARA, RE_MAIS,
-                          RE_MENOS, RE_INVERSO, RE_NAO, RE_SEGUE, RE_SIM, RE_ZONA, IndiceBairros, achar_setor)
+                          RE_MENOS, RE_INVERSO, RE_NAO, RE_SEGUE, RE_SIM, RE_ZONA, IndiceBairros, achar_setor,
+                          APELIDOS_GLOSSARIO, GLOSSARIO, NOMES_FONTE, RE_DEFINICAO)
 
 log = logging.getLogger("investpoa.roteador")
 
@@ -167,6 +168,7 @@ class Parametros:
     bairro_duvida: list = field(default_factory=list)    # candidatos quando o nome serve a vários bairros
     entidades: set = field(default_factory=set)          # palavras da pergunta já usadas por bairro ou setor
     trocas: list = field(default_factory=list)           # apelidos e partes de nome entendidos: [(escrito, bairro)]
+    herdado: bool = False                                # o indicador veio da resposta anterior ("e isso é muito?")
 
 
 @dataclass
@@ -196,6 +198,8 @@ class Indicador:
     so_cidade: bool = False                            # o dado só existe para a cidade inteira
     ranking: bool = True                               # pode ordenar os bairros por ele
     nota_bairro: str = ""                              # ressalva de método quando o valor é de um bairro
+    definicao: str = ""                                # chave da definição do botão "i" das telas (static/info.js)
+    definicao_bairro: str = ""                         # outra definição quando o valor é de um bairro
 
 
 @dataclass
@@ -346,8 +350,11 @@ def msg_login(motivo: str) -> tuple[str, bool]:
             f"posso responder consultas diretas, como {EXEMPLOS_ABERTOS}."]), True)
     if "explicação" in motivo:
         return (random.choice([
-            f"Posso explicar, sim, mas as explicações ficam na área com login. Sem entrar, respondo consultas diretas, como {EXEMPLOS_ABERTOS}.",
-            f"As explicações são oferecidas na área com login. Por enquanto, posso responder consultas diretas, como {EXEMPLOS_ABERTOS}."]), True)
+            "Não reconheci qual dado você quer que eu explique. Diga o nome do indicador, como “renda média” ou “empresas por mil "
+            "moradores”, e eu explico o que é, como é calculado e como ler o número. Explicações mais abertas, que cruzam vários "
+            "dados, ficam na área com login.",
+            "Explico com prazer, mas preciso saber de qual dado: por exemplo “o que é MEI” ou “explique a renda do Bom Fim”. "
+            "Perguntas mais abertas, que cruzam vários dados, ficam na área com login."]), True)
     return (random.choice([
         f"Não consegui entender isso como uma consulta. Experimente indicar um tema e um bairro, como {EXEMPLOS_ABERTOS}. "
         "Perguntas mais abertas eu respondo na área com login.",
@@ -363,12 +370,14 @@ class Roteador:
     def __init__(self, indicadores: list[Indicador], bairros: list[str],
                  modelo_aberto: Optional[Modelo], claude: Optional[Modelo], cota: Cota,
                  registrar: Optional[Callable[[Resposta, Optional[str]], None]] = None,
-                 setores: Optional[dict[str, str]] = None):
+                 setores: Optional[dict[str, str]] = None, definicoes: Optional[dict[str, dict]] = None):
         self.indicadores = indicadores
         self.por_id = {i.id: i for i in indicadores}
         self.bairros = {normalizar(b): b for b in bairros}
         self.indice = IndiceBairros(self.bairros)
         self.nomes_setor = setores or NOMES_SETOR
+        self.definicoes = definicoes or {}
+        self.titulos_def = {k: tokens(d["t"]) - MOLES - NEUTRAS for k, d in self.definicoes.items()}
         self.modelos = {Camada.MODELO_ABERTO: modelo_aberto, Camada.CLAUDE: claude}
         self.cota = cota
         self.registrar = registrar
@@ -380,13 +389,14 @@ class Roteador:
         """Palavras conhecidas (indicadores, bairros, setores, termos de análise) e como mostrá-las, com acento."""
         self.exibir: dict[str, str] = {}
         fontes = ([f for ind in self.indicadores for f in [ind.nome, *ind.sinonimos, *ind.pistas]] + list(self.bairros.values())
-                  + list(self.nomes_setor.values()))
+                  + list(self.nomes_setor.values()) + [d["t"] for d in self.definicoes.values()])
         for frase in fontes:
             for palavra in re.findall(r"[^\W\d_]+", frase):
                 self.exibir.setdefault(normalizar(palavra), palavra)
         extras = " ".join([PALAVRAS_CHAVE, TEXTO_NEUTRAS, PALAVRAS_SETOR, " ".join(APELIDOS),
                            "zona regiao norte leste oeste bairro bairros maior maiores menor menores ranking compare comparar "
-                           "versus contra comparada comparado isso exato exatamente correto certo beleza obrigado obrigada gostaria queria saber"])
+                           "versus contra comparada comparado explique explica significa calculado calcula fonte definicao "
+                           "mei cnae rais caged censo simples pejotizacao microempreendedor isso exato exatamente correto certo beleza obrigado obrigada gostaria queria saber"])
         for palavra in extras.split():
             self.exibir.setdefault(palavra, palavra)
         self.vocabulario = sorted(self.exibir)
@@ -499,7 +509,8 @@ class Roteador:
                                    "Até a próxima. Estarei por aqui quando precisar."])
         elif RE_QUEM.search(q):
             texto = (f"Eu sou a {NOME}, assistente do Invest POA. Consulto dados públicos de Porto Alegre, como empresas, população, "
-                     "renda e emprego, bairro por bairro. Sem login, respondo consultas diretas; com login, também explico e analiso. "
+                     "renda e emprego, bairro por bairro. Sem login, respondo consultas diretas e explico cada indicador; com login, também "
+                     "converso sobre perguntas abertas e faço análises. "
                      "Em que posso ajudar?")
         elif saudacao:
             oi = saudacao.capitalize() if "bom" in saudacao or "boa" in saudacao else random.choice(["Olá", "Oi"])
@@ -530,6 +541,14 @@ class Roteador:
         cands = self._casar(q, params)
         ind, score, sobra = cands[0] if cands else (None, 0.0, 0)
         ind, score, sobra = self._herdar(q, params, ctx, ind, score, sobra)
+        anterior = self.por_id.get(ctx.get("indicador") or "")
+        if RE_DEFINICAO.search(q) and anterior and (ind is None or score < 0.5) and not params.setor:   # "e isso é muito?"
+            ind, score, sobra = anterior, 1.0, 0
+            params.herdado = True
+            if not params.bairros and ctx.get("bairro") in self.bairros.values():
+                params.bairro, params.bairros = ctx["bairro"], [ctx["bairro"]]
+            if anterior.exige_setor and ctx.get("setor") in self.nomes_setor:
+                params.setor = ctx["setor"]
 
         r = self._decidir(pergunta, usuario_id, q, params, ind, score, sobra, cands)
         if r.camada == Camada.SEM_RESPOSTA and not r.sugestoes:
@@ -550,6 +569,10 @@ class Roteador:
             return self._confirmar(ind, params, cands, modo="ranking_menor" if menor else "ranking")
         if len(params.bairros) >= 2 and completo and not params.setor_aprox:
             return self._comparacao(ind, params)
+        if RE_DEFINICAO.search(q):
+            r = self._explicar(q, params, ind, score, sobra)
+            if r is not None:
+                return r
         # "compare a renda do Bom Fim com a cidade": a comparação simples é consulta, não análise
         analise = RE_CLAUDE.search(RE_COMPARA.sub(" ", q) if completo else q) or len(q.split()) > LIMITE_PALAVRAS_LONGA
         if analise:
@@ -807,6 +830,127 @@ class Roteador:
         return Resposta("Eu trabalho com os bairros oficiais de Porto Alegre, e as zonas da cidade não têm um limite oficial. "
                         "Posso mostrar o número de Porto Alegre inteira ou de um bairro específico: é só me dizer qual.",
                         Camada.CONSULTA, "zona não é bairro", sugestoes=sugestoes)
+
+    # ---- explicação (camada 1): as mesmas definições dos botões "i" das telas, mais a leitura do número
+    def _explicar(self, q, params, ind, score, sobra) -> Optional[Resposta]:
+        """O que é, como é calculado, cuidado ao ler e fonte; com bairro, onde o número fica frente à cidade.
+        None quando não reconhece o termo (aí segue o caminho de antes)."""
+        limpa = RE_DEFINICAO.sub(" ", q)            # "o que significa", "explique" não contam como sobra
+        if not params.herdado:
+            cands = self._casar(limpa, params)
+            if cands:
+                ind, score, sobra = cands[0]
+        if params.setor:
+            ind, score, sobra = self._com_setor(ind, score, sobra, params)
+        palavras = q.split()
+        glos = next((APELIDOS_GLOSSARIO.get(w, w) for w in palavras if APELIDOS_GLOSSARIO.get(w, w) in GLOSSARIO), None)
+        if ind is not None and score >= 1.0 and sobra == 0 and not glos:
+            return self._explicar_indicador(ind, params)
+        if glos:
+            titulo, texto, fontes = GLOSSARIO[glos]
+            return Resposta(f"{titulo}: {texto}\n\nFonte: {', '.join(NOMES_FONTE[f] for f in fontes)}. Mais detalhes na página Metodologia.",
+                            Camada.CONSULTA, f"explicação: {glos}", sugestoes=self._sugestoes([], params))
+        chave = self._definicao_por_titulo(limpa, params)
+        if chave:
+            return Resposta(self._texto_definicao(self.definicoes[chave]), Camada.CONSULTA, f"explicação: {chave}",
+                            sugestoes=self._sugestoes([], params))
+        if ind is not None and score >= 0.5 and sobra <= 2:
+            r = self._explicar_indicador(ind, params)
+            r.texto = f"Entendi que você quer saber sobre {ind.nome.lower()}. " + r.texto
+            return r
+        return None
+
+    def _definicao_por_titulo(self, q, params) -> Optional[str]:
+        tq = tokens(q) - MOLES - NEUTRAS - tokens(" ".join(params.entidades))
+        melhor, nota = None, (0.0, 0)
+        for k, tt in self.titulos_def.items():
+            if not tt or not tt & tq:
+                continue
+            comum = len(tt & tq)
+            n = (comum / len(tt) * comum / len(tq), comum)     # cobre o título e a pergunta ao mesmo tempo
+            if n > nota:
+                melhor, nota = k, n
+        return melhor if nota[0] >= 0.4 else None
+
+    @staticmethod
+    def _texto_definicao(d: dict) -> str:
+        partes = [f"{d['t']}: {d['m']}"]
+        if d.get("c"):
+            partes.append(f"Como é calculado: {d['c']}")
+        if d.get("k"):
+            partes.append(f"Cuidado ao ler: {d['k']}")
+        fontes = [NOMES_FONTE.get(f, f) for f in d.get("f") or []]
+        if fontes:
+            partes.append("Fonte: " + "; ".join(fontes) + ". Mais detalhes na página Metodologia.")
+        return "\n\n".join(partes)
+
+    def _explicar_indicador(self, ind: Indicador, p: Parametros) -> Resposta:
+        chave = (ind.definicao_bairro if p.bairro and ind.definicao_bairro else ind.definicao)
+        d = self.definicoes.get(chave)
+        partes = [self._texto_definicao(d)] if d else [f"{self._nome(ind, p)}: é um dos números que a Rê consulta nos dados públicos."]
+        ficha, ctx = None, {"indicador": ind.id, "bairro": p.bairro, "setor": p.setor}
+        if not (ind.exige_setor and not p.setor):
+            leitura, ficha = self._leitura(ind, p)
+            if leitura:
+                partes.insert(0, leitura)
+        sugestoes = []
+        if ind.ranking and not ind.exige_setor and not ind.so_cidade:
+            sugestoes.append(self._sugestao(ind, None, None, modo="ranking"))
+        if p.bairro is None and not ind.so_cidade:
+            exemplo = self.bairros.get("centro historico")
+            if exemplo:
+                sugestoes.append(self._sugestao(ind, exemplo, p.setor))
+        return Resposta("\n\n".join(partes), Camada.CONSULTA, f"explicação: {ind.id}", fontes=[ficha["fonte"]] if ficha else [],
+                        dado=ficha, contexto=ctx, sugestoes=sugestoes[:2], corrigidas=list(p.trocas))
+
+    def _leitura(self, ind: Indicador, p: Parametros) -> tuple[str, Optional[dict]]:
+        """Como ler o número de agora: frente à média da cidade e posição entre os bairros."""
+        if ind.so_cidade and p.bairro:
+            p = Parametros(ano=p.ano, setor=p.setor)
+        try:
+            d = ind.consulta(p)
+        except Exception:
+            return "", None
+        if d is None or isinstance(d.valor, list) or not isinstance(d.valor, (int, float)):
+            return "", None
+        onde = p.bairro or "Porto Alegre"
+        reais = d.unidade == "R$"
+        ficha = {"nome": self._nome(ind, p), "onde": onde, "periodo": d.periodo,
+                 "valor": ("R$ " if reais else "") + self._formatar(d.valor), "unidade": "" if reais else d.unidade,
+                 "fonte": d.fonte, "atualizado_em": d.atualizado_em}
+        unidade = "" if d.unidade in ("R$", "%") else " " + d.unidade
+        frases = [f"Em {onde}, o valor é {self._valor_txt(d)}{unidade}" + (f" ({d.periodo})." if d.periodo else ".")]
+        if p.bairro:
+            cidade = None
+            try:
+                cidade = ind.consulta(Parametros(ano=p.ano, setor=p.setor))
+            except Exception:
+                pass
+            if cidade is not None and isinstance(cidade.valor, (int, float)) and cidade.valor:
+                if ind.tipo == "taxa" and d.unidade == "%":
+                    dif = d.valor - cidade.valor
+                    frases.append((f"Fica perto da média de Porto Alegre" if abs(dif) < 1 else
+                                   f"São {self._formatar(round(abs(dif), 1))} pontos {'acima' if dif > 0 else 'abaixo'} da média de Porto Alegre")
+                                  + f" ({self._valor_txt(cidade)}).")
+                elif ind.tipo == "taxa":
+                    dif = 100 * (d.valor / cidade.valor - 1)
+                    frases.append(f"Fica perto da média de Porto Alegre ({self._valor_txt(cidade)})." if abs(dif) < 5 else
+                                  f"Isso é cerca de {self._formatar(round(abs(dif)))}% {'acima' if dif > 0 else 'abaixo'} da média de "
+                                  f"Porto Alegre ({self._valor_txt(cidade)}).")
+                elif ind.tipo == "conta":
+                    fatia = 100 * d.valor / cidade.valor
+                    if 0.1 <= fatia <= 100:
+                        total = "do total do setor na cidade" if p.setor else "do total da cidade"
+                        frases.append(f"Corresponde a cerca de {self._formatar(round(fatia, 1))}% {total}.")
+            if ind.ranking and not p.setor:
+                valores = sorted(self._valores_bairros(ind, p), key=lambda x: x[1].valor, reverse=True)
+                pos = next((i for i, (n, _) in enumerate(valores, 1) if n == p.bairro), None)
+                if pos:
+                    terco = "entre os maiores" if pos <= len(valores) / 3 else "entre os menores" if pos > 2 * len(valores) / 3 else "no meio da lista"
+                    frases.append(f"Entre os {len(valores)} bairros com informação, {p.bairro} é o {pos}º, {terco}.")
+            if ind.nota_bairro:
+                frases.append(ind.nota_bairro)
+        return " ".join(frases), ficha
 
     # ---- ranking e comparação (descritivos, sem dizer onde abrir)
     def _valores_bairros(self, ind: Indicador, p: Parametros) -> list[tuple[str, Dado]]:

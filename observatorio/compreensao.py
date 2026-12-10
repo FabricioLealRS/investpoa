@@ -211,3 +211,87 @@ NOMES_SETOR = {
     "Q": "Saúde e serviços sociais", "R": "Artes, cultura, esporte e recreação", "S": "Outros serviços",
     "T": "Serviços domésticos", "U": "Organismos internacionais",
 }
+
+
+# --------------------------------------------------------------------------- explicações (sem IA)
+
+# Pedido de definição ou de leitura de um dado. "Por que o Centro tem tantas empresas?" é análise e fica de fora.
+RE_DEFINICAO = re.compile(
+    r"\b(o que (e|eh|sao|significa|significam|quer dizer|querem dizer|mede|conta|seria)|que (e|significa) (o|a|os|as)|"
+    r"explica\w*|explique|me explica|como (e|eh|foi|sao) (calculad\w*|feit\w*|medid\w*|contad\w*)|como (se )?calcula\w*|"
+    r"como (ler|interpretar|entender)|como (eu )?leio|de onde (vem|veio|vieram|saiu|sai)|qual (a|e a) fonte|fonte d\w*|"
+    r"definicao|significado|metodologia d\w*|isso (e|significa) (bom|boa|ruim|alt[oa]|baix[oa]|muito|pouco)|e (alt[oa]|baix[oa]|bom|boa|ruim)|"
+    r"esta (alt[oa]|baix[oa]|acima|abaixo)|acima da media|abaixo da media|como esta (o|a) \w+)\b")
+
+NOMES_FONTE = {
+    "cnpj": "Cadastro Nacional da Pessoa Jurídica (Receita Federal)", "rais": "RAIS (Ministério do Trabalho e Emprego)",
+    "caged": "Novo CAGED (Ministério do Trabalho e Emprego)", "censo": "Censo Demográfico (IBGE)",
+    "malha": "limites oficiais dos bairros de Porto Alegre", "cnefe": "Cadastro de Endereços do Censo (IBGE)",
+}
+
+# Termos que aparecem nas telas e não são um indicador só. Texto curto, no mesmo espírito dos botões "i".
+GLOSSARIO = {
+    "mei": ("MEI (microempreendedor individual)",
+            "É o regime mais simples de empresa, para quem fatura até o limite anual da lei e tem no máximo um empregado. "
+            "Nas telas, os MEI são separados por estimativa, pela atividade registrada: parte deles está em atividades típicas de quem "
+            "presta serviço contínuo a uma empresa (possível pejotização), o que não prova nada caso a caso.", ["cnpj"]),
+    "cnae": ("CNAE (Classificação Nacional de Atividades Econômicas)",
+             "É o código da atividade principal de cada empresa. As seções (letras, como G = comércio) são as grandes áreas da economia; "
+             "o grupo são os 3 primeiros dígitos; a subclasse é a atividade exata. Por bairro, a Rê e as telas usam as seções.", ["cnpj"]),
+    "cnpj": ("Cadastro de CNPJ",
+             "É o registro de empresas da Receita Federal. Conta estabelecimentos (matriz e filiais) pelo endereço cadastrado. "
+             "Um CNPJ ativo não garante que o negócio esteja funcionando, e a saída do cadastro nem sempre é um fechamento: "
+             "a Receita também baixa em lote empresas paradas há anos.", ["cnpj"]),
+    "rais": ("RAIS", "É a declaração anual dos empregadores ao Ministério do Trabalho, com os empregos formais ativos em 31 de dezembro. "
+             "Não inclui informais nem quem trabalha por conta própria, e o setor público pesa muito nos números da capital.", ["rais"]),
+    "caged": ("Novo CAGED", "É o registro mensal de admissões e desligamentos com carteira assinada. O saldo é admissões menos "
+              "desligamentos; os meses mais recentes ainda recebem declarações atrasadas.", ["caged"]),
+    "censo": ("Censo Demográfico", "É a contagem da população feita pelo IBGE; os números de moradores, domicílios, renda e idade "
+              "são de 2022, sem correção pela inflação.", ["censo"]),
+    "simples": ("Simples Nacional", "É o regime de impostos simplificado para micro e pequenas empresas. Nas telas, o Simples aparece "
+                "separado do MEI (que também é optante do Simples).", ["cnpj"]),
+    "saida": ("Saída do cadastro", "É quando um CNPJ deixa de estar ativo. Pode ser encerramento pedido pela empresa, baixa feita pela "
+              "Receita (em geral de empresas já paradas, em lote) ou reorganização. Por isso saída não é o mesmo que fechamento.", ["cnpj"]),
+    "pejotizacao": ("Pejotização", "É quando alguém trabalha de forma contínua para uma empresa, mas como pessoa jurídica (muitas vezes "
+                    "MEI), em vez de ter carteira assinada. As telas só estimam isso pela atividade registrada do MEI.", ["cnpj"]),
+}
+APELIDOS_GLOSSARIO = {"microempreendedor": "mei", "microempreendedores": "mei", "meis": "mei", "secao": "cnae", "secoes": "cnae",
+                      "subclasse": "cnae", "receita": "cnpj", "cadastro": "cnpj", "ibge": "censo", "baixa": "saida",
+                      "baixas": "saida", "saidas": "saida", "fechamento": "saida", "pj": "pejotizacao"}
+
+
+_STR = r"'(?:[^'\\]|\\.)*'"
+
+
+def _js_str(s: str) -> str:
+    return s[1:-1].replace("\\'", "'").replace('\\"', '"').replace("\\\\", "\\")
+
+
+def carregar_definicoes(caminho: str) -> dict[str, dict]:
+    """Lê as definições dos botões "i" das telas (objeto DEF de static/info.js): uma fonte só para a tela e para a Rê.
+
+    Devolve {chave: {"t": título, "m": o que mede, "c": como é calculado, "k": cuidado ao ler, "f": [fontes], "a": âncora}}.
+    Se o arquivo mudar de formato, devolve o que conseguir ler (ou nada): a Rê apenas deixa de explicar."""
+    try:
+        with open(caminho, encoding="utf-8") as fh:
+            js = fh.read()
+    except OSError:
+        return {}
+    consts = {m.group(1): _js_str(m.group(2)) for m in re.finditer(rf"var (\w+) = ({_STR});", js)}
+    ini = js.find("var DEF = {")
+    fim = js.find("\n  };", ini)
+    if ini < 0 or fim < 0:
+        return {}
+    saida = {}
+    for linha in re.finditer(r"^\s*(\w+): \{(.*)\},?\s*$", js[ini:fim], re.M):
+        campos = {}
+        for c in re.finditer(rf"(\w+): (\[[^\]]*\]|(?:{_STR}|[A-Z_]+)(?:\s*\+\s*(?:{_STR}|[A-Z_]+))*)", linha.group(2)):
+            nome, valor = c.group(1), c.group(2)
+            if valor.startswith("["):
+                campos[nome] = [_js_str(x) for x in re.findall(_STR, valor)]
+            else:
+                partes = re.findall(rf"{_STR}|[A-Z_]+", valor)
+                campos[nome] = "".join(_js_str(p) if p.startswith("'") else consts.get(p, "") for p in partes)
+        if campos.get("t") and campos.get("m"):
+            saida[linha.group(1)] = campos
+    return saida
