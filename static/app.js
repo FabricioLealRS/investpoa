@@ -922,7 +922,8 @@
 
   // ------------------------------------------------------------------ sobre os dados
   var dlg = document.getElementById('sobre');
-  document.getElementById('abrir-sobre').addEventListener('click', function () { dlg.showModal(); });
+  var abrirSobre = document.getElementById('abrir-sobre');
+  if (abrirSobre) abrirSobre.addEventListener('click', function () { dlg.showModal(); });
   document.getElementById('sobre-competencia').textContent = competenciaTexto(R.competencia_cnpj);
   document.getElementById('sobre-malha').textContent = R.malha_bairros ?
     R.malha_bairros.descricao + ' (' + R.malha_bairros.referencia + ')' : 'malha oficial de bairros';

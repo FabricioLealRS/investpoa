@@ -102,9 +102,17 @@ def dados_emprego():
         # Massa salarial mensal (RAIS): por seção na cidade e, por bairro, estimada por seção.
         'massa_salarial': {'secoes': resumo('massa_setores') or {}, 'bairros': resumo('massa_bairros') or {}},
         # Ocupações (CBO 2002) que mais contrataram em 12 meses (CAGED), e o saldo mensal de Porto Alegre, do RS e do Brasil com o estoque CLT da RAIS.
-        'ocupacoes': resumo('caged_ocupacoes'),
+        'ocupacoes': _ocupacoes_com_nomes(resumo('caged_ocupacoes'), resumo('cbo_nomes')),
         'comparacao': {**comparacao, 'estoque': resumo('estoque_clt')} if comparacao else None,
     }
+
+
+def _ocupacoes_com_nomes(ocupacoes, dicionario):
+    """Junta ao bloco de ocupações o nome de cada código listado (dicionário da CBO), se já foi carregado."""
+    if not ocupacoes or not dicionario:
+        return ocupacoes
+    nomes = dicionario.get('nomes') or {}
+    return {**ocupacoes, 'nomes': {o[0]: nomes[o[0]] for o in ocupacoes.get('ocupacoes', []) if o[0] in nomes}}
 
 
 def _nomes_grupos():

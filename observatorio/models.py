@@ -242,4 +242,22 @@ class UsoAssistente(models.Model):
         indexes = [models.Index(fields=['dia', 'camada', 'usuario'])]
 
 
+VERSAO_TERMOS = '2026-12'
+
+
+class PerfilUsuario(models.Model):
+    """Aceite dos termos e escolhas de comunicação de quem criou conta. Cada escolha é opcional e começa desmarcada."""
+    usuario = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='perfil')
+    aceite_termos_em = models.DateTimeField(null=True, blank=True)
+    versao_termos = models.CharField(max_length=20, blank=True)
+    comunicacoes = models.BooleanField(default=False, help_text='Novidades e avisos sobre o Invest POA.')
+    boletim_conjuntura = models.BooleanField(default=False, help_text='Boletim de conjuntura por e-mail.')
+    email_marketing = models.BooleanField(default=False, help_text='Divulgação de iniciativas, eventos e convites.')
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'perfil de usuário'
+        verbose_name_plural = 'perfis de usuários'
+
+
 from .models_trabalho import *  # noqa: E402,F401,F403  (tabelas de trabalho da extração)

@@ -11,27 +11,7 @@
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 </head>
 <body class="pagina">
-<header class="topo">
-  <div class="topo-miolo">
-    <a class="marca" href="./" aria-label="Invest POA, início">
-      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-      <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-    </a>
-    <nav class="menu" aria-label="Navegação principal">
-      <a href="./">Início</a>
-      <a href="mapa">Mapa dos bairros</a>
-      <a href="bairros">Bairros</a>
-      <a href="panorama">Empresas</a>
-      <a href="emprego">Emprego e renda</a>
-      <a href="setores">Setores</a>
-      <a href="conjuntura">Conjuntura</a>
-    </nav>
-    <div class="topo-direita">
-      <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
-      <button type="button" id="abrir-sobre" class="discreto"><span class="topo-info" aria-hidden="true">i</span><span class="topo-info-texto">Sobre os dados</span></button>
-    </div>
-  </div>
-</header>
+{% include 'observatorio/_topo.html' with pagina='metodologia' %}
 
 <main class="conteudo conteudo-painel">
   <header class="heroi cabecalho-painel">
@@ -86,7 +66,7 @@
         <li><strong>Empregos por 100 moradores:</strong> mostra polos de trabalho (acima de 100) e bairros-dormitório (perto de zero). Bairros de comércio e escritórios têm muitas empresas por morador sem que isso diga algo sobre quem mora lá.</li>
         <li><strong>Emprego por bairro:</strong> pelo CEP do estabelecimento; só CEPs inteiros em um bairro. A remuneração do bairro é a <em>esperada</em> pela mistura de atividades e portes (médias da cidade), não o salário observado.</li>
         <li id="massa-salarial"><strong>Massa salarial:</strong> soma das remunerações médias mensais dos vínculos ativos em 31 de dezembro (RAIS), um mês típico do ano, sem 13º. Por bairro é estimada: vínculos localizados pelo CEP em cada seção da CNAE × remuneração esperada pela mistura de atividades e portes. Mostra onde os salários são pagos, não onde moram os trabalhadores.</li>
-        <li id="ocupacoes"><strong>Ocupações:</strong> admissões, desligamentos e salário mediano de admissão por código da CBO 2002 no CAGED dos últimos 12 meses. Os arquivos trazem só o código; o nome do grande grupo vem do primeiro dígito.</li>
+        <li id="ocupacoes"><strong>Ocupações:</strong> admissões, desligamentos e salário mediano de admissão por código da CBO 2002 no CAGED dos últimos 12 meses. Os arquivos trazem só o código; o nome da ocupação vem do dicionário da CBO 2002 publicado pelo MTE e o do grande grupo, do primeiro dígito.</li>
         <li id="comparacao"><strong>Porto Alegre, RS e Brasil:</strong> saldo do CAGED em 12 meses sobre os vínculos CLT ativos em 31/12 na RAIS, e aberturas de todos os estabelecimentos do cadastro de CNPJ (qualquer natureza, a mesma regra nos três recortes), por isso diferentes das "empresas" do resto do site.</li>
         <li id="caged"><strong>CAGED:</strong> admissões e desligamentos com carteira. A conjuntura usa somas de 12 meses para tirar o efeito sazonal.</li>
       </ul>
@@ -186,8 +166,9 @@
   <form method="dialog"><button>Fechar</button></form>
 </dialog>
 <script>
-document.getElementById('abrir-sobre').addEventListener('click', function () { document.getElementById('sobre').showModal(); });
+var ab = document.getElementById('abrir-sobre'); if (ab) ab.addEventListener('click', function () { document.getElementById('sobre').showModal(); });
 </script>
 <script src="{% static 'efeitos-painel.js' %}"></script>
+{% include 'observatorio/_assistente.html' %}
 </body>
 </html>

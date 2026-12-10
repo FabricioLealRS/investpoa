@@ -1,0 +1,36 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block titulo %}{% endblock %} · Rê · Invest POA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+<link rel="stylesheet" href="{% static 'assistente.css' %}">
+</head>
+<body class="pagina">
+<div class="entrar-fundo" aria-hidden="true"><i class="orbe o1"></i><i class="orbe o2"></i><i class="orbe o3"></i></div>
+<main class="entrar">
+  <form method="post" class="entrar-cartao">{% csrf_token %}
+    <img src="{% static 'marca.png' %}" alt="" width="48" height="48">
+    <h1>{% block h1 %}{% endblock %}</h1>
+    <p>{% block intro %}{% endblock %}</p>
+    {% if form.non_field_errors %}<p class="entrar-erro" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
+    {% block campos %}
+    {% for campo in form %}
+      {% if campo.name == 'comunicacoes' %}<p class="entrar-subtitulo">Comunicações por e-mail (opcionais; você pode mudar ou retirar quando quiser)</p>{% endif %}
+      {% if campo.field.widget.input_type == 'checkbox' %}<label class="entrar-check" for="{{ campo.id_for_label }}">{{ campo }}<span>{% if campo.name == 'aceite' %}Li e aceito os <a href="{% url 'termos' %}" target="_blank">Termos de uso</a> e a <a href="{% url 'privacidade' %}" target="_blank">Política de privacidade</a>{% else %}{{ campo.label }}{% endif %}</span></label>
+      {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+      {% for e in campo.errors %}<small class="entrar-erro-campo">{{ e }}</small>{% endfor %}
+      {% if campo.help_text and campo.field.widget.input_type == 'password' %}<small class="entrar-ajuda">{{ campo.help_text|safe }}</small>{% endif %}
+    {% endfor %}
+    {% endblock %}
+    {% block extra %}{% endblock %}
+    <button type="submit">{% block botao %}{% endblock %}</button>
+    {% block links %}{% endblock %}
+    <a href="{% url 'inicio' %}">Voltar ao mapa</a>
+  </form>
+</main>
+</body>
+</html>

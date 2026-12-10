@@ -1,3 +1,6 @@
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import cache_control
@@ -5,6 +8,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from . import models as m
+from .forms import CadastroForm, PreferenciasForm
 from . import payloads
 
 
@@ -128,7 +132,7 @@ def api_atividade(request, cnae):
                                       'parecidas': grupo.get(b.codigo, 0)} for b in m.Bairro.objects.all()]})
 
 
-# Assistente (roteador de perguntas). Anônimo usa só as camadas gratuitas; usuário logado também as camadas 3 e 4.
+# Rê, a assistente (roteador de perguntas). Anônimo usa só a camada 1; as camadas 2 e 3 exigem login.
 
 def _csrf_ok(request):
     from django.middleware.csrf import CsrfViewMiddleware
@@ -168,4 +172,39 @@ def api_assistente(request):
     if not isinstance(pergunta, str):
         return JsonResponse({'erro': 'pergunta deve ser texto'}, status=400)
     r = assistente.obter_roteador().responder(pergunta, f'u{request.user.pk}' if logado else None)
-    return JsonResponse({'texto': r.texto, 'camada': int(r.camada), 'fontes': r.fontes})
+    return JsonResponse({'texto': r.texto, 'camada': int(r.camada), 'fontes': r.fontes, 'exige_login': r.exige_login, 'conversa': r.conversa, 'dado': r.dado,
+                         'corrigidas': [list(t) for t in r.corrigidas]})
+
+
+def cadastrar(request):
+    """Cadastro público de usuário (acesso à Rê). Não concede permissão de gestão."""
+    if request.user.is_authenticated:
+        return redirect('inicio')
+    form = CadastroForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        login(request, form.save())
+        return redirect('inicio')
+    return render(request, 'observatorio/cadastrar.html', {'form': form})
+
+
+@login_required(login_url='entrar')
+def preferencias(request):
+    """Quem tem conta muda (ou retira) as escolhas de comunicação a qualquer momento."""
+    perfil, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
+    form = PreferenciasForm(request.POST or None, instance=perfil)
+    salvo = False
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        salvo = True
+    return render(request, 'observatorio/preferencias.html', {'form': form, 'salvo': salvo})
+
+
+def _legal(nome):
+    def view(request):
+        from django.conf import settings
+        return render(request, f'observatorio/{nome}.html', {'contato': settings.CONTATO_PRIVACIDADE, 'versao': m.VERSAO_TERMOS})
+    return view
+
+
+termos = _legal('termos')
+privacidade = _legal('privacidade')

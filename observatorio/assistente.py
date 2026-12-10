@@ -1,4 +1,4 @@
-"""Liga o roteador ao Django: indicadores lidos do banco, cota diária e registro de uso em UsoAssistente.
+"""Rê, a assistente do Invest POA. Liga o roteador ao Django: indicadores lidos do banco, cota diária e registro de uso em UsoAssistente.
 
 Variáveis do .env (todas opcionais):
   ANTHROPIC_API_KEY                 sem ela, a camada 3 fica desligada
@@ -7,6 +7,7 @@ Variáveis do .env (todas opcionais):
   INVESTPOA_LIMITE_CLAUDE           consultas por usuário e dia (padrão 10)
   INVESTPOA_TETO_CLAUDE             consultas do site inteiro por dia (padrão 200)
 """
+import hashlib
 import logging
 import os
 import threading
@@ -20,7 +21,7 @@ from .roteador import (Camada, ClaudeAPI, Dado, Indicador, ModeloAbertoHTTP, Par
 
 log = logging.getLogger('investpoa.assistente')
 
-FONTES = {'cnpj': 'Cadastro CNPJ (Receita Federal)', 'censo': 'Censo 2022 (IBGE)', 'rais': 'RAIS (MTE)'}
+FONTES = {'cnpj': 'Cadastro CNPJ (Receita Federal)', 'censo': 'Censo 2022 (IBGE)', 'rais': 'RAIS (MTE)', 'caged': 'Novo CAGED (MTE)'}
 
 
 def _int(nome, padrao):
@@ -186,27 +187,86 @@ def _remuneracao(p):
     return _dado(_resumo('remuneracao').get('media'), 'R$', 'rais')
 
 
+MESES_ABREV = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+
+def _mes_txt(ano_mes):
+    """'2026-10' -> 'out/2026'."""
+    try:
+        a, mes = ano_mes.split('-')
+        return f'{MESES_ABREV[int(mes) - 1]}/{a}'
+    except (AttributeError, ValueError, IndexError):
+        return str(ano_mes or '')
+
+
+def _ocupacoes(p):
+    """As ocupações (CBO) que mais contrataram em Porto Alegre nos últimos 12 meses: lista de [nome, admissões, salário mediano].
+    O CAGED por ocupação só existe para a cidade inteira, então o bairro não muda o resultado."""
+    r = m.ResumoCidade.objects.filter(chave='caged_ocupacoes').first()
+    if not r or not r.dados.get('ocupacoes'):
+        return None
+    nomes = (m.ResumoCidade.objects.filter(chave='cbo_nomes').first() or m.ResumoCidade(dados={})).dados.get('nomes', {})
+    itens = [[nomes.get(o[0]) or f'Ocupação CBO {o[0][:4]}-{o[0][4:]}', o[1], o[3]] for o in r.dados['ocupacoes'][:10]]
+    periodo = f"{_mes_txt(r.dados.get('inicio'))} a {_mes_txt(r.dados.get('fim'))}"
+    nome, _, gerada = _edicao('caged')
+    return Dado(itens, 'admissões', nome, gerada, periodo)
+
+
 def indicadores():
     I = Indicador
     return [
-        I('empresas_ativas', 'Empresas ativas', ['empresas', 'quantas empresas', 'numero de empresas'],
-          _empresas_ativas, aceita_ano=True),
+        I('ocupacoes', 'Ocupações que mais contrataram',
+          ['profissao', 'profissoes', 'ocupacao', 'ocupacoes', 'cargo', 'cargos', 'funcao', 'funcoes', 'profissoes mais contratadas',
+           'profissoes que mais contratam', 'ocupacoes que mais contratam', 'cargos que mais contratam', 'profissoes com mais vagas',
+           'profissoes que mais empregam', 'principais profissoes', 'profissoes mais comuns', 'cargos mais comuns',
+           'o que mais contrata', 'quais profissoes mais contratam', 'quais ocupacoes mais contratam'],
+          _ocupacoes),
+        I('empresas_ativas', 'Empresas ativas',
+          ['empresas', 'quantas empresas', 'numero de empresas', 'total de empresas', 'negocios', 'quantos negocios',
+           'empresas existentes', 'empresas funcionando', 'empresas registradas', 'cnpjs ativos', 'estabelecimentos'],
+          _empresas_ativas, aceita_ano=True,
+          modelo='Em {onde}, há {valor} empresas ativas{periodo}.|{onde} conta com {valor} empresas ativas{periodo}.', proximo='aberturas', tipo='conta'),
         I('aberturas', 'Aberturas de empresas em 12 meses',
-          ['aberturas', 'empresas abertas', 'novas empresas', 'aberturas em 12 meses'], _aberturas, aceita_ano=True),
-        I('empresas_por_mil', 'Empresas por mil moradores', ['densidade empresarial'], _por_mil),
-        I('idade_empresas', 'Idade média das empresas', ['idade das empresas'],
-          _campo_bairro('idade_media_empresas', 'anos', 'cnpj', chave_cidade=('mapa', 'idade_media_empresas_cidade'))),
-        I('populacao', 'População', ['habitantes', 'moradores', 'quantas pessoas'],
-          _campo_bairro('populacao', 'habitantes', 'censo', chave_cidade=('mapa', 'populacao'))),
-        I('domicilios', 'Domicílios', ['casas', 'residencias'],
-          _campo_bairro('domicilios', 'domicílios', 'censo', soma_cidade=True)),
-        I('renda_media', 'Renda média do responsável pelo domicílio', ['renda media', 'renda'],
-          _campo_bairro('renda_media', 'R$', 'censo', chave_cidade=('mapa', 'renda_media_cidade'))),
-        I('pct_20a59', 'População de 20 a 59 anos', ['20 a 59 anos', 'populacao em idade ativa'],
-          _campo_bairro('pct_20a59', '%', 'censo', chave_cidade=('mapa', 'pct_20a59_cidade'))),
-        I('vinculos', 'Empregos formais', ['vinculos', 'vinculos de emprego', 'empregos'], _vinculos),
-        I('remuneracao', 'Remuneração média dos vínculos', ['salario medio', 'remuneracao media', 'remuneracao'],
-          _remuneracao),
+          ['aberturas', 'abertura', 'empresas abertas', 'novas empresas', 'empresas novas', 'aberturas em 12 meses',
+           'abriram', 'empresas abriram', 'novos negocios', 'negocios abertos', 'empresas criadas', 'empresas abertas no ano'],
+          _aberturas, aceita_ano=True,
+          modelo='Em {onde}, foram abertas {valor} empresas{recorte}.|{onde} registrou {valor} aberturas de empresas{recorte}.', proximo='empresas_ativas', tipo='conta'),
+        I('empresas_por_mil', 'Empresas por mil moradores',
+          ['densidade empresarial', 'empresas por habitante', 'empresas por mil habitantes', 'densidade de empresas'],
+          _por_mil,
+          modelo='Em {onde}, são cerca de {valor} empresas para cada mil moradores.|A densidade empresarial de {onde} é de cerca de {valor} empresas por mil moradores.', proximo='empresas_ativas', tipo='taxa'),
+        I('idade_empresas', 'Idade média das empresas',
+          ['idade das empresas', 'idade media', 'empresas antigas', 'tempo de existencia das empresas', 'ha quanto tempo existem'],
+          _campo_bairro('idade_media_empresas', 'anos', 'cnpj', chave_cidade=('mapa', 'idade_media_empresas_cidade')),
+          modelo='As empresas de {onde} têm, em média, {valor} anos de existência.|A idade média das empresas de {onde} é de {valor} anos.', proximo='aberturas', tipo='taxa'),
+        I('populacao', 'População',
+          ['habitantes', 'moradores', 'quantas pessoas', 'moram', 'quantas pessoas moram', 'pessoas moram', 'residentes',
+           'tamanho da populacao', 'quantos habitantes', 'numero de habitantes'],
+          _campo_bairro('populacao', 'habitantes', 'censo', chave_cidade=('mapa', 'populacao')),
+          modelo='{onde} tem {valor} habitantes ({ano}).|Segundo o Censo ({ano}), {onde} tem {valor} habitantes.', proximo='renda_media', tipo='conta'),
+        I('domicilios', 'Domicílios',
+          ['casas', 'residencias', 'moradias', 'domicilio', 'quantas casas', 'quantos domicilios', 'numero de domicilios'],
+          _campo_bairro('domicilios', 'domicílios', 'censo', soma_cidade=True),
+          modelo='Em {onde}, são {valor} domicílios ({ano}).|{onde} reúne {valor} domicílios ({ano}).', proximo='renda_media', tipo='conta'),
+        I('renda_media', 'Renda média do responsável pelo domicílio',
+          ['renda media', 'renda', 'rendimento', 'rendimento medio', 'renda do responsavel', 'renda das familias', 'renda familiar'],
+          _campo_bairro('renda_media', 'R$', 'censo', chave_cidade=('mapa', 'renda_media_cidade')),
+          modelo='Em {onde}, o responsável pelo domicílio ganha, em média, {valor} ({ano}).|A renda média do responsável pelo domicílio em {onde} é de {valor} ({ano}).', proximo='remuneracao', tipo='taxa'),
+        I('pct_20a59', 'População de 20 a 59 anos',
+          ['20 a 59 anos', 'populacao em idade ativa', 'idade ativa', 'adultos', 'pessoas em idade de trabalhar'],
+          _campo_bairro('pct_20a59', '%', 'censo', chave_cidade=('mapa', 'pct_20a59_cidade')),
+          modelo='Em {onde}, {valor} das pessoas têm entre 20 e 59 anos ({ano}).|{valor} da população de {onde} está na faixa de 20 a 59 anos ({ano}).', proximo='populacao', tipo='taxa'),
+        I('vinculos', 'Empregos formais',
+          ['vinculos', 'vinculos de emprego', 'empregos', 'emprego', 'vagas', 'postos de trabalho', 'trabalhadores',
+           'carteira assinada', 'quantos empregos', 'pessoas empregadas', 'mercado de trabalho'],
+          _vinculos,
+          modelo='Em {onde}, há {valor} empregos formais ({ano}).|{onde} concentra {valor} empregos formais ({ano}).', proximo='remuneracao', tipo='conta'),
+        I('remuneracao', 'Remuneração média dos vínculos',
+          ['salario', 'salarios', 'salario medio', 'remuneracao media', 'remuneracao', 'ganho medio', 'ganham', 'pagam',
+           'ganha', 'ganho', 'ganhos', 'quanto ganha', 'quanto ganha um trabalhador', 'quanto ganham as pessoas',
+           'quanto as pessoas ganham', 'quanto pagam'],
+          _remuneracao,
+          modelo='Quem tem carteira assinada em {onde} ganha, em média, {valor} ({ano}).|A remuneração média dos empregos formais em {onde} é de {valor} ({ano}).', proximo='vinculos', tipo='taxa'),
     ]
 
 
@@ -214,7 +274,7 @@ def _com_cache(ind):
     original = ind.consulta
 
     def consulta(p):
-        chave = f'assistente:{_versao()}:{ind.id}:{p.bairro}:{p.ano}'
+        chave = 'assistente:' + hashlib.md5(f'{_versao()}|{ind.id}|{p.bairro}|{p.ano}'.encode()).hexdigest()   # sem acento nem espaço
         achado = cache.get(chave)
         if achado is not None:
             return achado[0]

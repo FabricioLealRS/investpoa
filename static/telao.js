@@ -134,7 +134,7 @@
   });
 
   var cam = { x: 0, y: 0, k: 1, a: 0 }, focoI = -1, planoIdx = -1, tFoco = 0, tVoo = 9999, dim = 0, subida = 0, chegou = false, sobreI = null;
-  var particulas = [], ondas = [], brilhos = [], proxOnda = 0, proxBrilho = 0, plano = [];
+  var ondas = [], brilhos = [], proxOnda = 0, proxBrilho = 0, plano = [];
 
   function ajustarMapa() {
     var r = cv.getBoundingClientRect();
@@ -175,7 +175,7 @@
     if (!corPara.length) { corPara = coresDa(camada.id); corDe = corPara; }
   }
 
-  // ---- câmera: voa até cada bairro de que a cena fala, gira, sobe o bairro em 3D e solta partículas
+  // ---- câmera: voa até cada bairro de que a cena fala, gira e sobe o bairro em 3D
   function matriz() {
     var c = Math.cos(cam.a) * cam.k, s = Math.sin(cam.a) * cam.k;
     return { a: c, b: s, c: -s, d: c, e: W / 2 - (c * cam.x - s * cam.y), f: H / 2 - (s * cam.x + c * cam.y) };
@@ -192,10 +192,6 @@
     });
   }
   function explodir(sx, sy) {
-    for (var i = 0; i < 38; i++) {
-      var ang = Math.random() * 6.2832, v = 60 + Math.random() * 220;
-      particulas.push({ x: sx, y: sy, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: 0, vida: .9 + Math.random() * .9, r: 1.5 + Math.random() * 3, cor: Math.random() < .5 ? '#f2a900' : '#0027a2' });
-    }
     ondas.push({ x: sx, y: sy, t: 0, vida: 1.3, forte: true }, { x: sx, y: sy, t: -.25, vida: 1.3, forte: true });
   }
 
@@ -207,7 +203,8 @@
     if (focoI >= 0 && polos[focoI]) {
       var p = polos[focoI]; tk = p.kFoco; tx = p.x; ty = p.y - .05 * H / tk; ta = (planoIdx % 2 ? .16 : -.16);
     } else {
-      tx = W / 2 + Math.sin(now / 9000) * W * .03; ty = H / 2 + Math.cos(now / 11000) * H * .02; tk = 1.06 + .05 * Math.sin(now / 7000); ta = .035 * Math.sin(now / 8000);
+      if (est.chave === 'abertura') { tx = W / 2 + Math.sin(now / 3000) * W * .08; ty = H / 2 + Math.cos(now / 3600) * H * .06; tk = 1.2 + .14 * Math.sin(now / 2600); ta = .16 * Math.sin(now / 3400); }
+      else { tx = W / 2 + Math.sin(now / 9000) * W * .03; ty = H / 2 + Math.cos(now / 11000) * H * .02; tk = 1.06 + .05 * Math.sin(now / 7000); ta = .035 * Math.sin(now / 8000); }
     }
     tVoo += dt;
     if (tVoo < 1500) tk *= 1 - .38 * Math.sin(Math.PI * tVoo / 1500);  // recua no meio do voo e mergulha no destino
@@ -216,13 +213,12 @@
     if (focoI >= 0) { tFoco += dt; subida = Math.min(1, subida + dt / 900); }
     if (fade < 1) fade = Math.min(1, fade + dt / 1400);
     if (focoI >= 0 && !chegou && tFoco > 900) { chegou = true; var q0 = paraTela(matriz(), polos[focoI].x, polos[focoI].y); explodir(q0[0], q0[1]); }
-    particulas = particulas.filter(function (q) { q.t += dt / 1000; q.x += q.vx * dt / 1000; q.y += q.vy * dt / 1000; q.vx *= .975; q.vy *= .975; return q.t < q.vida; });
     ondas = ondas.filter(function (o) { o.t += dt / 1000; return o.t < o.vida; });
     if (now > proxOnda && focoI < 0 && polos.length) {  // ondas de choque ao acaso quando a câmera está aberta
       var pp = polos[Math.floor(Math.random() * polos.length)], qq = paraTela(matriz(), pp.x, pp.y);
-      ondas.push({ x: qq[0], y: qq[1], t: 0, vida: 2.4 }); proxOnda = now + 900;
+      ondas.push({ x: qq[0], y: qq[1], t: 0, vida: 2.4 }); proxOnda = now + (est.chave === 'abertura' ? 300 : 900);
     }
-    if (now > proxBrilho && polos.length) { brilhos.push({ i: Math.floor(Math.random() * polos.length), t0: now }); proxBrilho = now + 380; }
+    if (now > proxBrilho && polos.length) { brilhos.push({ i: Math.floor(Math.random() * polos.length), t0: now }); proxBrilho = now + (est.chave === 'abertura' ? 110 : 380); }
     brilhos = brilhos.filter(function (x) { return now - x.t0 < 2000; });
   }
 
@@ -304,10 +300,6 @@
         cx.restore();
       }
     }
-    // partículas
-    particulas.forEach(function (q) {
-      cx.globalAlpha = Math.max(0, 1 - q.t / q.vida); cx.fillStyle = q.cor; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 6.2832); cx.fill();
-    });
     cx.globalAlpha = 1;
   }
 
@@ -435,6 +427,7 @@
   var BASE = location.origin + location.pathname.replace(/telao\/?$/, ''), URL_EXIBIDA = $('telao').dataset.url || location.host;
   var iAtv = -1, bairroEscolhido = null;
   function titulo(kicker, html) { return '<div class="cena-titulo"><small>' + esc(kicker) + '</small><h1>' + html + '</h1></div>'; }
+  function faixa(itens) { return '<div class="contadores" style="--n:' + itens.length + '">' + itens.join('') + '</div>'; }
   function contador(n, f, rotulo, i) {
     return '<div class="contador" style="--atraso:' + (i * 1.6) + 's"><b data-n="' + (ok(n) ? n : '') + '" data-f="' + f + '">' + (ok(n) ? '0' : SEM) + '</b><span>' + esc(rotulo) + '</span></div>';
   }
@@ -451,15 +444,27 @@
     return { v: v, meses: meses };
   })();
   var porMes12 = mensal.v.length >= 12 ? soma(mensal.v.slice(-12)) / 12 : null;
-  var vinculos = E.vinculos_ativos, rem = (E.remuneracao || {}).resumo || {}, sal = E.salario_admissao || {};
+  var vinculos = E.vinculos_ativos, remun = (E.remuneracao || {}).resumo || {}, sal = E.salario_admissao || {};
 
   var CENAS = {
+    abertura: function () {
+      var SLOTS = [[0, 2], [44, 14], [0, 27], [44, 39], [0, 52], [44, 64], [0, 77], [44, 88]];
+      var bolhas = ATIVS.slice(0, 8).map(function (c, i) {
+        var t = totAtiv[c], tam = 1 + .3 * (t / totAtiv[ATIVS[0]]);
+        return '<span class="bolha" style="left:' + SLOTS[i][0] + '%;top:' + SLOTS[i][1] + '%;--tam:' + tam.toFixed(2) + ';--d:' + (i * .25).toFixed(2) + 's;--f:' + (5 + (i * 7 % 4)) + 's"><b>' + num(t) + '</b>' + esc(nomeAtiv(c)) + '</span>';
+      }).join('');
+      return '<div class="cena-titulo"><div class="bolhas" aria-hidden="true">' + bolhas + '</div><small>Invest POA · Observatório Econômico</small><h1>Porto Alegre <em><span class="digita">empreende.</span><i class="cursor"></i></em></h1>' +
+        '<p class="chamada">Setores que crescem, quantas empresas sobrevivem, quanto se paga e como andam os bairros: os dados públicos que investidores e empreendedores olham antes de decidir.</p>' +
+        '<p class="inst">Uma iniciativa do <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong></p></div>';
+    },
     cidade: function () {
       var est = tEst.map(function (v, i) { return { r: rotuloAno(i), v: v, mostrar: true }; });
-      return titulo('Porto Alegre empreende', 'Uma cidade com <em>' + num(cidade.ativas) + '</em> empresas ativas') + '<div class="grade g2">' +
-        '<div class="contadores">' + contador(cidade.ativas, 'num', 'empresas ativas hoje', 0) + contador(cidade.ab12, 'num', 'empresas abertas em 12 meses (inclui MEI)', 1) +
-        contador(vinculos, 'num', 'empregos formais (RAIS ' + (E.ano_rais || '') + ')', 2) + contador(cidade.renda, 'reais', 'renda média do responsável pelo domicílio', 3) + '</div>' +
-        cartao('Empresas ativas no fim de cada ano', 'Todos os bairros somados', graficoLinha(est), notaParcial) + '</div>';
+      var cols = abAno.map(function (v, i) { return { r: rotuloAno(i), v: v, parcial: i === nAnos - 1 }; });
+      return titulo('Porto Alegre empreende', 'Uma cidade com <em>' + num(cidade.ativas) + '</em> empresas ativas') +
+        faixa([contador(cidade.ativas, 'num', 'empresas ativas hoje', 0), contador(cidade.ab12, 'num', 'abertas em 12 meses (inclui MEI)', 1),
+          contador(vinculos, 'num', 'empregos formais (RAIS ' + (E.ano_rais || '') + ')', 2), contador(cidade.renda, 'reais', 'renda média do responsável', 3)]) +
+        '<div class="grade g2">' + cartao('Empresas ativas no fim de cada ano', 'Todos os bairros somados', graficoLinha(est), notaParcial) +
+        cartao('Empresas abertas por ano', 'Inclui MEI', colunas(cols), notaParcial) + '</div>';
     },
     nascem: function () {
       var cols = abAno.map(function (v, i) { return { r: rotuloAno(i), v: v, parcial: i === nAnos - 1 }; });
@@ -474,8 +479,7 @@
     },
     atividade: function () {
       var id = ATIVS[iAtv], cam = CAMADAS[id], top = ranking(id).slice(0, 5), em = ranking(id).filter(function (b) { return cam.v(b) > 0; }).length;
-      return titulo('Pergunta de quem quer abrir', 'Onde já existem <em>' + esc(nomeAtiv(id).toLowerCase()) + '</em>?') + '<div class="grade g2">' +
-        '<div class="contadores" style="grid-template-columns:1fr">' + contador(totAtiv[id], 'num', 'empresas ativas dessa atividade em Porto Alegre', 0) + contador(em, 'num', 'bairros com pelo menos uma', 1) + '</div>' +
+      return titulo('Pergunta de quem quer abrir', 'Onde já existem <em>' + esc(nomeAtiv(id).toLowerCase()) + '</em>?') + faixa([contador(totAtiv[id], 'num', 'empresas ativas dessa atividade em Porto Alegre', 0), contador(em, 'num', 'bairros com pelo menos uma', 1)]) + '<div class="grade">' +
         cartao('Bairros com mais empresas dessa atividade', 'Toque em um bairro para ver o retrato', barras(top.map(function (b) { return { r: b.n, v: cam.v(b), t: num(cam.v(b)), c: b.c }; })),
           'Mostra onde há mais empresas hoje (mesma subclasse da CNAE). Não indica onde abrir.') + '</div>';
     },
@@ -488,32 +492,60 @@
         cartao('Atividades com mais empresas', 'Empresas ativas por atividade (CNAE)', barras(at.map(function (c) { return { r: nomeAtiv(c), v: totAtiv[c], t: num(totAtiv[c]) }; }))) + '</div>';
     },
     emprego: function () {
-      var set = (E.vinculos_setor || []).filter(function (x) { return ok(x[2]); }).sort(function (x, y) { return y[2] - x[2]; }).slice(0, 7);
-      return titulo('Trabalho e renda', 'Quanto a cidade <em>emprega</em> e paga') + '<div class="grade g2">' +
-        '<div class="contadores">' + contador(vinculos, 'num', 'empregos formais (RAIS ' + (E.ano_rais || '') + ')', 0) + contador(rem.p50, 'reais', 'remuneração mediana dos vínculos', 1) +
-        contador(sal.cidade, 'reais', 'salário médio de admissão (últimos 12 meses)', 2) + contador(cidade.renda, 'reais', 'renda média do responsável pelo domicílio', 3) + '</div>' +
-        cartao('Quem mais emprega', 'Empregos formais por área da economia', set.length ? barras(set.map(function (x) { return { r: x[1], v: x[2], t: num(x[2]) }; })) : '<p class="vazio">' + SEM + '</p>') + '</div>';
+      var sa = sal.secoes || {}, salarios = barras(Object.keys(sa).filter(function (l) { return ok(sa[l]); }).sort(function (x, y) { return sa[y] - sa[x]; }).slice(0, 6).map(function (l) { return { r: (D.secoes || {})[l] || l, v: sa[l], t: reais(sa[l]) }; }));
+      var set = (E.vinculos_setor || []).filter(function (x) { return ok(x[2]); }).sort(function (x, y) { return y[2] - x[2]; }).slice(0, 6);
+      return titulo('Trabalho e renda', 'Quanto a cidade <em>emprega</em> e paga') + faixa([contador(vinculos, 'num', 'empregos formais (RAIS ' + (E.ano_rais || '') + ')', 0), contador(remun.p50, 'reais', 'remuneração mediana dos vínculos', 1),
+          contador(sal.cidade, 'reais', 'salário médio de admissão (12 meses)', 2), contador(cidade.renda, 'reais', 'renda média do responsável', 3)]) + '<div class="grade g2">' +
+        cartao('Quem mais emprega', 'Empregos formais por área da economia', set.length ? barras(set.map(function (x) { return { r: x[1], v: x[2], t: num(x[2]) }; })) : '<p class="vazio">' + SEM + '</p>') +
+        cartao('Quanto se paga ao contratar', 'Salário médio de admissão por área, últimos 12 meses', salarios) + '</div>';
     },
     descubra: function () {
-      var itens = [['Mapa dos bairros', 'Veja onde estão as empresas do seu ramo e compare bairros lado a lado.', 'mapa'], ['Retrato dos bairros', 'Moradores, renda, idade e empregos de cada bairro, sempre comparados com a cidade.', 'bairros'],
-        ['Empresas', 'Empresas ativas, aberturas e porte, ano a ano.', 'panorama'], ['Emprego e renda', 'Vínculos formais, salários e contratações.', 'emprego'],
-        ['Setores', 'Como cada atividade da economia evoluiu e onde ela está.', 'setores'], ['Conjuntura', 'O momento da economia da cidade.', 'conjuntura']];
+      var P = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+      var ICONES = {
+        mapa: '<svg viewBox="0 0 24 24" ' + P + '><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>',
+        bairros: '<svg viewBox="0 0 24 24" ' + P + '><path d="M4 20V10l5-3v13M9 20V5l6 3v12M15 20v-8l5 2v6M3 20h18"/></svg>',
+        panorama: '<svg viewBox="0 0 24 24" ' + P + '><path d="M4 20V9M10 20V4M16 20v-8M22 20H2"/></svg>',
+        emprego: '<svg viewBox="0 0 24 24" ' + P + '><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M3 13h18"/></svg>',
+        setores: '<svg viewBox="0 0 24 24" ' + P + '><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M16 3.5A9 9 0 0 1 20.5 8H16z"/></svg>',
+        conjuntura: '<svg viewBox="0 0 24 24" ' + P + '><path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/></svg>'
+      };
+      var ARTE = {  // desenho de fundo de cada cartão
+        mapa: '<svg viewBox="0 0 120 70"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 40l22-24 30 6 34-10 20 24-18 28-36 4-34-10z"/><path d="M30 16l8 30M60 22l-6 34M94 12l-12 30M38 46l44-4"/></g></svg>',
+        bairros: '<svg viewBox="0 0 120 70"><g fill="currentColor"><rect x="6" y="36" width="16" height="30" rx="2"/><rect x="28" y="18" width="18" height="48" rx="2"/><rect x="52" y="30" width="16" height="36" rx="2"/><rect x="74" y="8" width="20" height="58" rx="2"/><rect x="100" y="26" width="14" height="40" rx="2"/></g></svg>',
+        panorama: '<svg viewBox="0 0 120 70"><g fill="currentColor"><rect x="6" y="44" width="12" height="22" rx="2"/><rect x="26" y="34" width="12" height="32" rx="2"/><rect x="46" y="38" width="12" height="28" rx="2"/><rect x="66" y="22" width="12" height="44" rx="2"/><rect x="86" y="12" width="12" height="54" rx="2"/></g></svg>',
+        emprego: '<svg viewBox="0 0 120 70"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 52c14 0 14-26 28-26s14 22 28 22 14-34 28-34 14 18 24 18"/></g></svg>',
+        setores: '<svg viewBox="0 0 120 70"><g fill="currentColor"><circle cx="30" cy="38" r="22"/><circle cx="76" cy="26" r="14" opacity=".7"/><circle cx="98" cy="50" r="10" opacity=".5"/><circle cx="62" cy="56" r="8" opacity=".6"/></g></svg>',
+        conjuntura: '<svg viewBox="0 0 120 70"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58l22-18 20 10 26-30 20 14 20-22"/></g></svg>'
+      };
+      var vivo = {
+        mapa: ok(bairros.length) ? num(bairros.length) + ' bairros' : '',
+        bairros: ok(cidade.renda) ? 'renda média ' + reais(cidade.renda) : '',
+        panorama: ok(cidade.ativas) ? num(cidade.ativas) + ' empresas ativas' : '',
+        emprego: ok(vinculos) ? num(vinculos) + ' vínculos formais' : '',
+        setores: Object.keys(D.secoes || {}).length ? Object.keys(D.secoes).length + ' setores' : '',
+        conjuntura: ok(cidade.ab12) ? num(cidade.ab12) + ' aberturas em 12 meses' : ''
+      };
+      var itens = [['mapa', 'Mapa dos bairros', 'Veja onde estão as empresas do seu ramo e compare bairros lado a lado.'], ['bairros', 'Retrato dos bairros', 'Moradores, renda, idade e empregos de cada bairro, sempre comparados com a cidade.'],
+        ['panorama', 'Empresas', 'Empresas ativas, aberturas e porte, ano a ano.'], ['emprego', 'Emprego e renda', 'Vínculos formais, salários e contratações.'],
+        ['setores', 'Setores', 'Como cada atividade da economia evoluiu e onde ela está.'], ['conjuntura', 'Conjuntura', 'O momento da economia da cidade.']];
       return titulo('Para quem tem ou quer abrir uma empresa', 'Tudo isso, e mais, no <em>Invest POA</em>') + '<div class="recursos">' + itens.map(function (x, i) {
-        return '<div class="recurso" style="--d:' + (i * .25).toFixed(2) + 's"><h2>' + esc(x[0]) + '</h2><p>' + esc(x[1]) + '</p><i>' + esc(URL_EXIBIDA.replace(/\/$/, '') + '/' + x[2]) + '</i></div>';
+        return '<div class="recurso t' + (i % 3) + '" style="--d:' + (i * .25).toFixed(2) + 's"><div class="rec-arte">' + ARTE[x[0]] + '</div><b class="rec-n">0' + (i + 1) + '</b>' +
+          '<span class="rec-icone">' + ICONES[x[0]] + '</span><h2>' + esc(x[1]) + '</h2><p>' + esc(x[2]) + '</p>' +
+          (vivo[x[0]] ? '<em class="rec-vivo">' + esc(vivo[x[0]]) + '</em>' : '') +
+          '<i>' + esc(URL_EXIBIDA.replace(/\/$/, '') + '/' + x[0]) + '<span aria-hidden="true">→</span></i></div>';
       }).join('') + '</div>';
     },
     bairro: function () {
       var b = bairroEscolhido, v = valor(b), est = b.t ? b.t.est.map(function (x, i) { return { r: rotuloAno(i), v: x, mostrar: true }; }) : [];
       var pa = ranking('todas').indexOf(b) + 1;
-      return titulo('Bairro escolhido', esc(b.n) + ' <em>· ' + (ok(v) ? camada.f(v) : SEM) + '</em>') + '<div class="grade g2">' +
-        '<div class="contadores">' + contador(b.pop, 'num', 'moradores (Censo 2022)', 0) + contador(b.ativas, 'num', 'empresas ativas' + (pa ? ' · ' + pa + 'º entre ' + ranking('todas').length : ''), 1) +
-        contador(b.ab12, 'num', 'abertas em 12 meses (inclui MEI)', 2) + contador(b.renda, 'reais', 'renda média do responsável', 3) + '</div>' +
-        cartao('Empresas ativas no fim de cada ano', camada.t + ' (mapa)', est.length ? graficoLinha(est) : '<p class="vazio">Série ' + SEM + '</p>', notaParcial) + '</div>';
+      return titulo('Bairro escolhido', esc(b.n) + ' <em>· ' + (ok(v) ? camada.f(v) : SEM) + '</em>') + faixa([contador(b.pop, 'num', 'moradores (Censo 2022)', 0), contador(b.ativas, 'num', 'empresas ativas' + (pa ? ' · ' + pa + 'º entre ' + ranking('todas').length : ''), 1),
+          contador(b.ab12, 'num', 'abertas em 12 meses (inclui MEI)', 2), contador(b.renda, 'reais', 'renda média do responsável', 3)]) + '<div class="grade">' +
+        cartao('Empresas ativas no fim de cada ano', 'Mapa: ' + camada.t, est.length ? graficoLinha(est) : '<p class="vazio">Série ' + SEM + '</p>', notaParcial) + '</div>';
     }
   };
-  var ORDEM = ['cidade', 'nascem', 'atividade', 'setores', 'emprego', 'atividade', 'descubra'];
-  var ABAS = [['cidade', 'Porto Alegre'], ['nascem', 'Quem está abrindo'], ['atividade', 'Por atividade'], ['setores', 'Setores'], ['emprego', 'Emprego e renda'], ['descubra', 'Explore']];
-  var DURACAO = { cidade: 15000, nascem: 15000, atividade: 22000, setores: 11000, emprego: 15000, descubra: 12000, bairro: 15000 };
+  var ORDEM = ['abertura', 'cidade', 'nascem', 'atividade', 'setores', 'emprego', 'atividade', 'descubra'];
+  var ABAS = [['abertura', 'Início'], ['cidade', 'Porto Alegre'], ['nascem', 'Aberturas'], ['atividade', 'Por atividade'], ['setores', 'Setores'], ['emprego', 'Emprego e renda'], ['descubra', 'Explore']];
+  var DURACAO = { abertura: 11000, cidade: 15000, nascem: 15000, atividade: 22000, setores: 11000, emprego: 15000, descubra: 12000, bairro: 15000 };
   // Bairros que a câmera visita em cada cena (do 3º ao 1º, para dar suspense) e o que mostrar no letreiro.
   function planoDe(chave) {
     function topo(id, n, fmt, sufixo) {
@@ -526,7 +558,7 @@
     if (chave === 'bairro' && bairroEscolhido) { var v = valor(bairroEscolhido); return ok(v) ? [{ b: bairroEscolhido, valor: v, fmt: function (x) { return camada.f(x); } }] : []; }
     return [];
   }
-  var CAMADA_DA_CENA = { cidade: 'todas', nascem: 'ab12', setores: 'todas', emprego: 'renda', descubra: 'todas' };
+  var CAMADA_DA_CENA = { abertura: 'todas', cidade: 'todas', nascem: 'ab12', setores: 'todas', emprego: 'renda', descubra: 'todas' };
 
   // ------------------------------------------------------------------ controle da exibição
   var est = { dur: 12000, chave: null, ci: -1, decorrido: 0, modo: 'auto', espera: 0, pausado: false };
@@ -545,8 +577,10 @@
     novo.className = 'cena';
     novo.innerHTML = CENAS[chave]();
     var tt = novo.querySelector('.cena-titulo');
-    if (tt) { var ht = $('heroi-texto'); ht.innerHTML = tt.innerHTML; tt.remove(); ht.classList.remove('t'); void ht.offsetWidth; ht.classList.add('t'); }
+    var velho = document.querySelector('.heroi-telao > .bolhas'); if (velho) velho.remove();
+    if (tt) { var ht = $('heroi-texto'); ht.innerHTML = tt.innerHTML; tt.remove(); var bo = ht.querySelector('.bolhas'); if (bo) ht.parentNode.appendChild(bo); ht.classList.remove('t'); void ht.offsetWidth; ht.classList.add('t'); }
     if (chave === 'bairro') novo.insertAdjacentHTML('beforeend', '<button type="button" class="voltar" data-voltar>Voltar à exibição automática</button>');
+    cenaEl.parentNode.classList.toggle('abertura', chave === 'abertura'); medirRede();
     cenaEl.parentNode.replaceChild(novo, cenaEl); cenaEl = novo;
     Array.prototype.forEach.call(novo.querySelectorAll('[data-n]'), function (el) { animarNumero(el, +el.dataset.n, FORMATOS[el.dataset.f]); });
     Array.prototype.forEach.call($('abas').children, function (a) { a.classList.toggle('ativo', a.dataset.c === chave); });
@@ -593,6 +627,29 @@
     tr.style.setProperty('--dur', Math.max(70, tr.textContent.length * .2) + 's');
   }
 
+  // Pulsos do rodapé: números e séries da cidade que se redesenham em ciclo, para o rodapé nunca ficar parado.
+  function mini(serie) {
+    var v = serie.filter(ok); if (v.length < 2) return '';
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), w = 160, h = 48, pad = 5;
+    var X = function (i) { return pad + (w - 2 * pad) * i / (v.length - 1); }, Y = function (x) { return h - pad - (h - 2 * pad) * (hi === lo ? .5 : (x - lo) / (hi - lo)); };
+    var d = v.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); }).join('');
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path pathLength="1" d="' + d + '"/><circle cx="' + X(v.length - 1).toFixed(1) + '" cy="' + Y(v[v.length - 1]).toFixed(1) + '" r="4"/></svg>';
+  }
+  var cagedMeses = ((E.caged || {}).meses || []).map(function (x) { return x[1]; });
+  var contrata12 = cagedMeses.length >= 13 ? soma(cagedMeses.slice(-13, -1)) / 12 : null;
+  var PULSOS = [
+    { n: cidade.ativas, f: 'num', t: 'empresas ativas na cidade', s: tEst },
+    { n: porMes12, f: 'num', t: 'empresas abrem por mês (média de 12 meses, inclui MEI)', s: mensal.v.slice(-36) },
+    { n: contrata12, f: 'num', t: 'contratações formais por mês (média de 12 meses)', s: cagedMeses }
+  ];
+  function pulsos() {
+    $('pulsos').innerHTML = PULSOS.map(function (p) {
+      return '<div class="pulso"><div><b data-n="' + (ok(p.n) ? p.n : '') + '" data-f="' + p.f + '">' + (ok(p.n) ? '0' : SEM) + '</b><small>' + esc(p.t) + '</small></div>' + mini(p.s) + '</div>';
+    }).join('');
+    Array.prototype.forEach.call($('pulsos').querySelectorAll('[data-n]'), function (el) { animarNumero(el, +el.dataset.n, FORMATOS[el.dataset.f]); });
+  }
+  setInterval(pulsos, 14000);
+
   // Relógio e rótulo do modo.
   var dias = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   function relogio() {
@@ -601,8 +658,8 @@
     $('data').textContent = dias.format(d);
     var m = $('modo');
     if (est.pausado) { m.className = 'modo pausa'; m.innerHTML = '<i></i>Pausado'; }
-    else if (est.modo === 'manual') { m.className = 'modo manual'; m.innerHTML = '<i></i>Você escolheu · a exibição volta ao automático em ' + Math.ceil(est.espera / 1000) + ' s'; }
-    else { m.className = 'modo'; m.innerHTML = '<i></i>Exibição contínua · toque no mapa ou escolha um assunto'; }
+    else if (est.modo === 'manual') { m.className = 'modo manual'; m.innerHTML = '<i></i>Você escolheu · volta em ' + Math.ceil(est.espera / 1000) + ' s'; }
+    else { m.className = 'modo'; m.innerHTML = '<i></i>Exibição contínua'; }
   }
   setInterval(relogio, 1000);
 
@@ -629,6 +686,29 @@
   }
   window.addEventListener('resize', medirRede);
 
+  // A mesma rede de pontos no topo.
+  var redeTopo = $('rede-topo'), rtx = redeTopo.getContext('2d'), tw = 0, th = 0, nosTopo = [];
+  function medirTopo() {
+    var r = redeTopo.getBoundingClientRect(); if (r.width < 10) return;
+    tw = r.width; th = r.height; redeTopo.width = tw * dpr; redeTopo.height = th * dpr;
+    nosTopo = [];
+    for (var i = 0, n = Math.min(90, Math.round(tw * th / 4200)); i < n; i++) nosTopo.push({ x: Math.random() * tw, y: Math.random() * th, vx: (Math.random() - .5) * .5, vy: (Math.random() - .5) * .35, r: 1 + Math.random() * 1.6 });
+  }
+  function desenharTopo() {
+    if (!tw) return;
+    rtx.setTransform(dpr, 0, 0, dpr, 0, 0); rtx.clearRect(0, 0, tw, th);
+    for (var i = 0; i < nosTopo.length; i++) {
+      var a = nosTopo[i]; a.x += a.vx; a.y += a.vy;
+      if (a.x < 0 || a.x > tw) a.vx *= -1; if (a.y < 0 || a.y > th) a.vy *= -1;
+      for (var j = i + 1; j < nosTopo.length; j++) {
+        var b = nosTopo[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 130) { rtx.strokeStyle = 'rgba(183,204,252,' + (.4 * (1 - d / 130)).toFixed(3) + ')'; rtx.lineWidth = .8; rtx.beginPath(); rtx.moveTo(a.x, a.y); rtx.lineTo(b.x, b.y); rtx.stroke(); }
+      }
+      rtx.fillStyle = 'rgba(217,230,255,.8)'; rtx.beginPath(); rtx.arc(a.x, a.y, a.r, 0, 6.2832); rtx.fill();
+    }
+  }
+  window.addEventListener('resize', medirTopo);
+
   // ------------------------------------------------------------------ laço principal
   var ultimo = 0, batida = Date.now(), barra = $('progresso');
   function laco(now) {
@@ -647,6 +727,7 @@
     passoCamera(dt, now);
     desenharMapa(now);
     desenharRede();
+    desenharTopo();
   }
 
   // Cursor some quando ninguém mexe no mouse.
@@ -665,9 +746,11 @@
   // ------------------------------------------------------------------ partida
   ajustarMapa();
   medirRede();
+  medirTopo();
   legenda();
   Array.prototype.forEach.call($('chips').children, function (c) { c.classList.toggle('ativo', c.dataset.k === camada.id); });
   fatos();
+  pulsos();
   manterAcesa();
   relogio();
   proxima();

@@ -10,27 +10,7 @@
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 </head>
 <body class="pagina inicio">
-<header class="topo">
-  <div class="topo-miolo">
-    <a class="marca" href="./" aria-label="Invest POA, início">
-      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-      <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-    </a>
-    <nav class="menu" aria-label="Navegação principal">
-      <a href="./" aria-current="page">Início</a>
-      <a href="mapa">Mapa dos bairros</a>
-      <a href="bairros">Bairros</a>
-      <a href="panorama">Empresas</a>
-      <a href="emprego">Emprego e renda</a>
-      <a href="setores">Setores</a>
-      <a href="conjuntura">Conjuntura</a>
-    </nav>
-    <div class="topo-direita">
-      <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
-      <a class="discreto" href="#fontes"><span class="topo-info" aria-hidden="true">i</span><span class="topo-info-texto">Sobre os dados</span></a>
-    </div>
-  </div>
-</header>
+{% include 'observatorio/_topo.html' with pagina='inicio' %}
 
 <main id="conteudo">
   <section class="heroi" aria-labelledby="titulo">
@@ -199,6 +179,8 @@
         <li><a href="setores">Setores</a></li>
         <li><a href="conjuntura">Conjuntura</a></li>
         <li><a href="metodologia">Metodologia</a></li>
+        <li><a href="termos">Termos de uso</a></li>
+        <li><a href="privacidade">Política de privacidade</a></li>
         <li><a href="./#projeto">Sobre o Invest POA</a></li>
         <li><a href="./#fontes">Fontes dos dados</a></li>
       </ul>
@@ -213,5 +195,6 @@
 <script src="{% url 'dados_js' arquivo='setores' %}"></script>
 <script src="{% static 'inicio.js' %}"></script>
 <script src="{% static 'efeitos.js' %}"></script>
+{% include 'observatorio/_assistente.html' %}
 </body>
 </html>

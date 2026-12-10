@@ -86,6 +86,7 @@ manage.py carregar_censo                                    # Censo 2022 por set
 manage.py carregar_potencial                                # página Bairros: faixas de idade e renda somada (Censo) e endereços por tipo (CNEFE), por bairro
 manage.py carregar_rais                                     # RAIS: perfil, remuneração, massa salarial, vínculos por setor e por bairro (via CEP); vínculos CLT de POA, RS e Brasil
 manage.py carregar_caged                                    # CAGED: admissões e desligamentos por mês, setor e ocupação (CBO); salário de admissão; saldo do RS e do Brasil
+manage.py carregar_cbo --baixar                                # nomes das ocupações (CBO 2002, dicionário do MTE no layout do Novo CAGED); sem --baixar usa var/fontes/cbo
 manage.py exportar_dados                                    # grava extracao/saida/*.js a partir do banco (cópia do que o site mostra)
 manage.py limpar_trabalho                                   # esvazia as tabelas de trabalho
 ```
@@ -104,3 +105,27 @@ manage.py atualizar_caged --baixar        # baixa antes os meses que faltam (bai
 ```
 
 `--meses-caged N` (com `--baixar`) escolhe quantos meses para trás baixar; `--sem-exportar` não regrava `extracao/saida/*.js`.
+
+## Domínios
+
+- Principal: **https://investpoa.com.br** (use em `INVESTPOA_URL_PUBLICA` e `DJANGO_CSRF_TRUSTED_ORIGINS`).
+- `investpoa.com` (e `www`) só redireciona (301) para o `.br`, no Nginx:
+
+```nginx
+server {
+    listen 80; listen 443 ssl;
+    server_name investpoa.com www.investpoa.com www.investpoa.com.br;
+    # ssl_certificate ... (cobrir todos os nomes)
+    return 301 https://investpoa.com.br$request_uri;
+}
+```
+
+## Rê, a assistente
+
+A Rê é um círculo no canto das páginas (menos o telão) com a mensagem "Pergunte à Rê"; ao clicar, abre um cartão azul escuro que ocupa a nona parte inferior direita da tela (grade 3x3). Tem três camadas (`observatorio/roteador.py`):
+
+1. **Consulta aos indicadores**: aberta a todos, sem IA e sem custo.
+2. **Explicações**: modelo aberto (`INVESTPOA_MODELO_ABERTO_URL`), só com login.
+3. **Análises e planejamento**: Claude (`ANTHROPIC_API_KEY`), só com login e com cota diária.
+
+Sem login, o que a camada 1 não resolve recebe o convite para entrar (`/entrar`). As contas são criadas na gestão (seção "Usuários da Rê") e não têm acesso à gestão.

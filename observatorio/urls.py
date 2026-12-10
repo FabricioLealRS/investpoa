@@ -1,4 +1,6 @@
-from django.urls import path
+from django.contrib.auth import views as auth
+from django.contrib.auth.decorators import login_required
+from django.urls import path, reverse_lazy
 
 from . import views
 
@@ -18,5 +20,14 @@ urlpatterns = [
     path('api/ranking', views.api_ranking),
     path('api/comparar', views.api_comparar),
     path('api/atividades/<str:cnae>', views.api_atividade),
-    path('api/assistente', views.api_assistente),
+    path('api/assistente', views.api_assistente, name='api_assistente'),
+    path('entrar', auth.LoginView.as_view(template_name='observatorio/entrar.html', next_page='inicio',
+                                          redirect_authenticated_user=True), name='entrar'),
+    path('cadastrar', views.cadastrar, name='cadastrar'),
+    path('mudar-senha', login_required(auth.PasswordChangeView.as_view(
+        template_name='observatorio/mudar_senha.html', success_url=reverse_lazy('inicio')), login_url='entrar'), name='mudar_senha'),
+    path('preferencias', views.preferencias, name='preferencias'),
+    path('termos', views.termos, name='termos'),
+    path('privacidade', views.privacidade, name='privacidade'),
+    path('sair', auth.LogoutView.as_view(next_page='inicio'), name='sair'),
 ]

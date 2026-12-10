@@ -1,0 +1,14 @@
+{% extends 'observatorio/_conta_base.html' %}
+{% block titulo %}Entrar{% endblock %}
+{% block h1 %}Área da Rê{% endblock %}
+{% block intro %}Entre para pedir explicações e análises à Rê, o assistente do Invest POA. As consultas diretas aos indicadores continuam abertas a todos.{% endblock %}
+{% block campos %}
+    {% if form.errors %}<p class="entrar-erro" role="alert">E-mail ou senha incorretos.</p>{% endif %}
+    <label for="id_username">E-mail</label>{{ form.username }}
+    <label for="id_password">Senha</label>{{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+{% endblock %}
+{% block botao %}Entrar{% endblock %}
+{% block links %}
+    <div class="entrar-duplo"><a href="{% url 'cadastrar' %}" class="entrar-secundario">Criar conta</a><a href="{% url 'mudar_senha' %}" class="entrar-secundario">Mudar senha</a></div>
+{% endblock %}

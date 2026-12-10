@@ -239,6 +239,7 @@
 
   P.sobre = function () {
     var d = document.getElementById('sobre');
-    document.getElementById('abrir-sobre').addEventListener('click', function () { d.showModal(); });
+    var b = document.getElementById('abrir-sobre');
+    if (b) b.addEventListener('click', function () { d.showModal(); });
   };
 })();

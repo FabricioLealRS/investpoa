@@ -87,7 +87,7 @@
       if (O && O.ocupacoes && O.ocupacoes.length) {
         document.getElementById('periodo-ocupacoes').textContent = rotuloMes(O.inicio) + ' a ' + rotuloMes(O.fim);
         P.tabela('t-ocupacoes', [
-          { t: 'Ocupação (código CBO 2002)', esq: true, v: function (x) { return x[0]; }, f: function (v) { return cboFmt(v); } },
+          { t: 'Ocupação (CBO 2002)', esq: true, v: function (x) { var n = O.nomes && O.nomes[x[0]]; return n ? n + ' (' + cboFmt(x[0]) + ')' : cboFmt(x[0]); } },
           { t: 'Grande grupo da CBO', esq: true, v: function (x) { return CBO_GG[x[0][0]] || '–'; } },
           { t: 'Admissões', v: function (x) { return x[1]; }, f: P.num },
           { t: 'Desligamentos', v: function (x) { return x[2]; }, f: P.num },

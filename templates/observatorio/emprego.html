@@ -11,27 +11,7 @@
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 </head>
 <body class="pagina">
-<header class="topo">
-  <div class="topo-miolo">
-    <a class="marca" href="./" aria-label="Invest POA, início">
-      <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-      <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-    </a>
-    <nav class="menu" aria-label="Navegação principal">
-      <a href="./">Início</a>
-      <a href="mapa">Mapa dos bairros</a>
-      <a href="bairros">Bairros</a>
-      <a href="panorama">Empresas</a>
-      <a href="emprego" aria-current="page">Emprego e renda</a>
-      <a href="setores">Setores</a>
-      <a href="conjuntura">Conjuntura</a>
-    </nav>
-    <div class="topo-direita">
-      <span class="topo-logos"><a href="https://fundomanha.com/" aria-label="Fundo Amanhã"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a><a href="https://prefeitura.poa.br/" aria-label="Prefeitura de Porto Alegre"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" width="663" height="373" alt="Prefeitura de Porto Alegre"></a></span>
-      <button type="button" id="abrir-sobre" class="discreto"><span class="topo-info" aria-hidden="true">i</span><span class="topo-info-texto">Sobre os dados</span></button>
-    </div>
-  </div>
-</header>
+{% include 'observatorio/_topo.html' with pagina='emprego' %}
 
 <main class="conteudo conteudo-painel">
   <header class="heroi cabecalho-painel">
@@ -66,7 +46,7 @@
       <div class="cartao"><h3 data-info="saldoMes">Saldo de empregos por mês</h3><p class="nota">Admissões menos desligamentos.</p><div class="g"><canvas id="g-saldo"></canvas></div></div>
     </div>
     <div class="cartao"><h3 data-info="tabelaCaged">Números por mês</h3><div class="tabela-rolagem" id="t-caged"></div></div>
-    <div class="cartao" id="bloco-ocupacoes" style="margin-top:16px"><h3 data-info="ocupacoes">Ocupações que mais contrataram</h3><p class="nota">Admissões, desligamentos e salário mediano de admissão com carteira por ocupação (CBO 2002), de <span id="periodo-ocupacoes"></span>. Os arquivos do CAGED trazem só o código da ocupação; o grande grupo vem do primeiro dígito. Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem tabela-media" id="t-ocupacoes"></div></div>
+    <div class="cartao" id="bloco-ocupacoes" style="margin-top:16px"><h3 data-info="ocupacoes">Ocupações que mais contrataram</h3><p class="nota">Admissões, desligamentos e salário mediano de admissão com carteira por ocupação (CBO 2002), de <span id="periodo-ocupacoes"></span>. O CAGED traz só o código da ocupação; o nome vem do dicionário da CBO 2002 do MTE e o grande grupo, do primeiro dígito. Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem tabela-media" id="t-ocupacoes"></div></div>
   </section>
 
   <section id="aba-bairros" hidden>
@@ -149,6 +129,8 @@
         <li><a href="setores">Setores</a></li>
         <li><a href="conjuntura">Conjuntura</a></li>
         <li><a href="metodologia">Metodologia</a></li>
+        <li><a href="termos">Termos de uso</a></li>
+        <li><a href="privacidade">Política de privacidade</a></li>
         <li><a href="./#projeto">Sobre o Invest POA</a></li>
         <li><a href="./#fontes">Fontes dos dados</a></li>
       </ul>
@@ -189,5 +171,6 @@
 <script src="{% static 'emprego.js' %}"></script>
 <script src="{% static 'efeitos-painel.js' %}"></script>
 <script src="{% static 'efeitos-painel-conteudo.js' %}"></script>
+{% include 'observatorio/_assistente.html' %}
 </body>
 </html>

@@ -10,4 +10,14 @@
 <form method="post" action="{% url 'gestao_carregar' %}" enctype="multipart/form-data">{% csrf_token %}
 {% for chave, nome, desc in arquivos %}<label for="f_{{ chave }}">{{ nome }} <small>({{ desc }})</small></label><input id="f_{{ chave }}" type="file" name="{{ chave }}" accept=".js"{% if chave != 'setores' and chave != 'potencial' %} required{% endif %}>{% endfor %}
 <div><input type="submit" value="Carregar"></div></form></section>
+<section><h2>Usuários da Rê</h2>
+<p>A Rê responde consultas aos indicadores para todos. Quem tem login também usa as explicações (modelo aberto) e as análises (Claude, com cota diária). Estas contas não entram na gestão.</p>
+<table><tr><th>Usuário</th><th>Último acesso</th><th>Situação</th><th></th></tr>
+{% for u in usuarios %}<tr><td>{{ u.username }}</td><td>{{ u.last_login|date:"d/m/Y H:i"|default:"nunca" }}</td><td>{% if u.is_active %}ativo{% else %}desativado{% endif %}</td>
+<td><form method="post" action="{% url 'gestao_usuario_alternar' u.pk %}">{% csrf_token %}<button class="p">{% if u.is_active %}Desativar{% else %}Reativar{% endif %}</button></form></td></tr>
+{% empty %}<tr><td colspan="4">Nenhum usuário criado ainda.</td></tr>{% endfor %}</table>
+<form method="post" action="{% url 'gestao_usuario_criar' %}" autocomplete="off">{% csrf_token %}
+<label for="u_nome">Novo usuário</label><input id="u_nome" name="username" required maxlength="150">
+<label for="u_senha">Senha</label><input id="u_senha" name="password" type="password" required autocomplete="new-password">
+<div><input type="submit" value="Criar usuário"></div></form></section>
 {% endblock %}
