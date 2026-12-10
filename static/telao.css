@@ -177,11 +177,11 @@ svg .ponto.fim { fill: var(--ouro); stroke: #fff; animation: surge .5s forwards,
 @keyframes bate-ponto { 50% { stroke-width: 14; } }
 .faixa-fatos { display: flex; align-items: center; border-radius: 1rem; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 .3rem 1.1rem #1827460f; overflow: hidden; }
 .fatos { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
-.fatos-trilho { display: inline-block; padding-left: 100%; animation: corre var(--dur, 120s) linear infinite; will-change: transform; }
+.fatos-trilho { display: inline-block; animation: corre var(--dur, 120s) linear infinite; will-change: transform; }
 .fatos-trilho span { display: inline-block; margin-right: 3.5rem; font-size: 1.05rem; color: var(--tinta-2); }
 .fatos-trilho span::before { content: "◆"; color: var(--marca); margin-right: .9rem; font-size: .8rem; vertical-align: middle; }
 .fatos-trilho b { color: var(--marca); }
-@keyframes corre { to { transform: translateX(-100%); } }
+@keyframes corre { to { transform: translateX(-50%); } }
 .erro { position: absolute; inset: 0; display: grid; place-items: center; background: var(--fundo); font-size: 1.6rem; z-index: 9; }
 
 @media (prefers-reduced-motion: reduce) { .telao::before, .telao::after, .heroi-telao::before, .heroi-telao::after, .cta::after, .contador::after { animation: none; } }
@@ -217,3 +217,19 @@ svg .ponto.fim { fill: var(--ouro); stroke: #fff; animation: surge .5s forwards,
 .bolha b { font-size: 1.7em; letter-spacing: -.03em; color: #fff; font-variant-numeric: tabular-nums; }
 @keyframes bolha-entra { from { opacity: 0; transform: scale(.4) translateY(2rem); } }
 @keyframes flutua { from { transform: translate(0, 0) rotate(-1deg); } to { transform: translate(.6rem, -.9rem) rotate(1deg); } }
+
+/* Cena da Rê: orbe à esquerda e conversa que vai surgindo, pergunta e resposta, à direita. */
+.re-cena { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 72fr); gap: 1.4rem; align-items: center; }
+.re-lado { display: flex; flex-direction: column; align-items: center; gap: .9rem; text-align: center; color: var(--tinta-2); font-size: 1.05rem; }
+.re-lado em { font-style: normal; font-weight: 700; color: var(--marca); font-size: .95rem; }
+.re-orbe { position: relative; width: 9rem; height: 9rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9fc0ff, var(--marca) 62%, #00155e); box-shadow: 0 .6rem 2.2rem #0027a255; animation: respira 3.2s ease-in-out infinite; }
+.re-orbe i { position: absolute; inset: -.7rem; border-radius: 50%; border: 2px solid #3d78e855; animation: onda 3.6s ease-out infinite; }
+.re-orbe i:nth-child(2) { animation-delay: 1.2s; } .re-orbe i:nth-child(3) { animation-delay: 2.4s; }
+@keyframes onda { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+.re-conversa { display: flex; flex-direction: column; gap: 1.1rem; }
+.re-par { display: flex; flex-direction: column; gap: .5rem; opacity: 0; animation: surge .5s var(--d) forwards; }
+.re-q { align-self: flex-end; max-width: 80%; padding: .6rem 1.1rem; border-radius: 1.1rem 1.1rem .3rem 1.1rem; background: linear-gradient(110deg, #0027a2, #1a55dd); color: #fff; font-size: 1.15rem; }
+.re-r { align-self: flex-start; max-width: 88%; display: flex; gap: .7rem; align-items: center; padding: .6rem 1.1rem .6rem .7rem; border-radius: 1.1rem 1.1rem 1.1rem .3rem; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 .3rem 1.1rem #1827460f; font-size: 1.25rem; color: var(--tinta); }
+.re-r b { color: var(--marca); }
+.re-av { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--marca-clara); color: var(--marca); font-style: normal; font-weight: 700; font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { .re-orbe, .re-orbe i { animation: none; } }

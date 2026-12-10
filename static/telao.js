@@ -499,6 +499,19 @@
         cartao('Quem mais emprega', 'Empregos formais por área da economia', set.length ? barras(set.map(function (x) { return { r: x[1], v: x[2], t: num(x[2]) }; })) : '<p class="vazio">' + SEM + '</p>') +
         cartao('Quanto se paga ao contratar', 'Salário médio de admissão por área, últimos 12 meses', salarios) + '</div>';
     },
+    re: function () {
+      var rk = ranking('renda')[0], pop = bairros.slice().sort(function (a, b) { return (b.pop || 0) - (a.pop || 0); })[0], at = ATIVS[0];
+      var qa = [['Quantas empresas ativas em Porto Alegre?', ok(cidade.ativas) ? '<b>' + num(cidade.ativas) + '</b> empresas ativas na cidade.' : 'Sem informação.']];
+      if (rk) qa.push(['Qual bairro tem a maior renda média?', '<b>' + esc(rk.n) + '</b>, com renda média de <b>' + reais(CAMADAS.renda.v(rk)) + '</b>.']);
+      if (pop && ok(pop.pop)) qa.push(['Quais bairros têm mais moradores?', '<b>' + esc(pop.n) + '</b> lidera, com <b>' + num(pop.pop) + '</b> moradores (Censo 2022).']);
+      if (at && ok(totAtiv[at])) qa.push(['Quantas empresas de ' + nomeAtiv(at).toLowerCase() + ' existem?', '<b>' + num(totAtiv[at]) + '</b> empresas ativas dessa atividade.']);
+      var conv = qa.map(function (x, i) {
+        return '<div class="re-par" style="--d:' + (.6 + i * 1.5).toFixed(2) + 's"><p class="re-q">' + esc(x[0]) + '</p><p class="re-r"><i class="re-av" aria-hidden="true">Rê</i><span>' + x[1] + '</span></p></div>';
+      }).join('');
+      return titulo('Pergunte, a Rê responde', 'Conheça a <em>Rê</em>, a assistente do InvestPOA') +
+        '<div class="re-cena"><div class="re-lado"><div class="re-orbe" aria-hidden="true"><i></i><i></i><i></i></div><p>Fale com ela em linguagem do dia a dia. A Rê busca o número nos mesmos dados das telas e explica o que ele significa, sem inventar.</p>' +
+        '<em>Toque em “Pergunte à Rê” em ' + esc(URL_EXIBIDA) + '</em></div><div class="re-conversa">' + conv + '</div></div>';
+    },
     descubra: function () {
       var P = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
       var ICONES = {
@@ -543,9 +556,9 @@
         cartao('Empresas ativas no fim de cada ano', 'Mapa: ' + camada.t, est.length ? graficoLinha(est) : '<p class="vazio">Série ' + SEM + '</p>', notaParcial) + '</div>';
     }
   };
-  var ORDEM = ['abertura', 'cidade', 'nascem', 'atividade', 'setores', 'emprego', 'atividade', 'descubra'];
-  var ABAS = [['abertura', 'Início'], ['cidade', 'Porto Alegre'], ['nascem', 'Aberturas'], ['atividade', 'Por atividade'], ['setores', 'Setores'], ['emprego', 'Emprego e renda'], ['descubra', 'Explore']];
-  var DURACAO = { abertura: 11000, cidade: 15000, nascem: 15000, atividade: 22000, setores: 11000, emprego: 15000, descubra: 12000, bairro: 15000 };
+  var ORDEM = ['abertura', 'cidade', 'nascem', 'atividade', 'setores', 'emprego', 'atividade', 're', 'descubra'];
+  var ABAS = [['abertura', 'Início'], ['cidade', 'Porto Alegre'], ['nascem', 'Aberturas'], ['atividade', 'Por atividade'], ['setores', 'Setores'], ['emprego', 'Emprego e renda'], ['re', 'Rê'], ['descubra', 'Explore']];
+  var DURACAO = { abertura: 11000, cidade: 15000, nascem: 15000, atividade: 22000, setores: 11000, emprego: 15000, re: 14000, descubra: 12000, bairro: 15000 };
   // Bairros que a câmera visita em cada cena (do 3º ao 1º, para dar suspense) e o que mostrar no letreiro.
   function planoDe(chave) {
     function topo(id, n, fmt, sufixo) {
@@ -558,7 +571,7 @@
     if (chave === 'bairro' && bairroEscolhido) { var v = valor(bairroEscolhido); return ok(v) ? [{ b: bairroEscolhido, valor: v, fmt: function (x) { return camada.f(x); } }] : []; }
     return [];
   }
-  var CAMADA_DA_CENA = { abertura: 'todas', cidade: 'todas', nascem: 'ab12', setores: 'todas', emprego: 'renda', descubra: 'todas' };
+  var CAMADA_DA_CENA = { abertura: 'todas', cidade: 'todas', nascem: 'ab12', setores: 'todas', emprego: 'renda', re: 'todas', descubra: 'todas' };
 
   // ------------------------------------------------------------------ controle da exibição
   var est = { dur: 12000, chave: null, ci: -1, decorrido: 0, modo: 'auto', espera: 0, pausado: false };
@@ -620,11 +633,14 @@
     ATIVS.slice(0, 4).forEach(function (c) { var t = ranking(c)[0]; if (t) f.push('<b>' + num(totAtiv[c]) + '</b> empresas ativas de ' + esc(nomeAtiv(c).toLowerCase()) + '; o bairro com mais é <b>' + esc(t.n) + '</b>'); });
     if (vinculos) f.push('<b>' + num(vinculos) + '</b> empregos formais na cidade (RAIS ' + (E.ano_rais || '') + ')');
     if (ok(cidade.cresc)) f.push('O número de empresas ativas cresceu <b>' + dec(cidade.cresc) + '%</b> ao ano entre ' + anos[iIni] + ' e ' + anos[iFim]);
+    f.push('Fale com a <b>Rê</b>, a assistente do InvestPOA: pergunte sobre empresas, renda, população e emprego dos bairros');
     f.push('Procure o seu ramo no mapa: <b>' + esc(URL_EXIBIDA) + '</b>');
     if (rotuloComp) f.push('Cadastro de empresas: edição de ' + rotuloComp + ' · Censo 2022 · RAIS ' + (E.ano_rais || '') + ' · só dados agregados por bairro');
     var tr = $('fatos');
-    tr.innerHTML = f.map(function (x) { return '<span>' + x + '</span>'; }).join('');
-    tr.style.setProperty('--dur', Math.max(70, tr.textContent.length * .2) + 's');
+    var html = f.map(function (x) { return '<span>' + x + '</span>'; }).join('');
+    // Duas cópias seguidas: ao terminar a primeira, a segunda já está na tela e o laço recomeça sem vazio.
+    tr.innerHTML = html + html;
+    tr.style.setProperty('--dur', Math.max(70, tr.textContent.length * .1) + 's');
   }
 
   // Pulsos do rodapé: números e séries da cidade que se redesenham em ciclo, para o rodapé nunca ficar parado.
