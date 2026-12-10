@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from .auth import EntrarForm
 from django.urls import path, reverse_lazy
 
-from . import views
+from . import medicao, views
 
 urlpatterns = [
     path('', views.pagina('index'), name='inicio'),
@@ -21,6 +21,7 @@ urlpatterns = [
     path('api/ranking', views.api_ranking),
     path('api/comparar', views.api_comparar),
     path('api/atividades/<str:cnae>', views.api_atividade),
+    path('api/evento', medicao.evento),
     path('api/assistente', views.api_assistente, name='api_assistente'),
     path('entrar', auth.LoginView.as_view(template_name='observatorio/entrar.html', next_page='inicio', authentication_form=EntrarForm,
                                           redirect_authenticated_user=True), name='entrar'),

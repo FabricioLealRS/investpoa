@@ -1,0 +1,14 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>Uso do site</h1><p class="sub">O que as pessoas abrem e consultam. Só contadores: sem IP, sem cookies de rastreio, sem robôs e sem a equipe.</p>
+<div class="filtro"><a href="?d=7" class="{% if d == 7 %}at{% endif %}">7 dias</a><a href="?d=30" class="{% if d == 30 %}at{% endif %}">30 dias</a><a href="?d=90" class="{% if d == 90 %}at{% endif %}">90 dias</a></div>
+<div class="grade"><div class="kpi"><b>{{ resumo.u|default:0 }}</b><span>Visitantes</span><em>soma dos visitantes distintos de cada dia</em></div>
+<div class="kpi"><b>{{ resumo.v|default:0 }}</b><span>Páginas abertas</span></div>
+<div class="kpi"><b>{% if pct_movel is None %}—{% else %}{{ pct_movel }}%{% endif %}</b><span>Pelo celular</span></div></div>
+<div class="cartao"><h2>Por dia</h2><div style="height:280px"><canvas id="g"></canvas></div></div>
+<div class="cartao"><h2>Páginas</h2><table><tr><th>Página</th><th class="n">Visitas</th><th class="n">Visitantes</th><th class="n">Celular</th></tr>
+{% for p in paginas %}<tr><td>{{ p.nome }}</td><td class="n">{{ p.visitas }}</td><td class="n">{{ p.unicos }}</td><td class="n">{% if p.movel is None %}—{% else %}{{ p.movel }}%{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="cinza">Sem visitas medidas no período.</td></tr>{% endfor %}</table></div>
+<div class="dois">{% for titulo, itens in eventos.items %}<div class="cartao"><h2>{{ titulo }} mais consultados</h2><table>
+{% for i in itens %}<tr><td>{{ i.nome }}{% if i.nome != i.codigo %} <small class="cinza">{{ i.codigo }}</small>{% endif %}</td><td class="n">{{ i.n }}</td></tr>{% empty %}<tr><td class="cinza">Sem consultas no período.</td></tr>{% endfor %}</table></div>{% endfor %}</div>
+{% endblock %}
+{% block js %}<script>grafico('g', {{ grafico.rotulos|safe }}, [{nome: 'Visitantes', valores: {{ grafico.unicos|safe }}}, {nome: 'Páginas abertas', valores: {{ grafico.visitas|safe }}}]);</script>{% endblock %}

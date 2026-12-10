@@ -1,0 +1,144 @@
+"""Atualização automática dos dados (Celery). O agendador chama `verificar_atualizacoes` todo dia às 5h; para cada fonte ligada na gestão,
+uma execução vai para a fila e o worker a roda. Cada execução confere se há edição nova antes de baixar: sem novidade, termina na hora.
+Também pode ser pedida na gestão (botão "Atualizar agora"). Uma execução por vez. Fontes: URLs fixas de observatorio/extracao/fontes.py.
+
+  caged  baixa os meses novos do Novo CAGED (MTE) e recarrega o emprego.
+  cnpj   se a Receita publicou edição mais nova que a carregada: base geográfica (se faltar), download, carga, geocodificação local e agregação.
+  rais   no ano em que a RAIS do ano anterior ficar disponível: baixa e recarrega.
+Os arquivos baixados ficam em var/fontes (fora do Git). Nada disto grava CNPJ, nome ou endereço em tabela pública: só agregados."""
+import io
+import shutil
+import time
+import traceback
+from datetime import date
+from pathlib import Path
+
+from celery import shared_task
+from django.conf import settings
+from django.core.cache import cache
+from django.core.management import call_command
+from django.utils import timezone
+
+from . import models as m
+
+FONTES = {
+    'caged': ('CAGED', 'Admissões, desligamentos e salários de admissão (MTE). Mensal.'),
+    'cnpj': ('Cadastro CNPJ', 'Empresas ativas, aberturas e saídas por bairro (Receita Federal). Mensal; baixa ~9 GB.'),
+    'rais': ('RAIS', 'Vínculos formais e remuneração por setor e bairro (MTE). Anual.'),
+}
+ESPACO_MINIMO_CNPJ = 30 * 1024 ** 3
+
+
+class Saida(io.StringIO):
+    """Guarda o que os comandos dizem e o copia para a execução a cada poucos segundos, para a gestão mostrar o andamento."""
+    def __init__(self, execucao):
+        super().__init__()
+        self.execucao, self._t = execucao, 0
+
+    def write(self, texto):
+        n = super().write(texto)
+        if time.time() - self._t > 5:
+            self.salvar()
+        return n
+
+    def salvar(self):
+        self._t = time.time()
+        m.ExecucaoDados.objects.filter(pk=self.execucao.pk).update(saida=self.getvalue()[-30000:])
+
+
+def _assinatura(pasta):
+    pasta = Path(pasta)
+    return sorted((str(p.relative_to(pasta)), p.stat().st_size) for p in pasta.rglob('*') if p.is_file()) if pasta.is_dir() else []
+
+
+def _caged(out):
+    pasta = Path(settings.FONTES_DIR) / 'caged'
+    antes = _assinatura(pasta)
+    call_command('baixar_fontes', 'caged', meses_caged=21, stdout=out, stderr=out)
+    if antes == _assinatura(pasta) and m.EdicaoDados.objects.filter(fonte='caged').exists():
+        return 'sem_novidade', 'Nenhum arquivo novo do CAGED.'
+    call_command('carregar_caged', stdout=out, stderr=out)
+    ed = m.EdicaoDados.objects.filter(fonte='caged').first()
+    return 'ok', f'CAGED atualizado até {ed.referencia}.' if ed else 'CAGED atualizado.'
+
+
+def _cnpj(out):
+    from .extracao import fontes
+    with fontes.nova_sessao() as sessao:
+        disponiveis = fontes.competencias_cnpj(sessao, fontes.descobrir_compartilhamento(sessao))
+    if not disponiveis:
+        return 'sem_novidade', 'A Receita não listou edições.'
+    nova = disponiveis[0]
+    ed = m.EdicaoDados.objects.filter(fonte='cnpj').first()
+    if ed and ed.referencia >= nova:
+        return 'sem_novidade', f'Já está na edição mais recente ({ed.referencia}).'
+    livre = shutil.disk_usage(settings.FONTES_DIR if Path(settings.FONTES_DIR).exists() else settings.BASE_DIR).free
+    if livre < ESPACO_MINIMO_CNPJ:
+        raise RuntimeError(f'Espaço em disco insuficiente para a edição {nova}: {livre / 1024 ** 3:.0f} GB livres, precisa de 30 GB.')
+    kw = {'stdout': out, 'stderr': out}
+    if not m.LimiteMunicipal.objects.exists():
+        out.write('Base geográfica ausente: baixando malha, CNEFE e eixos…\n')
+        call_command('baixar_fontes', 'malha', 'cnefe', 'eixos', **kw)
+        call_command('carregar_malha', **kw)
+        call_command('carregar_enderecos', **kw)
+    call_command('baixar_fontes', 'cnpj', competencia=nova, **kw)
+    call_command('carregar_cnpj', competencia=nova, **kw)
+    call_command('geocodificar', **kw)
+    call_command('agregar_empresas', **kw)
+    call_command('comparar_aberturas', competencia=nova, **kw)
+    return 'ok', f'Cadastro CNPJ atualizado para a edição {nova}.'
+
+
+def _rais(out):
+    ano = date.today().year - 1
+    ed = m.EdicaoDados.objects.filter(fonte='rais').first()
+    if ed and str(ed.referencia)[:4].isdigit() and int(str(ed.referencia)[:4]) >= ano:
+        return 'sem_novidade', f'RAIS {ed.referencia} já carregada.'
+    kw = {'stdout': out, 'stderr': out}
+    try:
+        call_command('baixar_fontes', 'rais', ano_rais=ano, **kw)
+    except Exception as erro:  # a RAIS do ano anterior só sai no segundo semestre: sem arquivo ainda, não é falha
+        return 'sem_novidade', f'RAIS {ano} ainda não disponível ({str(erro)[:150]}).'
+    call_command('carregar_rais', ano=ano, **kw)
+    return 'ok', f'RAIS {ano} carregada.'
+
+
+EXECUTORES = {'caged': _caged, 'cnpj': _cnpj, 'rais': _rais}
+
+
+def enfileirar(fonte, origem):
+    """Cria a execução e a manda ao worker. Se já há uma na fila ou rodando para a fonte, não duplica (devolve None)."""
+    ocupada = m.ExecucaoDados.objects.filter(fonte=fonte, status__in=['fila', 'rodando'], criada_em__gte=timezone.now() - timezone.timedelta(hours=36))
+    if fonte not in EXECUTORES or ocupada.exists():
+        return None
+    e = m.ExecucaoDados.objects.create(fonte=fonte, origem=origem)
+    executar.delay(e.pk)
+    return e
+
+
+@shared_task
+def verificar_atualizacoes():
+    cfg = m.ConfigAtualizacao.obter()
+    return [f for f in EXECUTORES if getattr(cfg, f'auto_{f}') and enfileirar(f, 'automática')]
+
+
+@shared_task
+def executar(execucao_id):
+    e = m.ExecucaoDados.objects.get(pk=execucao_id)
+    if m.ExecucaoDados.objects.filter(status='rodando', iniciada_em__gte=timezone.now() - timezone.timedelta(hours=36)).exclude(pk=e.pk).exists():
+        # uma por vez: tenta de novo em 10 min
+        executar.apply_async(args=[e.pk], countdown=600)
+        return 'aguardando'
+    e.status, e.iniciada_em = 'rodando', timezone.now()
+    e.save(update_fields=['status', 'iniciada_em'])
+    out = Saida(e)
+    try:
+        e.status, e.resumo = EXECUTORES[e.fonte](out)
+        if e.status == 'ok':
+            cache.clear()
+    except Exception as erro:
+        e.status, e.resumo = 'erro', f'{type(erro).__name__}: {erro}'[:300]
+        out.write('\n' + traceback.format_exc())
+    e.saida, e.concluida_em = out.getvalue()[-30000:], timezone.now()
+    e.save(update_fields=['status', 'resumo', 'saida', 'concluida_em'])
+    return e.status

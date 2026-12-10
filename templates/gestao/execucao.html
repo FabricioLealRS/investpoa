@@ -1,0 +1,8 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>{{ fonte_nome }}: registro da atualização</h1>
+<p class="sub">{{ e.get_status_display }} · pedida em {{ e.criada_em|date:"d/m/Y H:i" }} por {{ e.origem }}{% if e.concluida_em %} · concluída em {{ e.concluida_em|date:"d/m/Y H:i" }}{% endif %}</p>
+{% if e.resumo %}<div class="msg {% if e.status == 'erro' %}er{% else %}ok{% endif %}">{{ e.resumo }}</div>{% endif %}
+<pre class="log">{{ e.saida|default:"Sem saída ainda." }}</pre>
+<p><a href="{% url 'gestao_dados' %}">← Voltar aos dados</a>{% if e.status == 'rodando' or e.status == 'fila' %} · <a href="">atualizar esta página</a>{% endif %}</p>
+{% endblock %}

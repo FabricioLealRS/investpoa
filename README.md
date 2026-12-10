@@ -106,6 +106,12 @@ manage.py atualizar_caged --baixar        # baixa antes os meses que faltam (bai
 
 `--meses-caged N` (com `--baixar`) escolhe quantos meses para trás baixar; `--sem-exportar` não regrava `extracao/saida/*.js`.
 
+## Gestão
+
+`/<INVESTPOA_GESTAO_URL>`: visão geral, uso do site (visitas, páginas, bairros, atividades e setores mais consultados; só contadores por dia, sem IP nem cookies de rastreio),
+uso da Rê, usuários, boletim e atualização dos dados. As fontes (CAGED, CNPJ, RAIS) são atualizadas sozinhas por Celery (verificação diária às 5h; Redis local);
+a gestão mostra o andamento e tem o botão "Atualizar agora". O gestor entra com o e-mail e pode trocá-lo em "Minha conta", com um código enviado ao e-mail antigo.
+
 ## Domínios
 
 - Principal: **https://investpoa.com.br** (use em `INVESTPOA_URL_PUBLICA` e `DJANGO_CSRF_TRUSTED_ORIGINS`).

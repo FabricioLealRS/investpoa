@@ -47,10 +47,10 @@ step "Pacotes do sistema (git, python, nginx, certbot, GDAL/GEOS, PostgreSQL + P
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq git python3-venv python3-dev build-essential rsync curl nginx certbot \
-  gdal-bin libgdal-dev libgeos-dev libproj-dev postgresql postgresql-contrib >/dev/null
+  gdal-bin libgdal-dev libgeos-dev libproj-dev postgresql postgresql-contrib redis-server >/dev/null
 PGV=$(pg_lsclusters -h | awk 'NR==1{print $1}'); [ -n "$PGV" ] || die "Nenhum cluster PostgreSQL encontrado."
 apt-get install -y -qq "postgresql-$PGV-postgis-3" >/dev/null
-systemctl enable --now postgresql >/dev/null 2>&1 || true
+systemctl enable --now postgresql redis-server >/dev/null 2>&1 || true
 ok "Pacotes instalados (PostgreSQL $PGV)"
 
 id "$USUARIO" >/dev/null 2>&1 || adduser --system --group --home "$HOME_APP" --shell /bin/bash "$USUARIO"
@@ -81,6 +81,8 @@ ok "Codigo em $APP ($(as_app git -C "$APP" log -1 --format='%h - %s'))"
 # ---------- 3. .env ----------
 step "Arquivo .env..."
 SENHA_DB=""
+# Completa o que estiver ausente ou vazio, sem sobrescrever o que ja tem valor.
+garantir() { grep -qE "^$1=.+" "$APP/.env" || { sed -i "/^$1=/d" "$APP/.env"; echo "$1=$2" >> "$APP/.env"; }; }
 if [ -f "$APP/.env" ]; then
   ok ".env ja existe: mantido (nao foi alterado)"
 else
@@ -88,8 +90,6 @@ else
   SENHA_DB=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
   CHAVE=$(python3 -c 'import secrets; print(secrets.token_urlsafe(64))')
   GESTAO=$(python3 -c 'import secrets; print("g-"+secrets.token_hex(5))')
-  # Completa o que estiver ausente ou vazio, sem sobrescrever o que ja tem valor.
-  garantir() { grep -qE "^$1=.+" "$APP/.env" || { sed -i "/^$1=/d" "$APP/.env"; echo "$1=$2" >> "$APP/.env"; }; }
   garantir DJANGO_DEBUG 0
   garantir DJANGO_SECRET_KEY "$CHAVE"
   garantir DATABASE_URL "postgres://$DBUSER:$SENHA_DB@127.0.0.1:5432/$DB"
@@ -103,6 +103,7 @@ else
   garantir SECURE_HSTS_SECONDS 0
   ok ".env criado (modo 600). Gestao em /$(grep -m1 '^INVESTPOA_GESTAO_URL' "$APP/.env" | cut -d= -f2)"
 fi
+garantir INVESTPOA_REDIS_URL redis://127.0.0.1:6379/11   # db 11: os outros sistemas do servidor usam 0 e 5 a 10
 chown "$USUARIO:$USUARIO" "$APP/.env"; chmod 600 "$APP/.env"
 
 # ---------- 4. Banco ----------
@@ -136,10 +137,13 @@ manage collectstatic --noinput -v 0; ok "Estaticos coletados"
 
 # ---------- 6. Servico e nginx ----------
 step "Servico systemd..."
-install -m 644 "$AQUI/systemd/investpoa-gunicorn.service" /etc/systemd/system/investpoa-gunicorn.service
-systemctl daemon-reload; systemctl enable investpoa-gunicorn >/dev/null 2>&1; systemctl restart investpoa-gunicorn; sleep 2
+for u in gunicorn celery celerybeat; do install -m 644 "$AQUI/systemd/investpoa-$u.service" "/etc/systemd/system/investpoa-$u.service"; done
+systemctl daemon-reload; systemctl enable investpoa-gunicorn investpoa-celery investpoa-celerybeat >/dev/null 2>&1
+systemctl restart investpoa-gunicorn investpoa-celery investpoa-celerybeat; sleep 2
 systemctl is-active --quiet investpoa-gunicorn || { journalctl -u investpoa-gunicorn -n 30 --no-pager; die "gunicorn nao subiu."; }
 ok "investpoa-gunicorn rodando"
+systemctl is-active --quiet investpoa-celery && systemctl is-active --quiet investpoa-celerybeat && ok "Atualizacao automatica dos dados ligada (worker + agendador, verificacao diaria as 5h)" \
+  || warn "worker/agendador nao subiram: journalctl -u investpoa-celery -n 30"
 
 step "nginx..."
 mkdir -p /var/www/certbot

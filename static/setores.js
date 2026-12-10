@@ -92,6 +92,7 @@
 
   function escolher(codigo, rolar) {
     var g = S.grupos[codigo]; if (!g) return;
+    if (window.medir) medir('setor', codigo);
     entrada.value = g.n;
     fechar();
     history.replaceState(null, '', location.pathname + '#' + codigo);

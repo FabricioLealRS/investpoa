@@ -4,7 +4,7 @@ O código vai por **commit**: o VPS faz `git pull` do GitHub com uma chave de de
 
 ## Layout no servidor
 Usuário `investpoa` · código `/home/investpoa/investpoa` (venv em `venv/`, `.env` modo 600) · banco `investpoa_db` (PostGIS, dono `investpoa`)
-· serviço `investpoa-gunicorn` (socket `/run/investpoa/gunicorn.sock`) · vhost nginx `investpoa` · backups (só sob pedido) em `/backups/investpoa`.
+· serviços `investpoa-gunicorn` (socket `/run/investpoa/gunicorn.sock`), `investpoa-celery` (worker) e `investpoa-celerybeat` (agendador); fila no Redis local, db 11 (`INVESTPOA_REDIS_URL`) · vhost nginx `investpoa` · backups (só sob pedido) em `/backups/investpoa`.
 Domínio principal `investpoa.com.br`; `investpoa.com` e `www` só redirecionam. Atrás do Cloudflare (SSL **Full (strict)**; trava `$cf_origin` já no vhost).
 
 ## Primeira instalação (root)
@@ -34,6 +34,13 @@ Ações: `atualizar` (padrão), `status`, `rollback`, `backup`. Opções: `--bac
 Mudou `static/`? Não use `--sem-static` nem `--rapido`.
 **Backup só sob pedido**: nunca é feito sem `--backup` (ou a ação `backup`, dump `pg_dump -Fc` em `/backups/investpoa`, mantém 3 do pré-deploy).
 Com migração pendente o script só avisa. Rollback: `deploy.sh rollback` (migrações não são desfeitas).
+
+## Atualização automática dos dados
+Não há envio manual de arquivos. Todo dia às 5h o agendador pede ao worker que confira cada fonte (CAGED, Cadastro CNPJ, RAIS); só baixa e carrega se houver edição nova.
+Na gestão › Dados dá para ver o andamento e o registro de cada execução, ligar ou desligar cada fonte e usar "Atualizar agora".
+Arquivos baixados ficam em `var/fontes` (a edição do CNPJ pede ~30 GB livres; sem espaço, a execução termina em erro e avisa). Uma execução por vez.
+Estado: `systemctl status investpoa-celery investpoa-celerybeat` · `journalctl -u investpoa-celery -f`.
+O `deploy.sh` instala o Redis e as unidades se faltarem (`--sem-celery` pula).
 
 ## Ligar à chave `vps-deploy`
 Uma entrada `investpoa` no despachante do servidor (`/usr/local/sbin/deploy-despachante`):

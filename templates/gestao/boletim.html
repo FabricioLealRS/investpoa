@@ -1,0 +1,10 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>Boletim de conjuntura</h1><p class="sub">Enviado por e-mail a quem marcou o boletim no cadastro. O envio acontece depois das cargas de CAGED e CNPJ.</p>
+{% if not configurado %}<div class="msg al">O envio de e-mail ainda não está configurado: preencha <code>EMAIL_HOST_USER</code>, <code>EMAIL_HOST_PASSWORD</code> e <code>DEFAULT_FROM_EMAIL</code> (ou <code>BREVO_API_KEY</code>) no <code>.env</code> do servidor.</div>{% endif %}
+<div class="grade"><div class="kpi"><b>{{ destinatarios }}</b><span>Querem receber</span><em>contas ativas com e-mail</em></div><div class="kpi"><b>{{ envios|length }}</b><span>Edições enviadas</span></div></div>
+<div class="cartao"><h2>Edições</h2><table><tr><th>Assunto</th><th>Início</th><th class="n">Destinatários</th><th class="n">Falhas</th><th>Situação</th></tr>
+{% for e in envios %}<tr><td>{{ e.assunto }}</td><td>{{ e.iniciado_em|date:"d/m/Y H:i" }}</td><td class="n">{{ e.destinatarios }}</td><td class="n">{{ e.falhas }}</td><td>{% if e.concluido_em %}<span class="tag ok">concluído</span>{% else %}<span class="tag al">em andamento</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="cinza">Nenhum boletim enviado ainda.</td></tr>{% endfor %}</table></div>
+<div class="cartao cinza">Para enviar um teste ou a edição atual, no servidor: <code>manage.py enviar_boletim --teste SEU_EMAIL</code> e <code>manage.py enviar_boletim --enviar</code>.</div>
+{% endblock %}

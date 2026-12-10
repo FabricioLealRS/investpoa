@@ -1,0 +1,15 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>Atualização dos dados</h1><p class="sub">Automática: todo dia às 5h o sistema confere se há edição nova de cada fonte, baixa e carrega sozinho. O botão só adianta a verificação.</p>
+<div class="grade" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">{% for f in fontes %}<div class="cartao" style="margin:0">
+<h2>{{ f.nome }} <span class="tag {% if f.auto %}ok{% endif %}">{% if f.auto %}automática{% else %}desligada{% endif %}</span></h2><p class="cinza" style="margin:.2rem 0 .7rem">{{ f.desc }}</p>
+<p style="margin:.2rem 0">No ar: <b>{{ f.edicao.referencia|default:"sem informação" }}</b>{% if f.edicao %} <small class="cinza">(carregada em {{ f.edicao.carregada_em|date:"d/m/Y" }})</small>{% endif %}</p>
+<p style="margin:.2rem 0">Última verificação: {% if f.ultima %}<span class="tag {% if f.ultima.status == 'ok' %}ok{% elif f.ultima.status == 'erro' %}er{% elif f.ultima.status == 'rodando' or f.ultima.status == 'fila' %}az{% endif %}">{{ f.ultima.get_status_display }}</span> <small class="cinza">{{ f.ultima.criada_em|date:"d/m H:i" }} · {{ f.ultima.origem }}</small><br><small>{{ f.ultima.resumo }}</small> <a href="{% url 'gestao_execucao' f.ultima.pk %}">ver registro</a>{% else %}<span class="cinza">ainda não rodou</span>{% endif %}</p>
+<div style="display:flex;gap:.5rem;margin-top:.8rem"><form method="post" action="{% url 'gestao_atualizar' f.chave %}">{% csrf_token %}<button class="btn p">Atualizar agora</button></form>
+<form method="post" action="{% url 'gestao_automatico' f.chave %}">{% csrf_token %}<input type="hidden" name="ligado" value="{% if f.auto %}0{% else %}1{% endif %}"><button class="btn s p">{% if f.auto %}Desligar automático{% else %}Ligar automático{% endif %}</button></form></div></div>{% endfor %}</div>
+<div class="cartao" style="margin-top:1.2rem"><h2>Histórico</h2><table><tr><th>Fonte</th><th>Pedida</th><th>Origem</th><th>Situação</th><th>Resultado</th><th></th></tr>
+{% for e in historico %}<tr><td>{{ e.fonte|upper }}</td><td>{{ e.criada_em|date:"d/m/Y H:i" }}</td><td>{{ e.origem }}</td><td><span class="tag {% if e.status == 'ok' %}ok{% elif e.status == 'erro' %}er{% elif e.status == 'rodando' or e.status == 'fila' %}az{% endif %}">{{ e.get_status_display }}</span></td><td class="cinza">{{ e.resumo }}</td><td><a href="{% url 'gestao_execucao' e.pk %}">registro</a></td></tr>
+{% empty %}<tr><td colspan="6" class="cinza">Nada rodou ainda. A primeira verificação automática é amanhã às 5h, ou use “Atualizar agora”.</td></tr>{% endfor %}</table></div>
+<div class="dois"><div class="cartao"><h2>Registros no banco</h2><table>{% for nome, n in contagens %}<tr><td>{{ nome }}</td><td class="n">{{ n }}</td></tr>{% endfor %}</table></div>
+<div class="cartao"><h2>Outras edições</h2><table>{% for e in outras_edicoes %}<tr><td>{{ e.get_fonte_display }}</td><td>{{ e.referencia }}</td></tr>{% empty %}<tr><td class="cinza">—</td></tr>{% endfor %}</table><p class="cinza" style="margin-bottom:0">Malha de bairros e Censo 2022 não mudam: já estão carregados.</p></div></div>
+{% endblock %}

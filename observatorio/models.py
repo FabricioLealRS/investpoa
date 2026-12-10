@@ -278,4 +278,75 @@ class BoletimEnvio(models.Model):
         verbose_name_plural = 'envios do boletim'
 
 
+class AcessoDia(models.Model):
+    """Visitas às páginas públicas, somadas por dia e página (pagina='*' = o site todo). Sem IP, sem identificação:
+    só contadores. Não conta robôs, a gestão nem a equipe."""
+    dia = models.DateField(db_index=True)
+    pagina = models.CharField(max_length=40)
+    visitas = models.PositiveIntegerField(default=0)
+    unicos = models.PositiveIntegerField('visitantes distintos no dia', default=0)
+    moveis = models.PositiveIntegerField('visitas pelo celular', default=0)
+
+    class Meta:
+        verbose_name = 'acesso por dia'
+        verbose_name_plural = 'acessos por dia'
+        constraints = [models.UniqueConstraint(fields=['dia', 'pagina'], name='acesso_dia_pagina')]
+
+
+class VisitanteDia(models.Model):
+    """Marca anônima que muda todo dia (não liga um dia ao outro), só para contar visitantes distintos. Apagada em 2 dias."""
+    dia = models.DateField(db_index=True)
+    marca = models.CharField(max_length=24)
+    pagina = models.CharField(max_length=40)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['dia', 'marca', 'pagina'], name='visitante_dia_marca_pagina')]
+
+
+class EventoDia(models.Model):
+    """O que as pessoas consultam no mapa: bairros, atividades (CNAE) e setores escolhidos, somados por dia."""
+    TIPOS = [('bairro', 'Bairro'), ('atividade', 'Atividade (CNAE)'), ('setor', 'Setor')]
+    dia = models.DateField(db_index=True)
+    tipo = models.CharField(max_length=12, choices=TIPOS)
+    valor = models.CharField(max_length=12)
+    n = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = 'consulta por dia'
+        verbose_name_plural = 'consultas por dia'
+        constraints = [models.UniqueConstraint(fields=['dia', 'tipo', 'valor'], name='evento_dia_tipo_valor')]
+
+
+class ConfigAtualizacao(models.Model):
+    """Liga e desliga a atualização automática de cada fonte (uma linha só). Tudo ligado por padrão."""
+    auto_caged = models.BooleanField('CAGED (mensal)', default=True)
+    auto_cnpj = models.BooleanField('Cadastro CNPJ (mensal)', default=True)
+    auto_rais = models.BooleanField('RAIS (anual)', default=True)
+
+    class Meta:
+        verbose_name = 'configuração da atualização'
+
+    @classmethod
+    def obter(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class ExecucaoDados(models.Model):
+    """Uma execução da atualização de uma fonte (automática ou pedida na gestão), com o resultado e o que foi dito durante a carga."""
+    STATUS = [('fila', 'Na fila'), ('rodando', 'Rodando'), ('ok', 'Atualizado'), ('sem_novidade', 'Sem novidade'), ('erro', 'Erro')]
+    fonte = models.CharField(max_length=10)
+    origem = models.CharField(max_length=60, help_text="'automática' ou o e-mail de quem pediu.")
+    status = models.CharField(max_length=14, choices=STATUS, default='fila')
+    criada_em = models.DateTimeField(auto_now_add=True)
+    iniciada_em = models.DateTimeField(null=True, blank=True)
+    concluida_em = models.DateTimeField(null=True, blank=True)
+    resumo = models.CharField(max_length=300, blank=True)
+    saida = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-criada_em']
+        verbose_name = 'execução da atualização'
+        verbose_name_plural = 'execuções da atualização'
+
+
 from .models_trabalho import *  # noqa: E402,F401,F403  (tabelas de trabalho da extração)

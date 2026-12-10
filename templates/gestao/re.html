@@ -1,0 +1,13 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>Rê, a assistente</h1><p class="sub">Quantas perguntas chegam, quem responde e onde a Rê não sabe responder. O texto das perguntas não é guardado.</p>
+<div class="filtro"><a href="?d=7" class="{% if d == 7 %}at{% endif %}">7 dias</a><a href="?d=30" class="{% if d == 30 %}at{% endif %}">30 dias</a><a href="?d=90" class="{% if d == 90 %}at{% endif %}">90 dias</a></div>
+<div class="grade"><div class="kpi"><b>{{ total }}</b><span>Perguntas</span></div><div class="kpi"><b>{{ anonimas }}</b><span>De quem não entrou</span></div>
+<div class="kpi"><b>{{ tokens.ti|default:0 }}</b><span>Tokens enviados ao Claude</span></div><div class="kpi"><b>{{ tokens.to|default:0 }}</b><span>Tokens recebidos</span></div></div>
+<div class="cartao"><h2>Perguntas por dia e por camada</h2><div style="height:280px"><canvas id="g"></canvas></div></div>
+<div class="dois"><div class="cartao"><h2>Quem respondeu</h2><table>{% for c in por_camada %}<tr><td>{{ c.nome }}</td><td class="n">{{ c.n }}</td></tr>{% endfor %}</table></div>
+<div class="cartao"><h2>Quem mais pergunta</h2><table>{% for r in ranking %}<tr><td>{{ r.nome }}</td><td class="n">{{ r.n }}</td></tr>{% empty %}<tr><td class="cinza">Ninguém com conta ainda.</td></tr>{% endfor %}</table></div></div>
+<div class="cartao"><h2>Onde a Rê não respondeu</h2><p class="cinza" style="margin-top:0">Motivos mais frequentes: mostram o que as pessoas esperam e ainda não existe.</p><table>
+{% for s in sem_resposta %}<tr><td>{{ s.motivo }}</td><td class="n">{{ s.n }}</td></tr>{% empty %}<tr><td class="cinza">Nenhuma pergunta sem resposta no período.</td></tr>{% endfor %}</table></div>
+{% endblock %}
+{% block js %}<script>grafico('g', {{ grafico.rotulos|safe }}, {{ grafico.series|safe }}, 'bar');</script>{% endblock %}

@@ -99,6 +99,7 @@
   var atual = null;
   function escolher(codigo, rolar) {
     var b = porCodigo[codigo]; if (!b) return;
+    if (window.medir && (!atual || atual.c !== codigo)) medir('bairro', codigo);
     atual = b;
     sel.value = codigo;
     history.replaceState(null, '', location.pathname + '#' + codigo);

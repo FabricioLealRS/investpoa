@@ -133,6 +133,7 @@
     }
     if (escolhidas.length >= MAX_ATIVIDADES) { avisoLimite(); return; }
     escolhidas.push(codigo);
+    if (window.medir) medir('atividade', codigo);
     campoAtividade.value = '';
     limparAtividade.hidden = true;
     avisoAtividade.textContent = 'CNAE ' + codigoFmt(codigo) + ' incluído. ' + restantesTexto();
@@ -621,6 +622,7 @@
   });
   function selecionarBairro() {
     var bairro = bairrosPorCodigo.get(seletorBairro.value);
+    if (bairro && window.medir) medir('bairro', seletorBairro.value);
     selecao = bairro ? { bairro: bairro } : null;
     atualizar();
     if (bairro) mapa.fitBounds(camadaSelecao.getBounds(), { padding: [24, 24], maxZoom: 13 });

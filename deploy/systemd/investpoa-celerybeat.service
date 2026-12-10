@@ -1,0 +1,17 @@
+[Unit]
+Description=Invest POA (celery beat: agenda a verificacao diaria das fontes)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=investpoa
+Group=investpoa
+WorkingDirectory=/home/investpoa/investpoa
+StateDirectory=investpoa-beat
+ExecStart=/home/investpoa/investpoa/venv/bin/celery -A config beat -l info --schedule /var/lib/investpoa-beat/celerybeat-schedule
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

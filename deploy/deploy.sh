@@ -12,12 +12,13 @@
 #
 # Opcoes (atualizar):
 #   --backup          dump do banco antes de migrar (tambem --backup=sim). SO acontece com esta opcao; sem ela nunca ha backup
-#   (--sem-backup, --backup=auto|nao e --sem-celery sao aceitas e ignoradas)
+#   (--sem-backup e --backup=auto|nao sao aceitas e ignoradas)
 #   --sem-pull        nao busca codigo novo
 #   --sem-deps        nao roda pip install
 #   --sem-migrate     nao migra
 #   --sem-static      nao roda collectstatic (CUIDADO: arquivo novo em static/ gera erro 500)
-#   --sem-restart     nao reinicia o gunicorn
+#   --sem-restart     nao reinicia os servicos
+#   --sem-celery      nao mexe no worker e no agendador da atualizacao automatica
 #   --rapido          = --sem-deps --sem-migrate --sem-static
 #   --dados           recarrega extracao/saida/*.js no banco (substitui os agregados)
 #   --dry-run         mostra o que seria feito, sem alterar nada
@@ -30,12 +31,13 @@ main() {
   local PROJECT_DIR=/home/investpoa/investpoa VENV=/home/investpoa/investpoa/venv BRANCH=main
   local DB_NAME=investpoa_db BACKUP_DIR=/backups/investpoa PREV_FILE=/home/investpoa/.previous_deploy_commit
   local DOMAIN; DOMAIN=$(grep -m1 '^DJANGO_ALLOWED_HOSTS' "$PROJECT_DIR/.env" 2>/dev/null | cut -d= -f2 | cut -d, -f1 || true)
-  local ACAO=atualizar BACKUP=0 DEPS=1 MIGRATE=1 STATIC=1 RESTART=1 PULL=1 DADOS=0 DRY=0
+  local ACAO=atualizar CELERY=1 BACKUP=0 DEPS=1 MIGRATE=1 STATIC=1 RESTART=1 PULL=1 DADOS=0 DRY=0
   uso() { sed -n '2,/^# ====*$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' | sed '$d'; }
   case "${1:-}" in atualizar|backup|status|rollback) ACAO=$1; shift ;; esac
   while [ $# -gt 0 ]; do
     case "$1" in
-      --backup|--backup=sim) BACKUP=1 ;; --sem-backup|--backup=nao|--backup=auto|--sem-celery) ;;  # repassadas pelo despachante; aqui nao se aplicam
+      --backup|--backup=sim) BACKUP=1 ;; --sem-backup|--backup=nao|--backup=auto) ;;  # repassadas pelo despachante; aqui nao se aplicam
+      --sem-celery) CELERY=0 ;;
       --sem-pull) PULL=0 ;; --sem-deps) DEPS=0 ;; --sem-migrate) MIGRATE=0 ;;
       --sem-static) STATIC=0 ;; --sem-restart) RESTART=0 ;; --rapido) DEPS=0; MIGRATE=0; STATIC=0 ;;
       --dados) DADOS=1 ;; --dry-run) DRY=1 ;; -h|--help|ajuda) uso; exit 0 ;;
@@ -116,10 +118,21 @@ main() {
   [ "$DADOS" = 0 ] || { step "Recarregando dados agregados..."; run manage carregar_dados; }
   [ "$STATIC" = 0 ] || { step "Estaticos..."; run manage collectstatic --noinput -v 0; }
   step "Verificando (check)..."; run manage check
+  # worker e agendador da atualizacao automatica dos dados: instala unidades/Redis se faltarem
+  celery_preparar() {
+    command -v redis-server >/dev/null || { step "Instalando o Redis..."; run apt-get install -y -qq redis-server >/dev/null; }
+    run systemctl enable --now redis-server >/dev/null 2>&1 || true
+    grep -q '^INVESTPOA_REDIS_URL=.\+' "$PROJECT_DIR/.env" || { [ "$DRY" = 1 ] || { sed -i '/^INVESTPOA_REDIS_URL=/d' "$PROJECT_DIR/.env"; echo 'INVESTPOA_REDIS_URL=redis://127.0.0.1:6379/11' >> "$PROJECT_DIR/.env"; }; }
+    local u; for u in celery celerybeat; do run install -m 644 "$PROJECT_DIR/deploy/systemd/investpoa-$u.service" "/etc/systemd/system/investpoa-$u.service"; done
+    run systemctl daemon-reload; run systemctl enable investpoa-celery investpoa-celerybeat >/dev/null 2>&1
+  }
   if [ "$RESTART" = 1 ]; then
+    [ "$CELERY" = 0 ] || celery_preparar
     step "Reiniciando..."; run systemctl restart investpoa-gunicorn; run systemctl reload nginx
+    [ "$CELERY" = 0 ] || run systemctl restart investpoa-celery investpoa-celerybeat
     if [ "$DRY" = 0 ]; then
       sleep 2; systemctl is-active --quiet investpoa-gunicorn || { journalctl -u investpoa-gunicorn -n 30 --no-pager; die "gunicorn nao esta rodando."; }
+      [ "$CELERY" = 0 ] || { systemctl is-active --quiet investpoa-celery && systemctl is-active --quiet investpoa-celerybeat && ok "Worker e agendador rodando" || warn "worker/agendador parados: journalctl -u investpoa-celery -n 30"; }
       ok "Gunicorn rodando (HTTP $(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${DOMAIN:-localhost}" --unix-socket /run/investpoa/gunicorn.sock http://localhost/ || true) em /)"
     fi
   fi

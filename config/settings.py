@@ -37,6 +37,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'observatorio.middleware_seguranca.LimitePorIP',
     'observatorio.robos.BloqueioRobosIA',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.middleware.gzip.GZipMiddleware',
@@ -45,7 +46,9 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'observatorio.medicao.Medicao',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'observatorio.middleware_seguranca.CabecalhosSeguranca',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -77,7 +80,7 @@ AUTHENTICATION_BACKENDS = ['observatorio.auth.EmailOuUsuarioBackend']
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 10}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
@@ -98,6 +101,11 @@ STORAGES = {
 
 # As respostas agregadas só mudam a cada carga; ficam em memória e a carga as invalida.
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'investpoa'}}
+# Estado da segurança (bloqueios, contadores, trava de login): Redis, para valer em todos os workers do gunicorn.
+# No desenvolvimento sem Redis fica em memória.
+_REDIS_SEG = os.environ.get('INVESTPOA_REDIS_SEGURANCA_URL') or ('redis://127.0.0.1:6379/12' if not DEBUG else os.environ.get('INVESTPOA_REDIS_URL', '').replace('/11', '/12'))
+CACHES['seguranca'] = ({'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': _REDIS_SEG, 'KEY_PREFIX': 'investpoa'}
+                       if _REDIS_SEG else {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'investpoa-seg'})
 
 # E-mail: SMTP (Brevo ou outro) lido do .env; sem senha em desenvolvimento, nada sai (o link aparece no console).
 # Com BREVO_API_KEY o envio usa a API da Brevo (ver observatorio/envio.py).
@@ -111,6 +119,17 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '')
 SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
 
+# Celery (atualização automática dos dados). Fila no Redis local; no desenvolvimento (DEBUG) as tarefas rodam na hora, sem Redis.
+CELERY_BROKER_URL = os.environ.get('INVESTPOA_REDIS_URL') or 'redis://127.0.0.1:6379/11'
+CELERY_TASK_ALWAYS_EAGER = DEBUG and not os.environ.get('INVESTPOA_REDIS_URL')
+CELERY_BROKER_TRANSPORT_OPTIONS = {'visibility_timeout': 86400}  # tarefas de carga duram horas: sem reentrega
+CELERY_WORKER_CONCURRENCY = 1
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+from celery.schedules import crontab  # noqa: E402
+CELERY_BEAT_SCHEDULE = {'verificar-atualizacoes': {'task': 'observatorio.tarefas.verificar_atualizacoes', 'schedule': crontab(hour=5, minute=0)}}
+
 # Pasta com os .js gerados pelos scripts de extração (lida por `manage.py carregar_dados`).
 DADOS_GERADOS = BASE_DIR / 'extracao' / 'saida'
 
@@ -122,3 +141,49 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = (os.environ.get('DJANGO_HTTPS') or '1') == '1'
     SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS') or 0)  # 31536000 depois de validar o HTTPS
     SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# ── Segurança ────────────────────────────────────────────────────────────────
+def _lista(nome):
+    return [v.strip() for v in os.environ.get(nome, '').split(',') if v.strip()]
+
+
+def _num(nome, padrao):
+    return int(os.environ.get(nome) or padrao)
+
+
+SEGURANCA_LIMITE_ATIVO = (os.environ.get('INVESTPOA_LIMITE_ATIVO') or '1') == '1'
+SEGURANCA_REQS_POR_MINUTO = _num('INVESTPOA_REQS_POR_MINUTO', 300)       # por IP (rede compartilhada, como o telão, precisa de folga)
+SEGURANCA_NEGADAS_MAX = _num('INVESTPOA_NEGADAS_MAX', 40)               # 403/404 por IP na janela abaixo
+SEGURANCA_JANELA_NEGADAS = 300
+SEGURANCA_BLOQUEIO_MINUTOS = _num('INVESTPOA_BLOQUEIO_MINUTOS', 15)     # dobra a cada reincidência em 24 h (teto de 24 h)
+SEGURANCA_VARREDURA_MINUTOS = _num('INVESTPOA_VARREDURA_MINUTOS', 1440 * 7)
+SEGURANCA_LOGIN_TENTATIVAS = _num('INVESTPOA_LOGIN_TENTATIVAS', 5)
+SEGURANCA_LOGIN_BLOQUEIO_MINUTOS = _num('INVESTPOA_LOGIN_BLOQUEIO_MINUTOS', 15)
+SEGURANCA_IPS_LIBERADOS = _lista('INVESTPOA_IPS_LIBERADOS')             # IPs/redes (CIDR) que nunca são bloqueados
+# Content-Security-Policy: começa só relatando (o navegador avisa no console o que bloquearia). INVESTPOA_CSP_BLOQUEAR=1 liga de verdade.
+SEGURANCA_CSP_BLOQUEAR = os.environ.get('INVESTPOA_CSP_BLOQUEAR', '0') == '1'
+SEGURANCA_CSP = os.environ.get('INVESTPOA_CSP', (
+    "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; "
+    "script-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; connect-src 'self' https:; "
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"))
+
+# Sessão e cookies: expira por inatividade, não é lida por JavaScript e não vai em requisições de outros sites.
+SESSION_COOKIE_AGE = _num('INVESTPOA_SESSAO_HORAS', 8) * 3600
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+PASSWORD_RESET_TIMEOUT = 3600
+X_FRAME_OPTIONS = 'DENY'
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+DATA_UPLOAD_MAX_MEMORY_SIZE = 30 * 1024 * 1024    # a gestão sobe .js de dados (nginx limita em 30m)
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 2000
+FILE_UPLOAD_PERMISSIONS = 0o640
+
+if not DEBUG:
+    SESSION_COOKIE_NAME = '__Secure-sessionid' if SESSION_COOKIE_SECURE else 'sessionid'
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
+    SECURE_HSTS_PRELOAD = False  # ligar só depois de conferir que todos os subdomínios têm HTTPS
+    # O redirecionamento para HTTPS é do nginx (a checagem do deploy fala com o gunicorn por socket, em HTTP).

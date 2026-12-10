@@ -1,0 +1,18 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>Minha conta</h1><p class="sub">Dados de acesso à gestão.</p>
+<div class="cartao"><h2>E-mail de acesso</h2>
+<p>Você entra com <b>{{ antigo|default:"(sem e-mail cadastrado)" }}</b>.</p>
+{% if not pendente %}
+<p class="cinza">Para trocar, informe o novo e-mail. Enviamos um código de confirmação para o e-mail <b>atual</b>; a troca só vale depois de digitá-lo.</p>
+<form method="post" action="{% url 'gestao_conta_pedir' %}" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:end">{% csrf_token %}
+<div><label for="novo">Novo e-mail</label><input id="novo" name="novo" type="email" required autocomplete="email" style="min-width:300px"></div><button class="btn">Enviar código</button></form>
+{% else %}
+<p class="cinza">Trocando para <b>{{ pendente.novo }}</b>. Digite o código de 6 dígitos que enviamos para {{ antigo }}. Vale por 10 minutos.</p>
+<form method="post" action="{% url 'gestao_conta_confirmar' %}" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:end">{% csrf_token %}
+<div><label for="codigo">Código</label><input id="codigo" name="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" autofocus style="letter-spacing:6px;font-size:1.3rem;width:9rem"></div>
+<button class="btn">Confirmar troca</button></form>
+<p class="cinza" style="margin-top:.8rem">Não chegou? Confira o spam ou <a href="{% url 'gestao_conta' %}">peça outro código</a> depois de 1 minuto.</p>
+<form method="post" action="{% url 'gestao_conta_pedir' %}" style="margin-top:.4rem">{% csrf_token %}<input type="hidden" name="novo" value="{{ pendente.novo }}"><button class="btn s p">Reenviar código</button></form>
+{% endif %}</div>
+{% endblock %}

@@ -2,7 +2,10 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.forms import AuthenticationForm
+from django.core.exceptions import ValidationError
 from django.db.models import Q
+
+from . import seguranca
 
 
 class EmailOuUsuarioBackend(ModelBackend):
@@ -25,3 +28,11 @@ class EntrarForm(AuthenticationForm):
         self.fields['username'].label = 'E-mail'
         self.fields['username'].widget.attrs.update(autocomplete='username', autofocus=True, placeholder='voce@exemplo.com.br', autocapitalize='none', spellcheck='false')
         self.fields['password'].widget.attrs.update(autocomplete='current-password', placeholder='Sua senha')
+
+    def clean(self):
+        # Trava por IP e por conta depois de várias falhas seguidas (nem a senha certa entra durante a trava).
+        if self.request is not None:
+            minutos = seguranca.minutos_de_trava_login(self.data.get('username'), seguranca.ip_do_cliente(self.request))
+            if minutos:
+                raise ValidationError(f'Muitas tentativas de entrada. Tente de novo em {minutos} minutos.', code='trava')
+        return super().clean()

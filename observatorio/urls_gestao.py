@@ -1,5 +1,4 @@
 from django.contrib.auth import views as auth
-
 from django.urls import path
 
 from . import views_gestao as v
@@ -7,9 +6,19 @@ from .auth import EntrarForm
 
 urlpatterns = [
     path('', v.painel, name='gestao_painel'),
-    path('carregar', v.carregar, name='gestao_carregar'),
-    path('usuarios', v.usuario_criar, name='gestao_usuario_criar'),
+    path('uso', v.uso, name='gestao_uso'),
+    path('re', v.re, name='gestao_re'),
+    path('usuarios', v.usuarios, name='gestao_usuarios'),
+    path('usuarios/criar', v.usuario_criar, name='gestao_usuario_criar'),
     path('usuarios/<int:pk>/alternar', v.usuario_alternar, name='gestao_usuario_alternar'),
+    path('boletim', v.boletim, name='gestao_boletim'),
+    path('dados', v.dados, name='gestao_dados'),
+    path('dados/<str:fonte>/atualizar', v.atualizar_agora, name='gestao_atualizar'),
+    path('dados/<str:fonte>/automatico', v.automatico, name='gestao_automatico'),
+    path('dados/execucao/<int:pk>', v.execucao, name='gestao_execucao'),
+    path('conta', v.conta, name='gestao_conta'),
+    path('conta/pedir-codigo', v.conta_pedir_codigo, name='gestao_conta_pedir'),
+    path('conta/confirmar', v.conta_confirmar, name='gestao_conta_confirmar'),
     path('entrar', auth.LoginView.as_view(template_name='gestao/entrar.html', authentication_form=EntrarForm, redirect_authenticated_user=True), name='gestao_entrar'),
     path('sair', auth.LogoutView.as_view(), name='gestao_sair'),
 ]

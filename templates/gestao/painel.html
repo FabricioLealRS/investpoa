@@ -1,23 +1,15 @@
 {% extends 'gestao/base.html' %}
 {% block conteudo %}
-<section><h2>Dados no ar</h2>
-<table><tr><th>Fonte</th><th>Referência</th><th>Descrição</th><th>Gerada em</th><th>Carregada em</th></tr>
-{% for e in edicoes %}<tr><td>{{ e.get_fonte_display }}</td><td>{{ e.referencia }}</td><td>{{ e.descricao }}</td><td>{{ e.gerada_em|date:"d/m/Y"|default:"sem informação" }}</td><td>{{ e.carregada_em|date:"d/m/Y H:i" }}</td></tr>
-{% empty %}<tr><td colspan="5">Nenhum dado carregado ainda.</td></tr>{% endfor %}</table></section>
-<section><h2>Registros</h2><table>{% for nome, n in contagens %}<tr><td>{{ nome }}</td><td>{{ n }}</td></tr>{% endfor %}</table></section>
-<section><h2>Carregar dados novos</h2>
-<p>Envie os arquivos de <code>extracao/saida/</code> (gravados por <code>manage.py exportar_dados</code>). A carga substitui os dados atuais e só vale se todos forem lidos sem erro; setores.js e potencial.js são opcionais.</p>
-<form method="post" action="{% url 'gestao_carregar' %}" enctype="multipart/form-data">{% csrf_token %}
-{% for chave, nome, desc in arquivos %}<label for="f_{{ chave }}">{{ nome }} <small>({{ desc }})</small></label><input id="f_{{ chave }}" type="file" name="{{ chave }}" accept=".js"{% if chave != 'setores' and chave != 'potencial' %} required{% endif %}>{% endfor %}
-<div><input type="submit" value="Carregar"></div></form></section>
-<section><h2>Usuários da Rê</h2>
-<p>A Rê responde consultas aos indicadores para todos. Quem tem login também usa as explicações (modelo aberto) e as respostas detalhadas (Claude, com cota diária). Estas contas não entram na gestão.</p>
-<table><tr><th>Usuário</th><th>Último acesso</th><th>Situação</th><th></th></tr>
-{% for u in usuarios %}<tr><td>{{ u.username }}</td><td>{{ u.last_login|date:"d/m/Y H:i"|default:"nunca" }}</td><td>{% if u.is_active %}ativo{% else %}desativado{% endif %}</td>
-<td><form method="post" action="{% url 'gestao_usuario_alternar' u.pk %}">{% csrf_token %}<button class="p">{% if u.is_active %}Desativar{% else %}Reativar{% endif %}</button></form></td></tr>
-{% empty %}<tr><td colspan="4">Nenhum usuário criado ainda.</td></tr>{% endfor %}</table>
-<form method="post" action="{% url 'gestao_usuario_criar' %}" autocomplete="off">{% csrf_token %}
-<label for="u_nome">Novo usuário</label><input id="u_nome" name="username" required maxlength="150">
-<label for="u_senha">Senha</label><input id="u_senha" name="password" type="password" required autocomplete="new-password">
-<div><input type="submit" value="Criar usuário"></div></form></section>
+<h1>Visão geral</h1><p class="sub">Como o InvestPOA está sendo usado e se os dados estão em dia.</p>
+{% for a in avisos %}<div class="msg al">{{ a }}</div>{% endfor %}
+<div class="grade">{% for nome, valor, nota in kpis %}<div class="kpi"><b>{{ valor }}</b><span>{{ nome }}</span><em>{{ nota }}</em></div>{% endfor %}</div>
+<div class="cartao"><h2>Visitantes por dia (30 dias)</h2><div style="height:260px"><canvas id="g"></canvas></div></div>
+<div class="dois">
+<div class="cartao"><h2>Dados no ar</h2><table><tr><th>Fonte</th><th>Referência</th><th class="n">Carregada</th></tr>
+{% for e in edicoes %}<tr><td>{{ e.get_fonte_display }}</td><td>{{ e.referencia }}</td><td class="n">{{ e.carregada_em|date:"d/m/Y" }}</td></tr>{% empty %}<tr><td colspan="3" class="cinza">Nenhum dado carregado.</td></tr>{% endfor %}</table>
+<p style="margin:.8rem 0 0"><a href="{% url 'gestao_dados' %}">Atualização dos dados →</a></p></div>
+<div class="cartao"><h2>Últimas atualizações</h2><table>{% for e in execucoes %}<tr><td>{{ e.fonte|upper }}</td><td><span class="tag {% if e.status == 'ok' %}ok{% elif e.status == 'erro' %}er{% elif e.status == 'rodando' or e.status == 'fila' %}az{% endif %}">{{ e.get_status_display }}</span></td><td class="cinza">{{ e.resumo|default:"—" }}</td><td class="n cinza">{{ e.criada_em|date:"d/m H:i" }}</td></tr>
+{% empty %}<tr><td class="cinza">Nenhuma ainda. A verificação automática roda todo dia às 5h.</td></tr>{% endfor %}</table></div></div>
+<div class="cartao"><h2>Boletim</h2>{% if envio %}Último: <b>{{ envio.assunto }}</b> — {{ envio.iniciado_em|date:"d/m/Y" }}, {{ envio.destinatarios }} destinatário(s){% if envio.falhas %}, {{ envio.falhas }} falha(s){% endif %}.{% else %}Nenhum boletim enviado ainda.{% endif %} <a href="{% url 'gestao_boletim' %}">Detalhes →</a></div>
 {% endblock %}
+{% block js %}<script>grafico('g', {{ grafico.rotulos|safe }}, [{nome: 'Visitantes', valores: {{ grafico.valores|safe }}}]);</script>{% endblock %}

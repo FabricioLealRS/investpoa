@@ -1,0 +1,17 @@
+[Unit]
+Description=Invest POA (celery worker: atualizacao automatica dos dados)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=investpoa
+Group=investpoa
+WorkingDirectory=/home/investpoa/investpoa
+ExecStart=/home/investpoa/investpoa/venv/bin/celery -A config worker -l info --concurrency=1
+Nice=10
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
