@@ -5,10 +5,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Metodologia · InvestPOA</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
+<style>
+  .met-indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+  .met-indice a { display: inline-block; padding: 6px 12px; border: 1px solid var(--linha-forte); border-radius: 999px; background: var(--superficie); color: var(--marca-escura); font-size: .88rem; text-decoration: none; }
+  .met-indice a:hover, .met-indice a:focus-visible { background: var(--marca-escura); color: #fff; }
+  .met-secao { margin: 0 0 16px; scroll-margin-top: 90px; }
+  .met-secao > h2 { margin: 0 0 6px; }
+  .met-secao > .resposta { margin: 0 0 12px; font-size: 1.02rem; line-height: 1.5; color: var(--tinta-2); }
+  .met-secao [id] { scroll-margin-top: 90px; }
+  .met-defs { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linha); }
+  .met-defs h4 { margin: 0 0 8px; font-size: .95rem; }
+  .met-defs dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; margin: 0; }
+  .met-defs .def { padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; background: #ffffffb0; }
+  .met-defs dt { font-weight: 650; margin-bottom: 4px; }
+  .met-defs dd { margin: 0; font-size: .88rem; line-height: 1.45; color: var(--tinta-2); }
+  .met-defs dd + dd { margin-top: 3px; }
+  .met-defs dd b { color: var(--apagado); font-weight: 600; }
+  .met-lista-curta { font-size: .88rem; color: var(--tinta-2); }
+</style>
 </head>
 <body class="pagina">
 {% include 'observatorio/_topo.html' with pagina='metodologia' %}
@@ -19,111 +35,222 @@
       <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
       <div>
         <h1>Metodologia</h1>
-        <p class="intro">O que cada número do InvestPOA mede, o que ele não mede e de onde vem. Cadastro de CNPJ é registro administrativo, não pesquisa econômica: por isso separamos empresas de outros cadastros, negócios de prestação de serviço e fechamentos reais de limpezas do cadastro.</p>
+        <p class="intro">De onde vem cada número do InvestPOA, como ele é calculado e o que ele não diz. Os dados são registros administrativos (cadastro de CNPJ, RAIS, CAGED) e o Censo: servem bem para enxergar a economia da cidade, desde que se saiba onde cada um engana. Abaixo vêm primeiro as regras que mudam a leitura de qualquer tela; depois, o detalhe de cada parte do site, com as mesmas definições dos botões "i".</p>
       </div>
     </div>
   </header>
 
-  <div class="grade2">
-    <div class="cartao" id="empresa">
-      <h3>Empresa</h3>
-      <p>Conta como empresa o estabelecimento (matriz ou filial) com endereço em Porto Alegre e <strong>natureza jurídica empresarial</strong> (códigos 2xxx da Receita). Ficam fora dos números de empresas, e aparecem à parte como <em>outros CNPJs</em>:</p>
-      <ul class="metodo">
-        <li>Condomínios, associações, igrejas, sindicatos, fundações e demais entidades sem fins lucrativos (3xxx). Condomínio predial é, sozinho, a atividade com mais CNPJs da cidade.</li>
-        <li>Órgãos e entidades da administração pública (1xxx).</li>
-        <li>Holdings e sociedades de participação (CNAE {% for h in c.holdings %}{{ h|slice:":4" }}-{{ h|slice:"4:5" }}/{{ h|slice:"5:" }}{% if not forloop.last %} e {% endif %}{% endfor %}), que não são atividade no bairro.</li>
-      </ul>
-      <p class="nota">Um CNPJ ativo não garante que o negócio esteja funcionando: muitas empresas paradas continuam ativas por anos até a Receita agir.</p>
+  <section class="sinais" aria-labelledby="titulo-regras">
+    <h2 class="sinais-titulo" id="titulo-regras">Antes de ler qualquer número</h2>
+    <div class="sinais-grade">
+      <article class="sinal tom-atencao"><span class="sinal-ico" aria-hidden="true">▼</span><h3>CNPJ ativo é negócio funcionando?</h3>
+        <b class="sinal-resp">Nem sempre</b><p>Empresas paradas continuam ativas no cadastro por anos, até a Receita agir. O melhor sinal de que uma empresa funciona é ter empregado declarado na RAIS.</p></article>
+      <article class="sinal tom-atencao"><span class="sinal-ico" aria-hidden="true">▼</span><h3>Saída do cadastro é fechamento?</h3>
+        <b class="sinal-resp">Não</b><p>Separamos o encerramento pedido pela empresa das saídas administrativas que a Receita faz em lote. Só em 2026 a limpeza do cadastro somou 20.234 saídas administrativas: isso é arrumação de registro, não crise.</p></article>
+      <article class="sinal tom-atencao"><span class="sinal-ico" aria-hidden="true">▼</span><h3>Todo MEI é um negócio próprio?</h3>
+        <b class="sinal-resp">Não, e não dá para separar com certeza</b><p>O MEI mistura quem tem clientes próprios com quem presta serviço continuado a uma empresa ou plataforma (pejotização). Os MEI entram nas contagens de empresas; qualquer divisão entre os dois tipos é estimativa.</p></article>
+      <article class="sinal tom-neutro"><span class="sinal-ico" aria-hidden="true">●</span><h3>Todo CNPJ é uma empresa?</h3>
+        <b class="sinal-resp">Não: olhamos a natureza jurídica</b><p>Condomínios, associações, igrejas, órgãos públicos e holdings ficam fora das "empresas". Sem esse filtro, condomínio predial seria a atividade número 1 da cidade.</p></article>
+      <article class="sinal tom-neutro"><span class="sinal-ico" aria-hidden="true">●</span><h3>Quem mais emprega com carteira?</h3>
+        <b class="sinal-resp">O setor público pesa muito</b><p>Numa capital, a administração pública responde por boa parte dos vínculos da RAIS e paga acima da média. Remuneração e desigualdade aparecem com e sem ela.</p></article>
+      <article class="sinal tom-neutro"><span class="sinal-ico" aria-hidden="true">●</span><h3>O emprego é contado onde?</h3>
+        <b class="sinal-resp">No endereço do empregador</b><p>Não onde o trabalhador mora. E a remuneração por bairro é estimada pela mistura de atividades e portes, não é o salário observado no bairro.</p></article>
+      <article class="sinal tom-neutro"><span class="sinal-ico" aria-hidden="true">●</span><h3>O bairro da empresa é onde ela atende?</h3>
+        <b class="sinal-resp">É o endereço do cadastro</b><p>Muitas empresas registram a casa do dono, o escritório do contador ou um endereço virtual.</p></article>
+      <article class="sinal tom-neutro"><span class="sinal-ico" aria-hidden="true">●</span><h3>O site diz onde abrir um negócio?</h3>
+        <b class="sinal-resp">Não</b><p>Os números descrevem a cidade, os setores e os bairros. Não são ranking de onde investir nem previsão para um negócio em particular.</p></article>
     </div>
-    <div class="cartao" id="tipos-negocio">
-      <h3>Tipos de negócio</h3>
-      <ul class="metodo">
-        <li><strong>MEI:</strong> as contagens de empresas do painel incluem os MEI e não os separam.</li>
-        <li><strong>Micro e pequenas no Simples:</strong> optantes pelo Simples Nacional.</li>
-        <li><strong>Fora do Simples:</strong> empresas médias e grandes, ou que optaram por lucro presumido ou real.</li>
-      </ul>
-      <p class="nota">O Simples em cada data vem das datas de opção e de exclusão. A Receita guarda só o último período de opção de cada empresa.</p>
-    </div>
-    <div class="cartao" id="aberturas-saidas">
-      <h3>Aberturas, saídas e sobrevivência</h3>
-      <ul class="metodo">
-        <li><strong>Abertura:</strong> data de início de atividade do estabelecimento.</li>
-        <li><strong>Encerramento declarado:</strong> baixa pedida pela empresa (liquidação voluntária, baixa simplificada de micro e pequena empresa, baixa deferida que aguarda o convênio estadual ou municipal, falência, encerramento de liquidação, óbito do empresário individual). É o sinal mais limpo de fechamento.</li>
-        <li><strong>Saída administrativa:</strong> baixa de ofício, inaptidão, suspensão ou nulidade. A Receita faz isso em lote, para empresas que já pararam há anos; por isso aparece em picos que não indicam crise.</li>
-        <li><strong>Reorganização:</strong> incorporação, fusão, cisão, transpasse ou filial que vira matriz ou é unificada. O negócio continua, com outro CNPJ ou estabelecimento.</li>
-        <li><strong>Sobrevivência:</strong> parte das empresas abertas em cada ano ainda ativa 1, 2, 3 e 5 anos depois. Saídas administrativas contam como fechamento, então é um piso. Mostrada para a cidade, por setor.</li>
-      </ul>
-      <p class="nota">O motivo vem da tabela de motivos da Receita. A classificação usa a descrição de cada motivo: termos de encerramento ({{ c.palavras_encerramento|join:", "|lower }}) e de reorganização ({{ c.palavras_reorganizacao|join:", "|lower }}); o resto é saída administrativa. A tabela completa, com o tipo de saída de cada motivo, está no fim da página.</p>
-    </div>
-    <div class="cartao" id="emprego-renda">
-      <h3>Emprego e renda</h3>
-      <ul class="metodo">
-        <li><strong>Empregos formais:</strong> vínculos ativos em 31 de dezembro na RAIS, no local de trabalho. Não inclui informais nem conta própria.</li>
-        <li><strong>Empregadores:</strong> estabelecimentos com pelo menos um vínculo ativo. É o melhor sinal de que uma empresa está funcionando.</li>
-        <li><strong>Administração pública:</strong> vínculos de natureza jurídica pública. Remuneração e desigualdade são mostradas com e sem eles, porque numa capital os servidores puxam a média para cima.</li>
-        <li><strong>Empregos por 100 moradores:</strong> mostra polos de trabalho (acima de 100) e bairros-dormitório (perto de zero). Bairros de comércio e escritórios têm muitas empresas por morador sem que isso diga algo sobre quem mora lá.</li>
-        <li><strong>Emprego por bairro:</strong> pelo CEP do estabelecimento; só CEPs inteiros em um bairro. A remuneração do bairro é a <em>esperada</em> pela mistura de atividades e portes (médias da cidade), não o salário observado.</li>
-        <li id="massa-salarial"><strong>Massa salarial:</strong> soma das remunerações médias mensais dos vínculos ativos em 31 de dezembro (RAIS), um mês típico do ano, sem 13º. Por bairro é estimada: vínculos localizados pelo CEP em cada seção da CNAE × remuneração esperada pela mistura de atividades e portes. Mostra onde os salários são pagos, não onde moram os trabalhadores.</li>
-        <li id="ocupacoes"><strong>Ocupações:</strong> admissões, desligamentos e salário mediano de admissão por código da CBO 2002 no CAGED dos últimos 12 meses. Os arquivos trazem só o código; o nome da ocupação vem do dicionário da CBO 2002 publicado pelo MTE e o do grande grupo, do primeiro dígito.</li>
-        <li id="comparacao"><strong>Porto Alegre, RS e Brasil:</strong> saldo do CAGED em 12 meses sobre os vínculos CLT ativos em 31/12 na RAIS, e aberturas de todos os estabelecimentos do cadastro de CNPJ (qualquer natureza, a mesma regra nos três recortes), por isso diferentes das "empresas" do resto do site.</li>
-        <li id="caged"><strong>CAGED:</strong> admissões e desligamentos com carteira. A conjuntura usa somas de 12 meses para tirar o efeito sazonal.</li>
-      </ul>
-    </div>
-    <div class="cartao" id="setores">
-      <h3>Setores</h3>
-      <ul class="metodo">
-        <li><strong>Setor:</strong> grupo da CNAE 2.0, os três primeiros dígitos da atividade principal (por exemplo, 561 = restaurantes e outros serviços de alimentação). É a mesma regra de "atividades parecidas" do mapa. Nomes dos grupos: tabela oficial do IBGE.</li>
-        <li><strong>Crescimento por ano:</strong> variação média anual das empresas ativas no fim de cada ano, nos cinco últimos anos completos. Só para setores com 30 empresas ou mais no início.</li>
-        <li><strong>Sobrevivência do setor:</strong> todas as coortes desde 2019 somadas; mostrada só quando há 20 empresas ou mais que já completaram o prazo. Inclui empresas sem bairro identificado.</li>
-        <li><strong>Empregos, empregadores e remuneração:</strong> RAIS, pela atividade do estabelecimento; remuneração mediana só com 30 vínculos ou mais. Empregos por empregador = vínculos ÷ estabelecimentos com algum vínculo.</li>
-        <li id="porte-capital"><strong>Porte e capital social:</strong> porte declarado à Receita das empresas ativas do setor e capital social mediano declarado, só com 30 empresas ou mais. Capital social é o valor do contrato, não o investimento nem o faturamento.</li>
-        <li id="comparar-bairros"><strong>Comparar bairros no mapa:</strong> até 4 bairros (A a D, cada um com uma cor no mapa e na tabela), com os mesmos indicadores da ficha do bairro e a cidade como referência. Com 3 ou 4 bairros, ▲ e ▼ marcam o maior e o menor valor de cada linha entre os escolhidos; isso descreve, não diz qual bairro é melhor nem onde abrir.</li>
-        <li id="comparar-atividades"><strong>Comparar atividades no mapa:</strong> o mapa aceita até 4 atividades (subclasses da CNAE). Em cada bairro mostra, para cada uma, as empresas ativas com a mesma atividade e as parecidas (mesmo grupo). A tabela lado a lado traz, na cidade, as empresas ativas da subclasse e, do grupo da atividade (3 primeiros dígitos), as empresas ativas, as aberturas e os encerramentos declarados do último ano completo, a sobrevivência em 3 anos e os empregos formais: o painel não guarda esses números por subclasse nem por atividade em cada bairro. Atividades do mesmo grupo mostram os mesmos números do grupo. Não há ranking de bairros nem indicação de onde abrir.</li>
-        <li><strong>Salário de admissão:</strong> mediana do salário declarado nas admissões com carteira dos últimos 12 meses (CAGED), sem trabalho intermitente e sem valores abaixo de R$ 300 ou acima de R$ 200 mil.</li>
-      </ul>
-      <p class="nota">Os números descrevem o setor na cidade. Não são recomendação de investimento nem previsão para um negócio em particular.</p>
-    </div>
-    <div class="cartao" id="moradores-renda">
-      <h3>Moradores e renda</h3>
-      <ul class="metodo">
-        <li><strong>Censo 2022 (IBGE):</strong> cada setor censitário é somado ao bairro do seu código IBGE; só setor sem bairro conhecido é dividido pela área.</li>
-        <li><strong>Renda:</strong> renda média do responsável pelo domicílio. É média, então poucos domicílios de renda alta puxam o número para cima.</li>
-        <li id="retrato-bairros"><strong>Retrato dos bairros:</strong> idade dos moradores e renda somada dos responsáveis pelos domicílios vêm do Censo 2022; endereços de comércio e serviços, de ensino, de saúde e religiosos vêm do Cadastro Nacional de Endereços para Fins Estatísticos (IBGE), pelo setor censitário. O perfil compara cada indicador com a cidade (cidade = 100) e o movimento de pessoas compara os empregos formais por 100 moradores com a taxa da cidade. Taxas por morador ficam de fora nos bairros com menos de 500 moradores. O retrato descreve o bairro inteiro: sem ruas, endereços ou raios, e sem ranking de onde abrir um negócio.</li>
-        <li><strong>Endereço fiscal:</strong> o bairro de uma empresa é o do endereço no cadastro. muitas empresas registram a casa do dono ou usam o endereço do contador ou de um escritório virtual.</li>
-      </ul>
-    </div>
-    <div class="cartao" id="datas-fontes">
-      <h3>Datas de cada fonte</h3>
-      {% if edicoes %}
-      <ul class="metodo">
-        {% for e in edicoes %}<li><strong>{{ e.get_fonte_display }}:</strong> {{ e.referencia }}{% if e.descricao %} ({{ e.descricao }}){% endif %}</li>{% endfor %}
-      </ul>
-      {% else %}<p class="dica">Dados ainda não carregados.</p>{% endif %}
-      <p class="nota">As fontes têm datas diferentes. Cada página mostra a data ao lado dos números.</p>
-    </div>
-  </div>
+  </section>
+
+  <nav aria-label="Partes da metodologia">
+    <ul class="met-indice">
+      <li><a href="#empresa">Empresas</a></li>
+      <li><a href="#tipos-negocio">MEI, Simples e porte</a></li>
+      <li><a href="#aberturas-saidas">Aberturas e saídas</a></li>
+      <li><a href="#emprego-renda">Emprego e salários</a></li>
+      <li><a href="#conjuntura">Conjuntura</a></li>
+      <li><a href="#setores">Setores e mapa</a></li>
+      <li><a href="#moradores-renda">Moradores e bairros</a></li>
+      <li><a href="#re">A Rê</a></li>
+      <li><a href="#datas-fontes">Fontes e datas</a></li>
+      <li><a href="#motivos">Motivos da Receita</a></li>
+      <li><a href="#limites">O que não fazemos</a></li>
+    </ul>
+  </nav>
+
+  <section class="cartao met-secao" id="empresa">
+    <h2>Empresas</h2>
+    <p class="resposta">"Empresa" aqui é o estabelecimento (matriz ou filial) com endereço em Porto Alegre, situação ativa e natureza jurídica empresarial. Os outros CNPJs ficam à parte.</p>
+    <ul class="metodo">
+      <li><strong>Natureza jurídica:</strong> entram as entidades empresariais (códigos 2xxx da tabela da Receita). Ficam fora das empresas, e aparecem à parte como <em>outros CNPJs</em>:
+        <ul>
+          <li>condomínios, associações, igrejas, sindicatos, fundações e demais entidades sem fins lucrativos (3xxx). Condomínio predial é, sozinho, a atividade com mais CNPJs da cidade, e por isso é sempre tratado como entidade, qualquer que seja a natureza informada;</li>
+          <li>órgãos e entidades da administração pública (1xxx);</li>
+          <li>holdings e sociedades de participação (CNAE {% for h in c.holdings %}{{ h|slice:":4" }}-{{ h|slice:"4:5" }}/{{ h|slice:"5:" }}{% if not forloop.last %} e {% endif %}{% endfor %}), que guardam participações e não são atividade no bairro.</li>
+        </ul>
+      </li>
+      <li><strong>Cadastro sem natureza informada:</strong> conta como empresa, salvo condomínio ou holding.</li>
+      <li><strong>Atividade:</strong> só a atividade principal (CNAE 2.0) do estabelecimento. Atividades secundárias não entram.</li>
+      <li><strong>Ativa:</strong> situação "ativa" na edição do cadastro. Um CNPJ ativo não garante que o negócio esteja funcionando: empresas paradas seguem ativas até a Receita agir.</li>
+      <li><strong>Endereço:</strong> o bairro é o do endereço fiscal no cadastro, localizado na malha oficial de bairros. Muitas empresas registram a casa do dono, o endereço do contador ou um escritório virtual. Empresas sem bairro identificado entram nos totais da cidade, não nos bairros.</li>
+    </ul>
+    <div class="met-defs" data-defs="empresa"></div>
+  </section>
+
+  <section class="cartao met-secao" id="tipos-negocio">
+    <h2>MEI, Simples e porte</h2>
+    <p class="resposta">Os MEI estão dentro das contagens de empresas. O InvestPOA não publica um número de "MEI de negócio próprio", porque o cadastro não permite saber, empresa por empresa, quem tem clientes próprios e quem trabalha para um único contratante.</p>
+    <ul class="metodo">
+      <li><strong>MEI:</strong> microempreendedor individual, o regime mais simples de empresa (faturamento até o limite anual da lei e no máximo um empregado). É MEI quem tinha a opção pelo MEI vigente na data, pelas datas de opção e de exclusão da Receita, e não pela situação de hoje: quem foi MEI e saiu continua contando como MEI no passado.</li>
+      <li><strong>MEI mistura dois mundos:</strong> o negócio próprio (salão, loja, oficina) e a pejotização, em que a pessoa presta serviço continuado a uma empresa ou trabalha por plataforma e o CNPJ faz as vezes de contrato de trabalho. Para leitura interna usamos uma estimativa por atividade: MEI nestas atividades é tratado como provável prestação de serviço a empresas: <span class="met-lista-curta">{% for cod, nome in c.mei_servico %}{{ nome }} ({{ cod|slice:":4" }}-{{ cod|slice:"4:5" }}/{{ cod|slice:"5:" }}){% if not forloop.last %}; {% endif %}{% endfor %}.</span> A lista é uma convenção revisável, não uma prova sobre cada CNPJ: tem motorista de aplicativo com clientela própria e cabeleireira que trabalha só para um salão. Por isso esses números são sempre rotulados como estimativa.</li>
+      <li><strong>Saída do MEI não é fechamento:</strong> a empresa que deixa o MEI e continua ativa por pelo menos 90 dias mudou de regime (em geral, cresceu ou passou do limite), não fechou.</li>
+      <li><strong>Micro e pequenas no Simples:</strong> optantes pelo Simples Nacional na data, fora os MEI, pelas datas de opção e de exclusão. A Receita guarda só o último período de opção de cada empresa, então quem entrou e saiu do Simples mais de uma vez aparece só pelo período mais recente.</li>
+      <li><strong>Fora do Simples:</strong> empresas médias e grandes, ou que escolheram lucro presumido ou real.</li>
+      <li id="porte-capital"><strong>Porte e capital social:</strong> o porte é o declarado à Receita (microempresa, pequeno porte, demais), com o MEI vindo da opção vigente; é da empresa e vale para todos os estabelecimentos dela, e nem sempre é atualizado quando ela cresce ("demais" junta médias e grandes). O capital social é o valor registrado no contrato, não o investimento real nem o faturamento, e empresas antigas costumam ter valores defasados. Na página Setores, o capital mediano só aparece com 30 empresas ou mais.</li>
+    </ul>
+    <div class="met-defs" data-defs="tipos-negocio porte-capital"></div>
+  </section>
+
+  <section class="cartao met-secao" id="aberturas-saidas">
+    <h2>Aberturas, saídas e sobrevivência</h2>
+    <p class="resposta">Abrir um CNPJ não é começar a operar, e sair do cadastro não é fechar. Cada saída é classificada pelo motivo que a Receita registra.</p>
+    <ul class="metodo">
+      <li><strong>Abertura:</strong> data de início de atividade do estabelecimento (inclui MEI).</li>
+      <li><strong>Encerramento declarado:</strong> baixa pedida pela empresa (liquidação voluntária, baixa simplificada de micro e pequena empresa, baixa deferida que aguarda o convênio estadual ou municipal, falência, encerramento de liquidação, não início de atividade, óbito do empresário individual). É o sinal mais limpo de fechamento, mas parte dos negócios fecha sem dar baixa.</li>
+      <li><strong>Saída administrativa:</strong> baixa de ofício, inaptidão, suspensão ou nulidade. A Receita faz isso em lote, para empresas que já pararam há anos; por isso aparece em picos que não indicam crise no período. Em 2026 houve uma dessas limpezas: 20.234 saídas administrativas. Sem essa separação, o ano pareceria uma onda de fechamentos.</li>
+      <li><strong>Reorganização:</strong> incorporação, fusão, cisão, transpasse, ou filial que vira matriz ou é unificada. O negócio continua, com outro CNPJ ou estabelecimento.</li>
+      <li><strong>Empresas ativas no fim de cada ano:</strong> abertas antes da data e sem saída do cadastro até ela. O último ponto é a edição mais recente do cadastro, não dezembro. Empresas que voltaram a ficar ativas depois de uma baixa aparecem pela situação atual.</li>
+      <li><strong>Sobrevivência:</strong> de cada 100 empresas abertas num ano (desde 2019), quantas seguiam ativas 1, 2, 3 e 5 anos depois, só nos prazos já completos. Saídas administrativas contam como fechamento, então é um piso; empresas paradas mas ativas contam como sobreviventes, o que puxa no sentido contrário.</li>
+      <li><strong>Classificação do motivo:</strong> vem da tabela de motivos da Receita, pela descrição de cada motivo: termos de encerramento ({{ c.palavras_encerramento|join:", "|lower }}) e de reorganização ({{ c.palavras_reorganizacao|join:", "|lower }}); o resto é saída administrativa. Estabelecimentos inaptos, suspensos ou nulos são sempre saída administrativa. A tabela completa, com o tipo de cada motivo, está <a href="#motivos">no fim da página</a>.</li>
+    </ul>
+    <div class="met-defs" data-defs="aberturas-saidas"></div>
+  </section>
+
+  <section class="cartao met-secao" id="emprego-renda">
+    <h2>Emprego e salários</h2>
+    <p class="resposta">Emprego formal vem de duas bases do Ministério do Trabalho: a RAIS, que é a fotografia de todos os vínculos em 31 de dezembro, e o Novo CAGED, que é o filme mês a mês das contratações e desligamentos com carteira. Nenhuma das duas mede trabalho informal nem conta própria.</p>
+    <ul class="metodo">
+      <li><strong>Empregos formais:</strong> vínculos ativos em 31 de dezembro na RAIS, de celetistas e de servidores. Não inclui informais nem conta própria.</li>
+      <li><strong>Setor público domina a RAIS:</strong> numa capital, órgãos e empresas públicas concentram muitos vínculos e pagam acima da média. Por isso remuneração e desigualdade aparecem com e sem a administração pública (vínculos de natureza jurídica pública). Para quem vai contratar, a referência é a linha sem a administração pública. Os servidores estatutários estão na RAIS e não estão no CAGED, que só cobre carteira assinada.</li>
+      <li><strong>Emprego no endereço do empregador:</strong> cada vínculo é contado no estabelecimento que o declara, não onde o trabalhador mora nem onde ele de fato trabalha. Terceirizados aparecem na empresa (e no setor) que os contrata, e empresas com várias unidades podem declarar todos os vínculos numa só.</li>
+      <li><strong>Emprego por bairro:</strong> pelo CEP do estabelecimento; só entram CEPs que caem inteiros dentro de um bairro, então parte dos vínculos da cidade fica sem bairro.</li>
+      <li><strong>Empregadores:</strong> estabelecimentos com pelo menos um vínculo ativo. É o melhor sinal de que uma empresa está funcionando; negócios sem empregados ficam de fora.</li>
+      <li><strong>Remuneração por bairro é estimativa:</strong> a RAIS por CEP não permite medir o salário pago em cada bairro com segurança. Mostramos a remuneração <em>esperada</em>: as médias da cidade por atividade e porte, ponderadas pela mistura de vínculos do bairro. Não é o salário observado.</li>
+      <li><strong>Empregos por 100 moradores:</strong> vínculos no bairro ÷ moradores do Censo × 100. Acima de 100 indica polo de trabalho; perto de zero, bairro-dormitório. Bairros com menos de 500 moradores ficam de fora. Os anos da RAIS e do Censo são diferentes.</li>
+      <li id="massa-salarial"><strong>Massa salarial:</strong> soma das remunerações médias mensais dos vínculos ativos em 31 de dezembro (RAIS), um mês típico do ano, sem 13º e sem correção pela inflação. Na cidade e por setor, inclui a administração pública. Por bairro é estimada: vínculos do bairro em cada seção da CNAE × remuneração esperada pela mistura de atividades e portes. Mostra onde os salários são pagos, não onde moram os trabalhadores, e não é indicação de onde abrir um negócio.</li>
+      <li id="caged"><strong>CAGED:</strong> admissões e desligamentos com carteira, pelo município do estabelecimento. Declarações fora do prazo entram em meses seguintes e mudam os números recentes. Para tirar o efeito sazonal (dezembro, safras, fim de ano), usamos somas de 12 meses.</li>
+      <li id="ocupacoes"><strong>Ocupações e salário de entrada:</strong> admissões, desligamentos e salário mediano de admissão por código da CBO 2002 no CAGED dos últimos 12 meses, só para a cidade. O salário de entrada exclui trabalho intermitente e valores abaixo de R$ 300 ou acima de R$ 200 mil, e só aparece com 30 admissões ou mais. É o salário de quem acabou de ser contratado, normalmente menor que o de quem já está no emprego. Os arquivos trazem só o código; o nome da ocupação vem do dicionário da CBO 2002 do MTE. Muita admissão pode ser só rotatividade alta: veja o saldo.</li>
+      <li id="comparacao"><strong>Porto Alegre, RS e Brasil:</strong> emprego = saldo do CAGED em 12 meses ÷ vínculos CLT ativos em 31/12 na RAIS, a mesma regra nos três recortes; mostra ritmo, não tamanho. Aberturas = todos os estabelecimentos do cadastro de CNPJ (qualquer natureza jurídica, a mesma regra nos três recortes), por isso Porto Alegre aqui não bate com as "empresas" do resto do site.</li>
+      <li><strong>Empresas sem empregado declarado:</strong> empresas ativas no cadastro menos empregadores da RAIS. As bases têm datas diferentes; é só ordem de grandeza.</li>
+    </ul>
+    <div class="met-defs" data-defs="emprego-renda massa-salarial caged ocupacoes comparacao"></div>
+  </section>
+
+  <section class="cartao met-secao" id="conjuntura">
+    <h2>Conjuntura</h2>
+    <p class="resposta">A página Conjuntura junta o que muda mês a mês: saldo de empregos com carteira (CAGED), aberturas de empresas e saídas do cadastro por motivo. As frases do topo são feitas por regras simples, a partir desses números; descrevem, não preveem.</p>
+    <ul class="metodo">
+      <li><strong>Leitura do momento:</strong> compara a soma dos últimos 12 meses com a dos 12 meses anteriores, para empregos e para aberturas.</li>
+      <li><strong>Aberturas por mês:</strong> pela data de início de atividade, com MEI; a linha é a média de 12 meses. O mês da edição do cadastro ainda pode estar incompleto.</li>
+      <li><strong>Saídas por mês e motivo:</strong> encerramentos pedidos, saídas administrativas e reorganizações separados. Picos de saída administrativa, como os de 2026, são limpeza do cadastro, não crise.</li>
+      <li><strong>Empregos por setor:</strong> saldo de 12 meses pela seção da CNAE do estabelecimento.</li>
+      <li><strong>Boletim de conjuntura:</strong> usa os mesmos números e as mesmas regras desta página.</li>
+    </ul>
+  </section>
+
+  <section class="cartao met-secao" id="setores">
+    <h2>Setores e mapa</h2>
+    <p class="resposta">"Setor" é o grupo da CNAE (os três primeiros dígitos da atividade). A página Setores descreve cada ramo na cidade; por bairro, as telas usam só as grandes áreas (seções da CNAE) ou contagens de empresas com a mesma atividade, sem endereços.</p>
+    <ul class="metodo">
+      <li><strong>Setor:</strong> grupo da CNAE 2.0 (por exemplo, 561 = restaurantes e outros serviços de alimentação), com os nomes oficiais do IBGE. É a mesma regra de "atividades parecidas" do mapa. A <strong>seção</strong> (uma letra, como G = comércio) é a grande área da economia.</li>
+      <li><strong>Crescimento por ano:</strong> variação média anual das empresas ativas no fim de cada ano, nos cinco últimos anos completos; só setores com 30 empresas ou mais no início. Limpezas do cadastro em lote derrubam o estoque num ano só.</li>
+      <li><strong>Sobrevivência do setor:</strong> todas as coortes desde 2019 somadas; mostrada só com 20 empresas ou mais que já completaram o prazo. Inclui empresas sem bairro identificado.</li>
+      <li><strong>Empregos, empregadores e remuneração:</strong> RAIS, pela atividade do estabelecimento (inclui órgãos públicos quando o ramo os tem); remuneração mediana só com 30 vínculos ou mais. Empregos por empregador = vínculos ÷ estabelecimentos com algum vínculo.</li>
+      <li><strong>Saldo e salário de admissão do setor:</strong> CAGED dos últimos 12 meses, pela atividade do estabelecimento, com as regras de salário de entrada descritas em <a href="#ocupacoes">Ocupações</a>.</li>
+      <li><strong>Porte e capital social do setor:</strong> ver <a href="#porte-capital">Porte e capital social</a>.</li>
+      <li id="comparar-bairros"><strong>Comparar bairros no mapa:</strong> até 4 bairros (A a D, cada um com uma cor no mapa e na tabela), com os mesmos indicadores da ficha do bairro e a cidade como referência. Com 3 ou 4 bairros, ▲ e ▼ marcam o maior e o menor valor de cada linha; isso descreve, não diz qual bairro é melhor nem onde abrir.</li>
+      <li id="comparar-atividades"><strong>Comparar atividades no mapa:</strong> até 4 atividades (subclasses da CNAE). Em cada bairro, o mapa mostra as empresas ativas com a mesma atividade e as parecidas (mesmo grupo). A tabela traz, na cidade, as empresas ativas da subclasse e, do grupo, as aberturas e os encerramentos declarados do último ano completo, a sobrevivência em 3 anos e os empregos formais: o painel não guarda esses números por subclasse nem por atividade em cada bairro, então atividades do mesmo grupo mostram os mesmos números. Não há ranking de bairros nem indicação de onde abrir.</li>
+    </ul>
+    <p class="nota">Os números descrevem o setor na cidade. Não são recomendação de investimento nem previsão para um negócio em particular.</p>
+    <div class="met-defs" data-defs="setores comparar-bairros comparar-atividades"></div>
+  </section>
+
+  <section class="cartao met-secao" id="moradores-renda">
+    <h2>Moradores e Retrato dos bairros</h2>
+    <p class="resposta">Quem mora no bairro vem do Censo 2022; o que existe no bairro (comércio, escolas, saúde) vem do cadastro de endereços do mesmo Censo; quem trabalha nele vem da RAIS. O Retrato descreve o bairro inteiro, sem ruas nem endereços.</p>
+    <ul class="metodo">
+      <li><strong>Censo 2022 (IBGE):</strong> cada setor censitário é somado ao bairro do seu código IBGE; só setor sem bairro conhecido é dividido pela área. É a população de 2022: bairros que cresceram depois aparecem menores.</li>
+      <li><strong>Renda:</strong> renda média do responsável pelo domicílio, em valores de 2022 sem correção. É média, então poucos domicílios de renda alta puxam o número para cima. A <em>renda somada dos responsáveis</em> serve para comparar o tamanho dos bairros e não é a renda total, porque deixa de fora os outros moradores.</li>
+      <li id="retrato-bairros"><strong>Retrato dos bairros:</strong> idade dos moradores e renda vêm do Censo 2022; endereços de comércio e serviços, de ensino, de saúde e religiosos vêm do Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE, IBGE), pelo setor censitário. O CNEFE conta endereços, não empresas, vagas ou atendimentos: um prédio comercial pode ser um ou vários endereços, e uma escola grande vale o mesmo que uma pequena.</li>
+      <li><strong>O bairro comparado com a cidade:</strong> cada indicador com a cidade valendo 100 (valor do bairro ÷ valor da cidade × 100). Taxas por morador ficam de fora nos bairros com menos de 500 moradores.</li>
+      <li><strong>Movimento de pessoas durante o dia:</strong> empregos formais por 100 moradores do bairro ÷ a mesma taxa da cidade. Duas vezes ou mais é polo de trabalho; entre 0,8 e 2, misto; abaixo de 0,8, mais residencial. Não mede fluxo de pessoas (pedestres, transporte, clientes), só a relação entre empregos e moradores.</li>
+      <li><strong>Do que vive o bairro:</strong> peso de cada seção da CNAE nas empresas e nos empregos do bairro, só por seção, para não identificar negócios.</li>
+      <li><strong>Empresas por mil moradores:</strong> bairros de comércio e escritórios, com poucos moradores, aparecem com números altos; isso mede polo de trabalho, não oferta para quem mora lá.</li>
+    </ul>
+    <div class="met-defs" data-defs="moradores-renda retrato-bairros"></div>
+  </section>
+
+  <section class="cartao met-secao" id="re">
+    <h2>A Rê, assistente do InvestPOA</h2>
+    <p class="resposta">A Rê responde perguntas sobre os dados das telas. A parte aberta a todos não usa inteligência artificial: ela entende a pergunta por regras, busca o número no mesmo banco que alimenta as páginas e explica com as mesmas definições dos botões "i" desta metodologia.</p>
+    <ul class="metodo">
+      <li><strong>Consulta e explicação (aberta, sem IA):</strong> reconhece bairros (inclusive apelidos e partes do nome), setores, profissões e indicadores por regras e por comparação aproximada de palavras, o que tolera erros de digitação. Quando a pergunta pode ter mais de um sentido, ela pergunta "Você quis dizer...?" em vez de adivinhar. Os números vêm prontos do banco; o texto é montado a partir deles e das definições, e não é gerado por um modelo de linguagem.</li>
+      <li><strong>Quando o número não existe:</strong> ela diz qual é o dado mais próximo que o site tem e avisa a diferença. Exemplo: não há salário médio por profissão; para "quanto ganha um faxineiro" ela mostra o salário de entrada do CAGED, só para a cidade, e explica que é salário de admissão.</li>
+      <li><strong>Mesmas regras do site:</strong> por bairro, só seções da CNAE, nunca atividade específica, rua ou endereço; sem ranking de bairros por setor; MEI incluído e sinalizado; saída administrativa separada de encerramento; remuneração por bairro sempre como estimativa.</li>
+      {% if assistente_avancado %}
+      <li><strong>Conversa aberta e Análise (com login):</strong> perguntas abertas, que cruzam vários dados, vão para um modelo de inteligência artificial, que recebe os números do banco como contexto. Respostas de IA podem conter erros: confira os números nas páginas. A Análise tem cota diária por pessoa.</li>
+      {% else %}
+      <li><strong>Perguntas abertas:</strong> o que precisa cruzar vários dados e ponderar com calma fica para uma área com login, que usará inteligência artificial e ainda não está liberada. Hoje, todas as respostas da Rê vêm da parte sem IA.</li>
+      {% endif %}
+      <li><strong>Seus dados:</strong> como as perguntas e as contas são tratadas está na página de <a href="{% url 'privacidade' %}">Privacidade</a>.</li>
+    </ul>
+  </section>
+
+  <section class="cartao met-secao" id="datas-fontes">
+    <h2>Fontes e datas</h2>
+    <p class="resposta">As fontes têm datas diferentes, e cada página mostra a data ao lado dos números. Quando um indicador cruza duas fontes (empresas por morador, empregos por morador), os anos não coincidem e o resultado é uma ordem de grandeza.</p>
+    <ul class="metodo">
+      <li><strong>Cadastro Nacional da Pessoa Jurídica (Receita Federal):</strong> empresas, aberturas, saídas, MEI, Simples, porte e capital social. Atualizado a cada edição mensal publicada pela Receita.</li>
+      <li><strong>RAIS (Ministério do Trabalho e Emprego):</strong> vínculos formais em 31 de dezembro, remuneração e perfil dos trabalhadores. Publicada com cerca de um ano de atraso.</li>
+      <li><strong>Novo CAGED (Ministério do Trabalho e Emprego):</strong> admissões, desligamentos e salário de admissão, mês a mês.</li>
+      <li><strong>Censo Demográfico 2022 e CNEFE (IBGE):</strong> moradores, domicílios, idade, renda do responsável e endereços por finalidade.</li>
+      <li><strong>Malha de bairros:</strong> limites oficiais dos bairros de Porto Alegre.</li>
+    </ul>
+    {% if edicoes %}
+    <h3>Edições carregadas agora</h3>
+    <ul class="metodo">
+      {% for e in edicoes %}<li><strong>{{ e.get_fonte_display }}:</strong> {{ e.referencia }}{% if e.descricao %} ({{ e.descricao }}){% endif %}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="dica">Dados ainda não carregados.</p>{% endif %}
+    <div class="met-defs" data-defs="datas-fontes"></div>
+  </section>
 
   {% if motivos %}
-  <div class="cartao" style="margin-bottom:16px">
-    <h3 id="motivos">Motivos de situação cadastral da Receita</h3>
+  <section class="cartao met-secao" id="motivos">
+    <h2>Motivos de situação cadastral da Receita</h2>
     <p class="nota">Vale para estabelecimentos baixados. Inaptos, suspensos e nulos são sempre saída administrativa.</p>
     <div class="tabela-rolagem"><table class="tab"><thead><tr><th class="esq">Código</th><th class="esq">Motivo</th><th class="esq">Conta como</th></tr></thead><tbody>
       {% for codigo, nome, tipo in motivos %}<tr><td class="esq">{{ codigo }}</td><td class="esq">{{ nome }}</td><td class="esq">{{ tipo }}</td></tr>{% endfor %}
     </tbody></table></div>
-  </div>
+  </section>
   {% endif %}
 
-  <div class="cartao">
-    <h3 id="limites">O que o InvestPOA não faz</h3>
-    <p>Só dados públicos e agregados: nenhum CNPJ, nome, endereço ou posição de empresa. O menor recorte é o bairro, e os números são descritivos.</p>
-  </div>
+  <section class="cartao met-secao" id="limites">
+    <h2>O que o InvestPOA não faz</h2>
+    <ul class="metodo">
+      <li>Só usa dados públicos e agregados: nenhum CNPJ, nome, endereço ou posição de empresa aparece nas telas.</li>
+      <li>O menor recorte é o bairro. Não há análise de rua, endereço ou raio.</li>
+      <li>Os números descrevem: não há ranking de onde abrir um negócio, nota para setores ou previsão de resultado.</li>
+      <li>Não mede trabalho informal, faturamento nem fluxo de pessoas nas ruas.</li>
+    </ul>
+  </section>
 </main>
 
 {% include 'observatorio/_rodape.html' %}
 
 <dialog id="sobre" aria-labelledby="titulo-sobre">
   <h2 id="titulo-sobre">Sobre os dados</h2>
-  <p>Fontes: Cadastro Nacional da Pessoa Jurídica (Receita Federal), RAIS e Novo CAGED (Ministério do Trabalho e Emprego), Censo 2022 e malha de bairros (IBGE).</p>
+  <p>Fontes: Cadastro Nacional da Pessoa Jurídica (Receita Federal), RAIS e Novo CAGED (Ministério do Trabalho e Emprego), Censo 2022, Cadastro Nacional de Endereços para Fins Estatísticos e malha de bairros (IBGE).</p>
   <div class="realizacao">
     <span>Realização</span>
     <a href="https://fundomanha.com/"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" width="954" height="437" alt="Fundo Amanhã"></a>
@@ -133,6 +260,34 @@
 </dialog>
 <script>
 var ab = document.getElementById('abrir-sobre'); if (ab) ab.addEventListener('click', function () { document.getElementById('sobre').showModal(); });
+</script>
+{{ edicoes_dados|json_script:"edicoes-dados" }}
+<script src="{% static 'info.js' %}"></script>
+<script>
+// Definições dos botões "i" (static/info.js) agrupadas pela âncora de cada parte desta página: uma fonte só para as telas, a Rê e a metodologia.
+(function () {
+  if (!window.Info || !Info.DEF) return;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var vistos = {};
+  document.querySelectorAll('.met-defs[data-defs]').forEach(function (caixa) {
+    var ancoras = caixa.getAttribute('data-defs').split(' ');
+    var itens = [];
+    Object.keys(Info.DEF).forEach(function (k) {
+      var d = Info.DEF[k];
+      if (!d || ancoras.indexOf(d.a) < 0) return;
+      var chave = d.t + '|' + d.m;
+      if (vistos[chave]) return;
+      vistos[chave] = 1;
+      var fontes = (d.f || []).map(function (f) { return Info.FONTES[f] ? Info.FONTES[f].nome : f; }).join('; ');
+      itens.push('<div class="def"><dt>' + esc(d.t) + '</dt>' +
+        (d.m ? '<dd><b>O que mede:</b> ' + esc(d.m) + '</dd>' : '') +
+        (d.c ? '<dd><b>Como calcula:</b> ' + esc(d.c) + '</dd>' : '') +
+        (d.k ? '<dd><b>Cuidado:</b> ' + esc(d.k) + '</dd>' : '') +
+        (fontes ? '<dd><b>Fonte:</b> ' + esc(fontes) + '</dd>' : '') + '</div>');
+    });
+    if (itens.length) caixa.innerHTML = '<h4>Indicadores desta parte (os mesmos dos botões "i")</h4><dl>' + itens.join('') + '</dl>';
+  });
+})();
 </script>
 <script src="{% static 'efeitos-painel.js' %}"></script>
 {% include 'observatorio/_assistente.html' %}
