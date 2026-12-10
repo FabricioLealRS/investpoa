@@ -60,6 +60,7 @@ TEMPLATES = [{
         'django.contrib.messages.context_processors.messages',
         'observatorio.contexto.edicoes',
         'observatorio.contexto.assistente',
+        'observatorio.contexto.marca',
     ]},
 }]
 

@@ -1,3 +1,4 @@
+from . import identidade
 from . import models as m
 
 
@@ -16,3 +17,8 @@ def assistente(request):
     """Conversa aberta e análise da Rê (camadas 2 e 3) ficam escondidas enquanto INVESTPOA_ASSISTENTE_AVANCADO não for 1."""
     from .roteador import AVANCADO
     return {'assistente_avancado': AVANCADO}
+
+
+def marca(request):
+    """Nome do produto e controlador dos dados (observatorio/identidade.py), para qualquer template."""
+    return {'produto': identidade.PRODUTO, 'controlador': identidade.CONTROLADOR}

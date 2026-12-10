@@ -242,7 +242,7 @@ class UsoAssistente(models.Model):
         indexes = [models.Index(fields=['dia', 'camada', 'usuario'])]
 
 
-VERSAO_TERMOS = '2026-12'
+from .identidade import VERSAO_LEGAL as VERSAO_TERMOS  # noqa: E402  (versão dos termos e da política)
 
 
 class PerfilUsuario(models.Model):

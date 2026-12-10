@@ -392,8 +392,10 @@ def boletim_salvar_bairros(request):
 
 def _legal(nome):
     def view(request):
-        from django.conf import settings
-        return render(request, f'observatorio/{nome}.html', {'contato': settings.CONTATO_PRIVACIDADE, 'versao': m.VERSAO_TERMOS})
+        from . import identidade
+        enc = identidade.encarregado()
+        return render(request, f'observatorio/{nome}.html', {'contato': enc['email'], 'encarregado': enc,
+                                                              'versao': identidade.VERSAO_LEGAL, 'vigencia': identidade.VIGENCIA_LEGAL})
     return view
 
 

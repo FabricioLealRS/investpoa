@@ -3,52 +3,169 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Termos de uso · InvestPOA</title>
+<title>Termos de uso · {{ produto.nome }}</title>
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 <link rel="stylesheet" href="{% static 'assistente.css' %}">
 </head>
 <body class="pagina">
 {% include 'observatorio/_topo.html' with pagina='' %}
+{% with n=produto.nome r=produto.assistente c=controlador %}
 <main class="conteudo conteudo-painel">
   <header class="heroi cabecalho-painel"><div class="painel-apresentacao"><div>
     <h1>Termos de uso</h1>
-    <p class="intro">Regras para usar o InvestPOA e a assistente Rê.</p>
+    <p class="intro">As regras para usar o {{ n }} e a assistente {{ r }}.</p>
   </div></div></header>
   <article class="cartao texto-legal">
-    <h2>1. O que é o InvestPOA</h2>
-    <p>O InvestPOA é um mapa de Porto Alegre para quem tem ou quer abrir uma empresa. Reúne indicadores agregados por bairro, a partir de fontes públicas, e uma assistente, a Rê, que explica esses indicadores. É realizado pelo Fundo Amanhã em parceria com a Prefeitura de Porto Alegre.</p>
-    <h2>2. Uso livre e uso com conta</h2>
-    <p>O mapa, os painéis e as consultas diretas aos indicadores são abertos a todos, sem cadastro. A conta dá acesso às respostas e análises da Rê que exigem identificação.</p>
-    <h2>3. Sua conta</h2>
+    <p class="nota">Versão {{ versao }}, em vigor desde {{ vigencia }}.</p>
+
+    <div class="legal-resumo">
+      <h2>Leia antes de usar</h2>
+      <ul>
+        <li>O {{ n }} mostra números agregados, montados a partir de dados públicos de terceiros. Eles podem conter erros, atrasos e estimativas.</li>
+        <li><strong>Nada no {{ n }} é recomendação de investimento, consultoria ou indicação de onde abrir um negócio.</strong> Qualquer decisão é sua, por sua conta e risco.</li>
+        <li>A {{ r }} é uma inteligência artificial e pode errar. Confira os números nas telas e na metodologia.</li>
+        <li>É proibido copiar o conteúdo em massa, usar robôs, fazer engenharia reversa, revender ou usar o conteúdo para treinar outros sistemas.</li>
+      </ul>
+      <p class="nota">Este quadro facilita a leitura e não substitui o texto completo abaixo.</p>
+    </div>
+
+    <h2>1. Aceitação e partes</h2>
+    <p>1.1. Estes Termos de uso (“Termos”) regem o acesso e o uso do {{ n }} (“Plataforma”), mantido por <strong>{{ c.razao_social }}</strong>, nome fantasia {{ c.nome_fantasia }}, {{ c.natureza }}, inscrita no CNPJ sob o nº {{ c.cnpj }}, com sede na {{ c.endereco }} (“{{ c.nome_fantasia }}”, “nós”).</p>
+    <p>1.2. Ao acessar ou usar a Plataforma, você (“Usuário”) declara que leu, entendeu e aceita estes Termos e a <a href="{% url 'privacidade' %}">Política de privacidade</a>, que deles faz parte. Para criar conta, o aceite é expresso, por marcação própria no cadastro. <strong>Se não concordar, não use a Plataforma.</strong></p>
+    <p>1.3. A Prefeitura de Porto Alegre é parceira institucional da Plataforma. A relação do Usuário regida por estes Termos é exclusivamente com o {{ c.nome_fantasia }}.</p>
+
+    <h2>2. Definições</h2>
     <ul>
-      <li>Você informa nome, e-mail e senha, e declara que os dados são verdadeiros.</li>
-      <li>A senha é pessoal. Quem acessa com ela responde pelo que fizer; avise-nos se suspeitar de uso indevido.</li>
-      <li>Pode haver limite diário de perguntas à Rê, para manter o serviço disponível a todos.</li>
-      <li>Podemos suspender contas usadas para abusar do serviço, tentar burlar limites ou prejudicar outras pessoas.</li>
+      <li><strong>Plataforma:</strong> o site {{ n }}, suas páginas, mapas, painéis, boletins, rotas internas de dados e a assistente {{ r }}.</li>
+      <li><strong>Conta:</strong> o acesso pessoal criado com nome, e-mail e senha.</li>
+      <li><strong>{{ r }}:</strong> a assistente automatizada da Plataforma, que usa regras próprias e modelos de inteligência artificial.</li>
+      <li><strong>Conteúdo:</strong> indicadores, textos, mapas, gráficos, tabelas, metodologia, boletins, respostas da {{ r }}, código, layout, marcas e demais elementos da Plataforma.</li>
+      <li><strong>Fontes públicas:</strong> as bases oficiais de terceiros usadas para produzir os indicadores, como o cadastro de CNPJ da Receita Federal, o Censo e o cadastro de endereços do IBGE, a RAIS e o Novo CAGED do Ministério do Trabalho e Emprego e as bases territoriais do Município.</li>
     </ul>
-    <h2>4. O que os dados são e o que não são</h2>
+
+    <h2>3. O serviço</h2>
+    <p>3.1. A Plataforma é um observatório público da economia de Porto Alegre. Reúne indicadores descritivos, agregados por cidade, bairro ou setor, e uma assistente que explica esses indicadores.</p>
+    <p>3.2. O uso é gratuito. Mapas, painéis e consultas diretas são abertos sem cadastro. Algumas funções, como análises da {{ r }} e o boletim, exigem Conta e podem ter limites de uso.</p>
+    <p>3.3. Podemos, a qualquer tempo e a nosso critério, incluir, alterar, limitar, suspender ou descontinuar funções, conteúdos, fontes, limites ou a própria Plataforma, temporária ou definitivamente, sem que isso gere direito a indenização.</p>
+
+    <h2>4. Conta</h2>
+    <p>4.1. Só podem criar Conta pessoas maiores de 18 anos e civilmente capazes. Ao criar a Conta, você declara que as informações prestadas são verdadeiras, exatas e suas, e se obriga a mantê-las atualizadas.</p>
+    <p>4.2. A Conta é pessoal e intransferível. É proibido compartilhá-la, cedê-la, vendê-la ou criar mais de uma Conta por pessoa.</p>
+    <p>4.3. Você é o único responsável pelo sigilo da senha e por todos os atos praticados com a sua Conta. Avise-nos imediatamente de qualquer uso não autorizado.</p>
+    <p>4.4. Podemos recusar cadastros, pedir confirmação de dados e suspender ou excluir Contas, com ou sem aviso prévio, quando houver indício de violação destes Termos ou da lei, fraude, abuso, risco à segurança ou ordem de autoridade.</p>
+
+    <h2>5. Natureza das informações</h2>
+    <p>5.1. Os indicadores são produzidos a partir de Fontes públicas de terceiros, sobre as quais o {{ c.nome_fantasia }} não tem controle. A Plataforma reproduz essas fontes com tratamentos estatísticos descritos na <a href="{% url 'metodologia' %}">Metodologia</a>, que é parte integrante destes Termos.</p>
+    <p>5.2. Você reconhece e aceita que:</p>
     <ul>
-      <li>Os números são descritivos e agregados por bairro. Não identificam empresas, pessoas ou endereços.</li>
-      <li>Cadastro de CNPJ é registro administrativo: um CNPJ ativo não garante que o negócio funcione. As definições e os limites estão na <a href="{% url 'metodologia' %}">metodologia</a>.</li>
-      <li>O InvestPOA não indica onde abrir um negócio nem prevê o resultado dele. Não é consultoria, recomendação de investimento nem aconselhamento jurídico ou contábil. Decisões de negócio são de quem as toma.</li>
-      <li>A Rê é uma assistente automatizada e pode errar ou simplificar. Confira os números nas telas e na metodologia antes de usá-los.</li>
+      <li>as Fontes públicas podem conter erros, omissões, atrasos, revisões e mudanças de método, que se refletem na Plataforma;</li>
+      <li>cada indicador tem uma data de referência e pode estar defasado em relação à realidade atual;</li>
+      <li>parte dos números são estimativas, aproximações ou classificações automáticas, sujeitas a erro, e assim estão indicadas;</li>
+      <li>o cadastro de CNPJ é registro administrativo: um CNPJ ativo não prova que o negócio funcione, uma saída do cadastro não equivale ao fechamento do negócio e o registro como MEI não significa, necessariamente, negócio próprio;</li>
+      <li>os números são agregados e descritivos. Não identificam empresas, pessoas ou endereços e não devem ser usados para tentar identificá-los;</li>
+      <li>havendo divergência, prevalecem as publicações oficiais das próprias fontes.</li>
     </ul>
-    <h2>5. Uso adequado</h2>
-    <p>Não é permitido usar o serviço para coletar dados em massa por meios automatizados sem autorização, tentar identificar empresas ou pessoas a partir dos números, comprometer a segurança do sistema ou usá-lo de forma ilegal.</p>
-    <h2>6. Comunicações por e-mail</h2>
-    <p>Ao criar a conta, comunicações, boletim de conjuntura e e-mails de divulgação são escolhas separadas, opcionais e começam desmarcadas. Aceitar os termos não obriga a receber nenhuma delas. Você pode mudar as escolhas a qualquer momento em <a href="{% url 'perfil' %}">Perfil</a>. Avisos indispensáveis sobre a conta ou sobre mudanças nestes termos podem ser enviados mesmo sem essas escolhas.</p>
-    <h2>7. Propriedade e fontes</h2>
-    <p>Os dados vêm de fontes públicas, citadas no próprio mapa. O código, o texto e a identidade visual do InvestPOA pertencem aos seus realizadores. Você pode citar os números, indicando o InvestPOA e a data da edição dos dados.</p>
-    <h2>8. Disponibilidade e responsabilidade</h2>
-    <p>O serviço é oferecido como está, sem garantia de funcionamento contínuo ou de ausência de erros, e pode mudar ou ser interrompido. Na medida permitida em lei, os realizadores não respondem por decisões tomadas com base nas informações exibidas.</p>
-    <h2>9. Encerrar a conta</h2>
-    <p>Você pode pedir a exclusão da conta a qualquer momento (veja a <a href="{% url 'privacidade' %}">Política de privacidade</a>).</p>
-    <h2>10. Mudanças e foro</h2>
-    <p>Estes termos podem mudar. Quando a mudança for relevante, avisaremos pelo e-mail da conta e, se necessário, pediremos novo aceite. Aplica-se a lei brasileira, com foro na comarca de Porto Alegre/RS, ressalvados os direitos do consumidor.</p>
-    <p class="nota">Versão {{ versao }}.</p>
+    <p>5.3. O {{ c.nome_fantasia }} não garante que o Conteúdo seja exato, completo, atual, adequado a uma finalidade específica ou livre de erros.</p>
+
+    <h2>6. Nada é recomendação</h2>
+    <p>6.1. <strong>O Conteúdo tem caráter exclusivamente informativo e educativo.</strong> Não constitui, em nenhuma hipótese:</p>
+    <ul>
+      <li>recomendação, oferta, solicitação ou análise de investimento, inclusive análise de valores mobiliários nos termos da regulamentação da Comissão de Valores Mobiliários;</li>
+      <li>consultoria ou assessoria empresarial, financeira, econômica, jurídica, contábil, tributária, imobiliária ou de qualquer outra natureza;</li>
+      <li>estudo de viabilidade, indicação de local, previsão de resultado ou garantia de sucesso de qualquer negócio.</li>
+    </ul>
+    <p>6.2. Nem o {{ c.nome_fantasia }} nem a Plataforma estão registrados ou autorizados como analistas, consultores ou administradores de valores mobiliários. Antes de qualquer decisão, procure profissionais habilitados. <strong>Toda decisão tomada com base no Conteúdo é de sua exclusiva responsabilidade e risco.</strong></p>
+
+    <h2>7. A assistente {{ r }}</h2>
+    <p>7.1. A {{ r }} é um sistema automatizado, não uma pessoa. Ela pode usar modelos de inteligência artificial de terceiros, que podem produzir respostas incorretas, incompletas, desatualizadas, imprecisas ou inventadas, mesmo quando parecem seguras. As respostas não foram revisadas por pessoas e não expressam opinião do {{ c.nome_fantasia }}.</p>
+    <p>7.2. Confira toda informação nas telas da Plataforma, na Metodologia e nas fontes oficiais antes de usá-la. As regras do item 6 valem integralmente para as respostas da {{ r }}.</p>
+    <p>7.3. A {{ r }} tem limites diários, pode recusar perguntas fora da finalidade da Plataforma e pode ficar indisponível, total ou parcialmente, a qualquer momento.</p>
+    <p>7.4. <strong>Não envie à {{ r }} dados pessoais, CPF, CNPJ, informações sigilosas, estratégicas ou protegidas.</strong> Você é o único responsável pelo que envia. Para prestar o serviço, você nos autoriza, de forma gratuita, a processar as perguntas e a enviá-las aos provedores descritos na Política de privacidade.</p>
+    <p>7.5. Podemos monitorar o uso da {{ r }} de forma automatizada para prevenir abuso, fraude e violação destes Termos.</p>
+
+    <h2>8. Licença de uso</h2>
+    <p>8.1. Concedemos a você uma licença limitada, pessoal, gratuita, revogável, não exclusiva, intransferível e não sublicenciável para acessar a Plataforma e consultar o Conteúdo pelos meios normais de navegação, para fins pessoais, de estudo, jornalísticos, acadêmicos ou institucionais não comerciais.</p>
+    <p>8.2. Você pode citar indicadores isolados e trechos curtos do Conteúdo, desde que indique a fonte (“Fonte: {{ n }}, a partir de [fonte original], dados de [mês/ano]”), não altere o sentido, não sugira parceria, aprovação ou endosso do {{ c.nome_fantasia }} ou de seus parceiros e respeite as condições das Fontes públicas.</p>
+    <p>8.3. Qualquer outro uso depende de autorização prévia e por escrito do {{ c.nome_fantasia }}.</p>
+
+    <h2>9. Condutas proibidas</h2>
+    <p>Sem autorização prévia e por escrito, é proibido, direta ou indiretamente, por você ou por terceiros:</p>
+    <ul>
+      <li>usar robôs, raspadores (<i>scrapers</i>), rastreadores, <i>scripts</i> ou qualquer meio automatizado para acessar, copiar, extrair, baixar ou monitorar a Plataforma ou o Conteúdo, inclusive as rotas internas de dados (como <code>/api/</code> e <code>/dados/</code>), que existem apenas para o funcionamento das páginas e não são uma API pública;</li>
+      <li>copiar, reproduzir, armazenar ou reunir o Conteúdo de forma sistemática ou em volume relevante, ou criar base de dados, produto ou serviço derivado ou concorrente;</li>
+      <li>vender, revender, licenciar, alugar, distribuir, comercializar ou explorar economicamente a Plataforma ou o Conteúdo, inclusive as respostas da {{ r }};</li>
+      <li>usar o Conteúdo ou as respostas da {{ r }} para treinar, ajustar, avaliar ou alimentar modelos de inteligência artificial ou aprendizado de máquina;</li>
+      <li>fazer engenharia reversa, descompilar, desmontar, decifrar ou tentar obter o código-fonte, os algoritmos, a metodologia interna não publicada, as instruções internas ou a configuração da Plataforma ou da {{ r }};</li>
+      <li>tentar manipular a {{ r }} para que ignore suas regras, revele instruções internas ou atue fora da finalidade da Plataforma;</li>
+      <li>burlar, contornar ou testar limites de uso, controles de acesso ou medidas de segurança, inclusive criando várias Contas;</li>
+      <li>fazer testes de invasão ou varreduras de vulnerabilidade, enviar código malicioso ou sobrecarregar, interromper ou prejudicar o funcionamento da Plataforma;</li>
+      <li>tentar identificar, a partir do Conteúdo, empresas, pessoas, endereços ou dados individuais;</li>
+      <li>reproduzir a Plataforma em molduras (<i>frames</i>) ou espelhos, ou remover, ocultar ou alterar avisos de autoria, fonte ou propriedade;</li>
+      <li>usar o nome, as marcas, a identidade visual ou o nome da assistente da Plataforma, do {{ c.nome_fantasia }} ou de seus parceiros, ou sugerir vínculo, parceria ou endosso;</li>
+      <li>usar a Plataforma para fins ilícitos, fraudulentos, difamatórios, discriminatórios ou contrários à lei, à ordem pública ou a estes Termos.</li>
+    </ul>
+    <p>A violação deste item autoriza a suspensão imediata do acesso, o bloqueio de endereços e Contas e a adoção das medidas judiciais e extrajudiciais cabíveis, sem prejuízo da reparação dos danos.</p>
+
+    <h2>10. Propriedade intelectual</h2>
+    <p>10.1. O software (Lei 9.609/1998), os textos, a metodologia, a seleção, organização e tratamento dos dados que formam a base da Plataforma (Lei 9.610/1998, art. 7º, XIII), o layout, os gráficos, os mapas, os boletins, a assistente e sua persona, o nome {{ n }} e os demais sinais distintivos pertencem ao {{ c.nome_fantasia }} ou são usados com autorização de seus titulares, e são protegidos pela legislação de direitos autorais, de software e de propriedade industrial.</p>
+    <p>10.2. Os dados brutos das Fontes públicas continuam sujeitos às condições de uso de seus órgãos de origem. O {{ c.nome_fantasia }} não reivindica propriedade sobre eles, mas sim sobre a forma como foram selecionados, organizados, tratados e apresentados.</p>
+    <p>10.3. Nada nestes Termos transfere a você qualquer direito de propriedade intelectual, salvo a licença limitada do item 8.</p>
+    <p>10.4. Sugestões, críticas e ideias que você nos enviar podem ser usadas livremente pelo {{ c.nome_fantasia }}, sem obrigação de pagamento, crédito ou sigilo.</p>
+
+    <h2>11. Disponibilidade</h2>
+    <p>A Plataforma é oferecida “no estado em que se encontra” e “conforme disponível”. Não garantimos funcionamento ininterrupto, seguro ou sem erros, compatibilidade com qualquer equipamento, nem a preservação de preferências, histórico ou Conta. Interrupções para manutenção, atualização, falhas técnicas, de terceiros ou de força maior podem ocorrer sem aviso.</p>
+
+    <h2>12. Limitação de responsabilidade</h2>
+    <p>12.1. Na máxima extensão permitida pela lei, o {{ c.nome_fantasia }}, seus parceiros, associados, dirigentes, conselheiros, colaboradores e voluntários não respondem por quaisquer danos, diretos ou indiretos, materiais ou morais, lucros cessantes, perda de chance, perda de dados ou prejuízos de qualquer natureza decorrentes de:</p>
+    <ul>
+      <li>decisões de negócio, investimento, contratação ou qualquer outra tomada com base no Conteúdo ou nas respostas da {{ r }};</li>
+      <li>erros, omissões, atrasos ou alterações das Fontes públicas ou de classificações e estimativas;</li>
+      <li>respostas da {{ r }} ou de serviços de inteligência artificial de terceiros;</li>
+      <li>indisponibilidade, lentidão, falha, interrupção ou descontinuidade da Plataforma;</li>
+      <li>atos de terceiros, inclusive ataques, invasões e vírus, e conteúdo de sites de terceiros acessados por links;</li>
+      <li>uso indevido da Conta ou descumprimento destes Termos pelo Usuário.</li>
+    </ul>
+    <p>12.2. Nada nestes Termos exclui responsabilidade que, por lei, não possa ser excluída ou limitada. Na hipótese de se aplicar o Código de Defesa do Consumidor, ficam preservados os direitos que ele torna irrenunciáveis.</p>
+
+    <h2>13. Indenização</h2>
+    <p>Você se obriga a defender, indenizar e manter o {{ c.nome_fantasia }}, seus parceiros, associados, dirigentes, colaboradores e voluntários livres de quaisquer reclamações, perdas, danos, multas, custos e despesas, inclusive honorários advocatícios, decorrentes de violação destes Termos, da lei ou de direitos de terceiros por você ou por quem usar sua Conta.</p>
+
+    <h2>14. Encerramento</h2>
+    <p>14.1. Você pode encerrar a Conta a qualquer momento, pedindo a exclusão pelo canal de privacidade indicado na <a href="{% url 'privacidade' %}">Política de privacidade</a>.</p>
+    <p>14.2. Podemos suspender ou encerrar o acesso ou a Conta, a qualquer tempo, nas hipóteses do item 4.4 ou se a Plataforma for descontinuada.</p>
+    <p>14.3. Os itens 5, 6, 7, 9, 10, 12, 13, 17 e 18 continuam valendo após o encerramento.</p>
+
+    <h2>15. Links e serviços de terceiros</h2>
+    <p>A Plataforma pode conter links e usar recursos de terceiros, como mapas base, bibliotecas e provedores de inteligência artificial e de e-mail. Não controlamos nem respondemos pelo conteúdo, disponibilidade ou práticas desses terceiros, cujo uso segue as regras deles.</p>
+
+    <h2>16. Comunicações</h2>
+    <p>O e-mail cadastrado é o meio oficial de comunicação com o Usuário. Avisos sobre a Conta, segurança e mudanças nestes Termos podem ser enviados independentemente das escolhas de comunicação. Comunicações, boletim e divulgação são opcionais, começam desmarcados e podem ser alterados a qualquer momento em <a href="{% url 'perfil' %}">Perfil</a>.</p>
+
+    <h2>17. Mudanças nestes Termos</h2>
+    <p>Podemos alterar estes Termos a qualquer momento. A versão em vigor fica sempre nesta página, com a data de início. Mudanças relevantes serão avisadas pelo e-mail da Conta ou por aviso na Plataforma e podem exigir novo aceite para continuar usando a Conta. O uso continuado da Plataforma após a vigência da nova versão significa concordância com ela.</p>
+
+    <h2>18. Disposições gerais</h2>
+    <ul>
+      <li>Estes Termos, a Política de privacidade e a Metodologia formam o acordo integral entre você e o {{ c.nome_fantasia }} sobre a Plataforma.</li>
+      <li>Se alguma cláusula for considerada inválida, as demais continuam valendo, e a cláusula inválida será substituída por outra válida que mais se aproxime de sua intenção original.</li>
+      <li>A tolerância com o descumprimento de qualquer obrigação não significa renúncia, novação ou alteração destes Termos.</li>
+      <li>O {{ c.nome_fantasia }} pode ceder ou transferir estes Termos e a Plataforma a terceiros, inclusive em caso de reorganização ou de transferência do projeto. Você não pode ceder seus direitos ou obrigações.</li>
+      <li>Nenhuma das partes responde por descumprimento causado por caso fortuito ou força maior (art. 393 do Código Civil).</li>
+      <li>Estes Termos não criam vínculo de sociedade, associação, mandato, representação ou emprego entre as partes.</li>
+      <li>Os títulos servem só para organizar a leitura. Estes Termos são redigidos em português, que prevalece sobre qualquer tradução.</li>
+    </ul>
+
+    <h2>19. Lei aplicável e foro</h2>
+    <p>Estes Termos são regidos pela lei brasileira. Antes de recorrer ao Judiciário, as partes buscarão resolver eventuais conflitos de forma amigável, pelo canal de contato do {{ c.nome_fantasia }}. Fica eleito o foro da comarca de {{ c.foro }}, com renúncia a qualquer outro, por mais privilegiado que seja, ressalvado o direito do Usuário que seja consumidor de demandar no foro do seu domicílio (art. 101, I, do Código de Defesa do Consumidor).</p>
+
+    <h2>20. Contato</h2>
+    <p>{{ c.razao_social }} ({{ c.nome_fantasia }}), CNPJ {{ c.cnpj }}, {{ c.endereco }}.{% if contato %} E-mail: <a href="mailto:{{ contato }}">{{ contato }}</a>.{% endif %}</p>
+
+    <p class="nota">Versão {{ versao }}, em vigor desde {{ vigencia }}.</p>
   </article>
 </main>
+{% endwith %}
 {% include 'observatorio/_rodape.html' %}
 </body>
 </html>

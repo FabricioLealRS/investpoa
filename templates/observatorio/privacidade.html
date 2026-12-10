@@ -3,55 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Política de privacidade · InvestPOA</title>
+<title>Política de privacidade · {{ produto.nome }}</title>
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 <link rel="stylesheet" href="{% static 'assistente.css' %}">
 </head>
 <body class="pagina">
 {% include 'observatorio/_topo.html' with pagina='' %}
+{% with n=produto.nome r=produto.assistente c=controlador %}
 <main class="conteudo conteudo-painel">
   <header class="heroi cabecalho-painel"><div class="painel-apresentacao"><div>
     <h1>Política de privacidade</h1>
-    <p class="intro">Quais dados tratamos, para quê, e como você controla.</p>
+    <p class="intro">Quais dados pessoais o {{ n }} trata, para quê, por quanto tempo e como você exerce seus direitos.</p>
   </div></div></header>
   <article class="cartao texto-legal">
-    <p>Esta política explica quais dados pessoais o InvestPOA trata, para quê, e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
-    <h2>1. Quem é responsável</h2>
-    <p>Os realizadores do InvestPOA, o Fundo Amanhã em parceria com a Prefeitura de Porto Alegre, decidem como os dados da conta são tratados.{% if contato %} Canal de privacidade: <a href="mailto:{{ contato }}">{{ contato }}</a>.{% else %} Para falar sobre privacidade, use os canais indicados na página inicial.{% endif %}</p>
-    <h2>2. Quem não tem conta</h2>
-    <p>Quem apenas navega pelo mapa não precisa se identificar. Os painéis mostram só dados agregados por bairro: o InvestPOA não publica CNPJ, nome, endereço, contato nem posição de empresas ou pessoas.</p>
-    <h2>3. Dados de quem tem conta</h2>
+    <p class="nota">Versão {{ versao }}, em vigor desde {{ vigencia }}.</p>
+
+    <div class="legal-resumo">
+      <h2>Em resumo</h2>
+      <ul>
+        <li>Para navegar pelo {{ n }} não é preciso conta. Guardamos apenas os registros técnicos de acesso que a lei exige.</li>
+        <li>Quem cria conta nos informa nome e e-mail. A senha é guardada de forma que ninguém consegue lê-la.</li>
+        <li>Perguntas feitas à {{ r }} podem ser enviadas a um provedor de inteligência artificial, inclusive no exterior. <strong>Não escreva dados pessoais ou sigilosos nas perguntas.</strong></li>
+        <li>Não vendemos dados pessoais, não usamos cookies de publicidade e não publicamos dados de empresas ou pessoas individualmente.</li>
+        <li>Você pode pedir acesso, correção ou exclusão dos seus dados pelo canal de privacidade (item 12).</li>
+      </ul>
+      <p class="nota">Este resumo facilita a leitura e não substitui o texto completo abaixo.</p>
+    </div>
+
+    <h2>1. Quem é o controlador dos dados</h2>
+    <p>O controlador dos dados pessoais tratados no {{ n }}, isto é, quem toma as decisões sobre esse tratamento, é:</p>
+    <dl class="legal-ficha">
+      <dt>Razão social</dt><dd>{{ c.razao_social }}</dd>
+      <dt>Nome fantasia</dt><dd>{{ c.nome_fantasia }}</dd>
+      <dt>CNPJ</dt><dd>{{ c.cnpj }}</dd>
+      <dt>Natureza</dt><dd>{{ c.natureza|capfirst }}</dd>
+      <dt>Sede</dt><dd>{{ c.endereco }}</dd>
+    </dl>
+    <p>Neste documento, o controlador é chamado de “{{ c.nome_fantasia }}”, “nós” ou “nosso”. A Prefeitura de Porto Alegre é parceira institucional do {{ n }}: não é controladora dos dados pessoais dos usuários e não recebe esses dados, apenas informações estatísticas agregadas e anonimizadas sobre o uso do serviço.</p>
+
+    <h2>2. Encarregado pelo tratamento de dados pessoais</h2>
+    <p>O encarregado (art. 41 da Lei 13.709/2018, Lei Geral de Proteção de Dados, “LGPD”) é o canal de comunicação entre você, o {{ c.nome_fantasia }} e a Autoridade Nacional de Proteção de Dados (ANPD).</p>
+    <p>{% if encarregado.nome %}Encarregado: <strong>{{ encarregado.nome }}</strong>. {% endif %}{% if contato %}Canal de privacidade: <a href="mailto:{{ contato }}">{{ contato }}</a>.{% else %}Enquanto o endereço eletrônico do canal de privacidade não estiver publicado nesta página, as solicitações podem ser enviadas por escrito à sede indicada no item 1, aos cuidados do Encarregado de Proteção de Dados.{% endif %}</p>
+
+    <h2>3. A quem esta política se aplica</h2>
+    <p>Esta política vale para quem visita o site do {{ n }}, para quem cria conta e para quem usa a assistente {{ r }}. Ela integra os <a href="{% url 'termos' %}">Termos de uso</a>. Os termos técnicos (dado pessoal, tratamento, titular, operador, anonimização e outros) têm o sentido do art. 5º da LGPD.</p>
+    <p>Ela não se aplica a sites, serviços ou aplicativos de terceiros, mesmo quando acessados por links do {{ n }}. Cada um deles tem regras próprias.</p>
+
+    <h2>4. Quais dados tratamos</h2>
+    <h3>4.1. De quem apenas navega</h3>
+    <ul>
+      <li><strong>Registros de acesso:</strong> endereço IP, data e hora do acesso, porta lógica de origem quando disponível, página ou recurso pedido, tipo de navegador e de sistema operacional. São gerados automaticamente pelo servidor.</li>
+      <li><strong>Cookies técnicos:</strong> descritos no item 7.</li>
+    </ul>
+    <p>Não usamos ferramentas de análise de audiência, publicidade, perfilamento ou rastreamento entre sites.</p>
+
+    <h3>4.2. De quem cria conta</h3>
+    <ul>
+      <li>Nome e e-mail (o e-mail também é o nome de usuário).</li>
+      <li>Senha, guardada apenas na forma de resumo criptográfico de uma via, que não permite recuperar a senha original.</li>
+      <li>Data, hora e versão do aceite destes documentos.</li>
+      <li>Escolhas de comunicação (comunicações sobre o serviço, boletim de conjuntura, divulgação de iniciativas) e os bairros escolhidos para o boletim.</li>
+      <li>Pedidos de troca de e-mail, com a chave de confirmação enviada ao novo endereço.</li>
+    </ul>
+
+    <h3>4.3. De quem usa a assistente {{ r }}</h3>
+    <ul>
+      <li><strong>Texto da pergunta:</strong> processado para gerar a resposta. Antes do processamento, o sistema tenta mascarar automaticamente números de CPF e CNPJ. O texto não é gravado no registro de uso, mas pode aparecer de forma transitória em registros técnicos de erro.</li>
+      <li><strong>Registro de uso:</strong> dia, tipo de resposta, tempo e volume de processamento, vinculados ao número interno da conta. Quem usa sem conta não é identificado nesse registro.</li>
+    </ul>
+
+    <h3>4.4. Comunicações por e-mail</h3>
+    <p>Quando enviamos e-mails, o serviço de envio pode registrar entrega, abertura, cliques, devoluções e pedidos de descadastro, para garantir a entrega e respeitar suas escolhas.</p>
+
+    <h3>4.5. Contatos com o {{ n }}</h3>
+    <p>Quando você nos escreve, tratamos os dados da mensagem (nome, e-mail e o que você contar) para responder e registrar o atendimento.</p>
+
+    <h3>4.6. Dados de fontes públicas usados para montar os indicadores</h3>
+    <p>Os indicadores são produzidos a partir de bases públicas oficiais (cadastro de CNPJ da Receita Federal, Censo e cadastro de endereços do IBGE, RAIS e Novo CAGED do Ministério do Trabalho e Emprego, entre outras). Algumas dessas bases podem conter dados pessoais tornados públicos pelos próprios órgãos, como o nome empresarial de microempreendedores individuais. Tratamos essas bases com base no legítimo interesse e nas regras sobre dados tornados públicos (art. 7º, IX e §§ 3º, 4º e 7º, da LGPD), <strong>exclusivamente para gerar números agregados por cidade, bairro ou setor</strong>. O {{ n }} não publica, não vende e não fornece CNPJ, nome, endereço, contato nem localização de empresas ou pessoas, e não tenta identificar ninguém a partir dos números.</p>
+
+    <h3>4.7. Dados que não pedimos</h3>
+    <p>Não pedimos CPF, documentos, dados bancários nem dados pessoais sensíveis (origem racial ou étnica, convicção religiosa, opinião política, saúde, vida sexual, dados genéticos ou biométricos, entre outros). Não os informe no cadastro, nas perguntas à {{ r }} nem nos contatos. Se o fizer, eles serão tratados apenas pelo necessário para atender ao pedido e descartados.</p>
+
+    <h2>5. Para que usamos os dados e com que base legal</h2>
     <table class="tabela-legal">
-      <thead><tr><th>Dado</th><th>Para quê</th><th>Base legal</th></tr></thead>
+      <thead><tr><th>Finalidade</th><th>Dados</th><th>Base legal (LGPD)</th></tr></thead>
       <tbody>
-        <tr><td>Nome e e-mail</td><td>Criar e identificar a conta, entrar no serviço, falar com você sobre a conta</td><td>Execução do serviço que você pediu</td></tr>
-        <tr><td>Senha (guardada só de forma criptografada, sem como ser lida)</td><td>Proteger o acesso</td><td>Execução do serviço; segurança</td></tr>
-        <tr><td>Data e versão do aceite dos termos</td><td>Comprovar o aceite</td><td>Cumprimento de obrigação legal e exercício regular de direitos</td></tr>
-        <tr><td>Escolhas de comunicação</td><td>Enviar (ou não) comunicações, boletim de conjuntura e divulgação</td><td>Consentimento, que você pode retirar a qualquer momento</td></tr>
-        <tr><td>Registro de uso da Rê: dia, tipo de resposta, tempo e volume de processamento, vinculado à sua conta</td><td>Aplicar limites diários, medir custo e melhorar o serviço</td><td>Legítimo interesse</td></tr>
+        <tr><td>Guardar os registros de acesso pelo prazo legal e atender a requisições de autoridades</td><td>Registros de acesso</td><td>Cumprimento de obrigação legal (art. 7º, II; Lei 12.965/2014, art. 15)</td></tr>
+        <tr><td>Manter o site funcionando com segurança, prevenir fraude, abuso, ataques e uso automatizado proibido</td><td>Registros de acesso, cookies técnicos, registro de uso</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
+        <tr><td>Criar e manter a conta, autenticar o acesso e prestar o serviço pedido</td><td>Nome, e-mail, senha, escolhas</td><td>Execução de contrato e procedimentos preliminares (art. 7º, V)</td></tr>
+        <tr><td>Responder perguntas pela {{ r }}, aplicar limites diários e controlar custos</td><td>Texto da pergunta, registro de uso</td><td>Execução de contrato (art. 7º, V) e legítimo interesse (art. 7º, IX)</td></tr>
+        <tr><td>Avisos indispensáveis sobre a conta, a segurança e mudanças nestes documentos</td><td>Nome, e-mail</td><td>Execução de contrato (art. 7º, V) e cumprimento de obrigação legal (art. 7º, II)</td></tr>
+        <tr><td>Enviar comunicações, boletim de conjuntura e divulgação de iniciativas</td><td>Nome, e-mail, escolhas, bairros</td><td>Consentimento (art. 7º, I), que pode ser retirado a qualquer momento</td></tr>
+        <tr><td>Comprovar o aceite, guardar provas e defender direitos em processos judiciais, administrativos ou arbitrais</td><td>Aceite, registros, comunicações</td><td>Exercício regular de direitos (art. 7º, VI)</td></tr>
+        <tr><td>Melhorar o serviço e produzir estatísticas de uso</td><td>Registro de uso, sempre que possível anonimizado</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
       </tbody>
     </table>
-    <p>O texto das suas perguntas não é guardado nesse registro de uso.</p>
-    <h2>4. Perguntas à Rê e serviços de apoio</h2>
-    <p>Parte das respostas é montada só com os dados do próprio InvestPOA. Quando uma pergunta exige análise mais elaborada, o texto dela pode ser enviado a um provedor de modelo de linguagem para gerar a resposta. Por isso, <strong>não escreva dados pessoais, CNPJ ou informações sigilosas nas perguntas</strong>. Não enviamos seu nome, e-mail ou senha ao provedor.</p>
-    <h2>5. Cookies</h2>
-    <p>Usamos apenas cookies necessários ao funcionamento: o da sessão (mantém você conectado) e o de proteção contra fraude em formulários. Não usamos cookies de publicidade nem de rastreamento.</p>
-    <h2>6. Comunicações por e-mail</h2>
-    <p>No cadastro você escolhe, separadamente e sem marcação prévia, se quer receber: comunicações sobre o InvestPOA, o boletim de conjuntura e e-mails de divulgação de iniciativas dos realizadores. Mude ou retire cada escolha a qualquer momento em <a href="{% url 'perfil' %}">Perfil</a>. Não vendemos nem cedemos seu e-mail a terceiros para marketing.</p>
-    <h2>7. Com quem compartilhamos</h2>
-    <p>Com os realizadores do InvestPOA, com a hospedagem e com a Brevo, empresa que envia nossos e-mails (nome e e-mail de quem aceitou receber o boletim), com o provedor citado no item 4 (somente o texto da pergunta) e com autoridades, quando a lei exigir.</p>
-    <h2>8. Por quanto tempo guardamos</h2>
-    <p>Os dados da conta ficam enquanto ela existir. Ao excluí-la, apagamos nome, e-mail e escolhas, salvo o que a lei mandar guardar. O registro de uso, depois de desvinculado da conta, fica só em forma estatística.</p>
-    <h2>9. Seus direitos</h2>
-    <p>Você pode pedir confirmação de que tratamos seus dados, acesso, correção, anonimização, portabilidade, informação sobre compartilhamento, exclusão dos dados tratados com base em consentimento e a revisão de decisões. Também pode retirar consentimentos em <a href="{% url 'perfil' %}">Perfil</a> e reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
-    <h2>10. Segurança</h2>
-    <p>Senhas são guardadas com criptografia de uma via, a conexão é protegida por HTTPS e o acesso à gestão é restrito. Nenhum sistema é totalmente imune; se houver incidente que traga risco a você, avisaremos.</p>
-    <h2>11. Mudanças</h2>
-    <p>Mudanças relevantes nesta política serão comunicadas pelo e-mail da conta.</p>
-    <p class="nota">Versão {{ versao }}.</p>
+    <p>Quando o tratamento se basear no legítimo interesse, usamos apenas os dados estritamente necessários e respeitamos suas expectativas e seus direitos (art. 10 da LGPD). Você pode se opor a esse tratamento pelo canal do item 2.</p>
+
+    <h2>6. A assistente {{ r }} e a inteligência artificial</h2>
+    <ul>
+      <li>Parte das respostas é montada só com os dados do próprio {{ n }}, sem sair dos nossos servidores.</li>
+      <li>Quando a pergunta exige uma análise mais elaborada, o texto dela, junto com indicadores agregados do {{ n }}, pode ser enviado a um provedor de modelo de linguagem (inteligência artificial) contratado por nós, que atua como operador e pode estar localizado fora do Brasil (item 9). <strong>Seu nome, e-mail e senha não são enviados ao provedor.</strong></li>
+      <li>O provedor processa o conteúdo para gerar a resposta e o guarda apenas pelo tempo previsto em seu contrato e em suas políticas, inclusive para segurança e prevenção de abuso. Buscamos contratar provedores que se comprometam a não usar o conteúdo enviado para treinar seus modelos.</li>
+      <li>A {{ r }} não toma decisões sobre você. Suas respostas são informativas e não produzem efeitos jurídicos nem afetam seus interesses de forma automatizada (art. 20 da LGPD).</li>
+      <li><strong>Não escreva nas perguntas dados pessoais seus ou de terceiros, CPF, CNPJ, informações sigilosas, estratégicas ou protegidas por segredo.</strong> Se o fizer, você declara ter base legal para isso e assume a responsabilidade pelo envio.</li>
+    </ul>
+
+    <h2>7. Cookies e recursos de terceiros</h2>
+    <table class="tabela-legal">
+      <thead><tr><th>Cookie</th><th>Para quê</th><th>Duração</th></tr></thead>
+      <tbody>
+        <tr><td><code>sessionid</code></td><td>Manter você conectado depois de entrar na conta</td><td>Até 2 semanas ou até sair da conta</td></tr>
+        <tr><td><code>csrftoken</code></td><td>Proteger os formulários contra envio fraudulento por outros sites</td><td>Até 1 ano</td></tr>
+      </tbody>
+    </table>
+    <p>São cookies estritamente necessários: sem eles não é possível entrar na conta nem enviar formulários com segurança. Por isso não dependem de consentimento. Você pode bloqueá-los no navegador, sabendo que partes do serviço deixarão de funcionar.</p>
+    <p>Para desenhar os mapas, o navegador carrega imagens e bibliotecas de servidores de terceiros (como o OpenStreetMap e redes públicas de distribuição de código). Nesses pedidos, esses terceiros recebem diretamente do seu navegador o endereço IP e dados técnicos, e os tratam conforme as próprias políticas. Não usamos cookies de publicidade, de análise de audiência nem de redes sociais.</p>
+
+    <h2>8. Com quem compartilhamos</h2>
+    <p><strong>Não vendemos, não alugamos e não cedemos dados pessoais para marketing de terceiros.</strong> Compartilhamos apenas o necessário com:</p>
+    <ul>
+      <li><strong>Operadores</strong> que prestam serviços ao {{ n }} e tratam dados só conforme nossas instruções: hospedagem e infraestrutura; envio de e-mails (Brevo, que recebe nome e e-mail de quem deve receber cada mensagem); e o provedor de inteligência artificial do item 6 (somente o texto da pergunta e dados agregados).</li>
+      <li><strong>Autoridades</strong> judiciais, policiais, administrativas ou reguladoras, quando houver ordem judicial, requisição legal ou obrigação de lei.</li>
+      <li><strong>Assessores</strong> jurídicos, contábeis e de auditoria, sob dever de sigilo, para o exercício regular de direitos.</li>
+      <li><strong>Sucessores</strong>: em caso de reorganização, fusão, incorporação, cisão ou transferência do {{ n }} para outra entidade, os dados poderão ser transferidos a ela, que ficará obrigada a esta política.</li>
+    </ul>
+
+    <h2>9. Transferência internacional</h2>
+    <p>Alguns operadores, em especial o provedor de inteligência artificial e o serviço de e-mail, podem armazenar ou processar dados em servidores fora do Brasil. Essas transferências seguem o art. 33 da LGPD e a regulamentação da ANPD, com base em cláusulas contratuais, inclusive as cláusulas-padrão aprovadas pela ANPD quando aplicáveis, ou em outro mecanismo previsto em lei.</p>
+
+    <h2>10. Por quanto tempo guardamos</h2>
+    <table class="tabela-legal">
+      <thead><tr><th>Dado</th><th>Prazo</th></tr></thead>
+      <tbody>
+        <tr><td>Registros de acesso</td><td>No mínimo 6 meses (Lei 12.965/2014, art. 15), ou mais quando houver requisição de autoridade ou necessidade de defesa em processo</td></tr>
+        <tr><td>Dados da conta</td><td>Enquanto a conta existir. Contas sem acesso por 24 meses podem ser excluídas, com aviso prévio por e-mail</td></tr>
+        <tr><td>Após a exclusão da conta</td><td>Nome, e-mail e escolhas são apagados em até 30 dias. O registro do aceite e o mínimo necessário para comprovar o que aconteceu são mantidos pelo prazo de prescrição aplicável (até 5 anos), apenas para cumprir a lei e defender direitos</td></tr>
+        <tr><td>Registro de uso da {{ r }}</td><td>Enquanto for útil para limites, custos e estatística. Após a exclusão da conta, permanece só com o número interno, sem nome nem e-mail</td></tr>
+        <tr><td>Consentimentos de comunicação</td><td>Enquanto valerem e, depois de retirados, pelo tempo necessário para comprovar que foram respeitados</td></tr>
+        <tr><td>Pedidos de titulares e atendimentos</td><td>Até 5 anos após o atendimento</td></tr>
+      </tbody>
+    </table>
+    <p>Terminado o prazo, os dados são eliminados ou anonimizados, salvo nas hipóteses de conservação do art. 16 da LGPD.</p>
+
+    <h2>11. Seus direitos</h2>
+    <p>Nos termos do art. 18 da LGPD, você pode pedir:</p>
+    <ul>
+      <li>confirmação de que tratamos seus dados e acesso a eles;</li>
+      <li>correção de dados incompletos, inexatos ou desatualizados;</li>
+      <li>anonimização, bloqueio ou eliminação de dados desnecessários, excessivos ou tratados em desconformidade com a lei;</li>
+      <li>portabilidade, conforme a regulamentação da ANPD;</li>
+      <li>eliminação dos dados tratados com base no consentimento, ressalvadas as hipóteses de conservação do art. 16;</li>
+      <li>informação sobre com quem compartilhamos seus dados;</li>
+      <li>informação sobre a possibilidade de não consentir e suas consequências;</li>
+      <li>revogação do consentimento, que vale dali em diante e não afeta o tratamento já feito (art. 8º, § 5º);</li>
+      <li>oposição a tratamento feito sem consentimento, quando em desacordo com a lei.</li>
+    </ul>
+    <p>As escolhas de comunicação podem ser mudadas a qualquer momento em <a href="{% url 'perfil' %}">Perfil</a> ou pelo link de descadastro de cada e-mail.</p>
+
+    <h2>12. Como exercer seus direitos</h2>
+    <ul>
+      <li>Envie o pedido ao canal do item 2, a partir do e-mail cadastrado na conta, quando houver.</li>
+      <li>Para proteger você, podemos pedir informações que confirmem sua identidade antes de atender. Pedidos feitos por terceiros exigem comprovação de representação.</li>
+      <li>A confirmação e o acesso simplificados são dados assim que possível. A declaração completa é entregue em até 15 dias do pedido (art. 19 da LGPD).</li>
+      <li>O atendimento é gratuito. Se não pudermos atender, total ou parcialmente, diremos o motivo de fato ou de direito.</li>
+      <li>Se, depois de falar conosco, você entender que o pedido não foi atendido, pode apresentar petição à ANPD (<a href="https://www.gov.br/anpd" rel="noopener" target="_blank">gov.br/anpd</a>).</li>
+    </ul>
+
+    <h2>13. Segurança</h2>
+    <p>Adotamos medidas técnicas e administrativas compatíveis com a natureza dos dados (art. 46 da LGPD), como conexão cifrada (HTTPS), senhas guardadas com resumo criptográfico, acesso restrito e autenticado à área de gestão e contratação de operadores com obrigações de segurança. Nenhum sistema é totalmente imune a falhas ou ataques. Se ocorrer um incidente de segurança que possa trazer risco ou dano relevante a você, comunicaremos você e a ANPD na forma do art. 48 da LGPD e da regulamentação aplicável.</p>
+    <p>Você é responsável por manter sua senha em sigilo, usar uma senha exclusiva para o {{ n }} e nos avisar de qualquer suspeita de uso indevido da conta.</p>
+
+    <h2>14. Crianças e adolescentes</h2>
+    <p>O {{ n }} não é destinado a menores de 18 anos e não permite que eles criem conta. Se soubermos que uma conta pertence a menor de 18 anos, ela será excluída, com os dados correspondentes.</p>
+
+    <h2>15. Mudanças nesta política</h2>
+    <p>Esta política pode ser atualizada para refletir mudanças no serviço, na lei ou em orientações da ANPD. A versão em vigor fica sempre nesta página, com a data de início. Mudanças relevantes serão comunicadas pelo e-mail da conta ou por aviso no site e, quando a lei exigir, pediremos novo consentimento.</p>
+
+    <h2>16. Lei aplicável e foro</h2>
+    <p>Esta política é regida pela lei brasileira, em especial a LGPD e o Marco Civil da Internet (Lei 12.965/2014). Fica eleito o foro da comarca de {{ c.foro }}, ressalvado o direito do titular que seja consumidor de demandar no foro do seu domicílio.</p>
+
+    <p class="nota">Versão {{ versao }}, em vigor desde {{ vigencia }}. Controlador: {{ c.razao_social }} ({{ c.nome_fantasia }}), CNPJ {{ c.cnpj }}.</p>
   </article>
 </main>
+{% endwith %}
 {% include 'observatorio/_rodape.html' %}
 </body>
 </html>

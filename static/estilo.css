@@ -1234,3 +1234,13 @@ section.aprofundar-bairro > .ficha-grade { margin: 0 0 14px; }
 
 .fontes-emprego { margin: 8px 0 16px; padding: 0 2px; font-size: .74rem; line-height: 1.45; color: #6b7690; }
 .fontes-emprego b { font-weight: 600; color: #4b5873; }
+
+/* Páginas legais (termos e privacidade): resumo no topo, ficha do controlador e subtítulos. */
+.texto-legal h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+.legal-resumo { background: var(--marca-clara); border-left: 4px solid var(--marca); border-radius: 8px; padding: .9rem 1.2rem; margin: .8rem 0 1.4rem; }
+.legal-resumo h2 { margin-top: .2rem; }
+.legal-resumo ul { margin: .4rem 0; }
+.legal-ficha { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.2rem; margin: .6rem 0 1rem; padding: .8rem 1rem; border: 1px solid var(--linha); border-radius: 8px; }
+.legal-ficha dt { font-weight: 700; color: var(--tinta-2); }
+.legal-ficha dd { margin: 0; }
+@media (max-width: 560px) { .legal-ficha { grid-template-columns: 1fr; } .legal-ficha dd { margin-bottom: .4rem; } }
