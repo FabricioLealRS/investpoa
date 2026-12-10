@@ -245,13 +245,13 @@ def _hash_codigo(codigo):
 
 
 def _enviar_codigo(antigo, nome, novo, codigo):
-    from . import envio
-    texto = (f'Código para trocar o e-mail da sua conta de gestão do InvestPOA para {novo}: {codigo}\n'
-             'Vale por 10 minutos. Se não foi você, ignore esta mensagem e troque a sua senha.')
-    html = (f'<div style="font-family:system-ui,sans-serif;max-width:480px"><h2>Troca de e-mail da gestão</h2>'
-            f'<p>Alguém pediu para trocar o e-mail da sua conta de gestão do InvestPOA para <b>{novo}</b>.</p>'
-            f'<p style="font-size:30px;letter-spacing:6px;font-weight:700;color:#16396f">{codigo}</p>'
-            '<p>O código vale por 10 minutos. Se não foi você, ignore esta mensagem e troque a sua senha.</p></div>')
+    from . import emails, envio
+    html, texto = emails.montar(
+        'Troca de e-mail da gestão',
+        [f'Pedimos para trocar o e-mail da sua conta de gestão para <b>{novo}</b>. Digite o código abaixo na tela "Minha conta" para confirmar. '
+         'Ele vale por <b>10 minutos</b>.'],
+        saudacao=f'Olá, {nome}.' if nome and nome != antigo else 'Olá.', codigo=codigo, etiqueta='INVESTPOA · GESTÃO',
+        nota='Se não foi você, ignore esta mensagem e troque a sua senha: sem o código, nada muda.')
     if not envio.configurado():
         if settings.DEBUG:
             print(f'[desenvolvimento] código de troca de e-mail: {codigo}', file=sys.stderr)
@@ -336,11 +336,12 @@ def conta_confirmar(request):
     u.save(update_fields=['email', 'username'])
     request.session.pop(CHAVE_TROCA, None)
     try:   # aviso ao endereço antigo de que a troca foi feita
-        from . import envio
+        from . import emails, envio
         if envio.configurado():
-            envio.enviar(antigo, u.first_name or antigo, 'O e-mail da sua conta de gestão do InvestPOA foi trocado',
-                         f'<p>O e-mail da sua conta de gestão foi trocado para <b>{novo}</b>. Se não foi você, troque a senha e avise a equipe.</p>',
-                         f'O e-mail da sua conta de gestão foi trocado para {novo}. Se não foi você, troque a senha e avise a equipe.', tags=['gestao-troca-email'])
+            html, texto = emails.montar('E-mail da gestão trocado', [f'O e-mail da sua conta de gestão foi trocado para <b>{novo}</b>.'],
+                                        saudacao=f'Olá, {u.first_name}.' if u.first_name else 'Olá.', etiqueta='INVESTPOA · GESTÃO',
+                                        nota='Se não foi você, troque a senha agora e avise a equipe.')
+            envio.enviar(antigo, u.first_name or antigo, 'O e-mail da sua conta de gestão do InvestPOA foi trocado', html, texto, tags=['gestao-troca-email'])
     except Exception:
         pass
     messages.success(request, f'E-mail trocado para {novo}. A partir de agora entre com ele.')

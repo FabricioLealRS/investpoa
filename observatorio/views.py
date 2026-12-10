@@ -217,13 +217,13 @@ def _enviar_chave_email(request, novo):
         return False, 'Aguarde um minuto antes de pedir outra chave.'
     chave = signing.dumps({'u': request.user.pk, 'novo': novo, 'atual': (request.user.email or '').lower()}, salt=SAL_EMAIL)
     link = request.build_absolute_uri(reverse('confirmar_email', args=[chave]))
-    nome = request.user.first_name or 'Olá'
-    html = (f'<div style="font:15px/1.5 Arial,sans-serif;color:#182746;max-width:520px;margin:auto">'
-            f'<p><b>Confirme seu novo e-mail no InvestPOA</b></p><p>{escape(nome)}, recebemos o pedido para trocar o e-mail da sua conta para este endereço. '
-            f'Para confirmar, abra o link abaixo. Ele vale por <b>10 minutos</b> e só funciona com você conectado à sua conta.</p>'
-            f'<p><a href="{link}" style="background:#0027a2;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:8px;display:inline-block">Confirmar novo e-mail</a></p>'
-            f'<p style="font-size:13px;color:#50607a">Se não foi você, ignore esta mensagem: nada será alterado.</p></div>')
-    texto = f'Confirme seu novo e-mail no InvestPOA: {link}\nO link vale por 10 minutos. Se não foi você, ignore.'
+    from . import emails
+    html, texto = emails.montar(
+        'Confirme seu novo e-mail',
+        ['Recebemos o pedido para trocar o e-mail da sua conta para este endereço. Para confirmar, use o botão abaixo. '
+         'O link vale por <b>10 minutos</b> e só funciona com você conectado à sua conta.'],
+        saudacao=f'Olá, {request.user.first_name}.' if request.user.first_name else 'Olá.', botao=('Confirmar novo e-mail', link),
+        nota='Se não foi você, ignore esta mensagem: nada será alterado.')
     if not envio.configurado():
         if settings.DEBUG:
             import sys
