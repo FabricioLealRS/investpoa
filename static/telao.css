@@ -219,14 +219,14 @@ svg .ponto.fim { fill: var(--ouro); stroke: #fff; animation: surge .5s forwards,
 @keyframes flutua { from { transform: translate(0, 0) rotate(-1deg); } to { transform: translate(.6rem, -.9rem) rotate(1deg); } }
 
 /* Cena da Rê: orbe à esquerda e conversa que vai surgindo, pergunta e resposta, à direita. */
-.re-cena { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 72fr); gap: 1.4rem; align-items: center; }
-.re-lado { display: flex; flex-direction: column; align-items: center; gap: .9rem; text-align: center; color: var(--tinta-2); font-size: 1.05rem; }
-.re-lado em { font-style: normal; font-weight: 700; color: var(--marca); font-size: .95rem; }
-.re-mente { width: 15rem; height: 13rem; }
+.re-cena { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: hidden; display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 72fr); gap: 1.4rem; align-items: center; }
+.re-lado { align-self: stretch; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: 1rem 1.1rem; border-radius: 1.2rem; text-align: center; color: #e4edff; font-size: .95rem; line-height: 1.35; background: radial-gradient(circle at 50% 28%, #1a55dd, #0027a2 62%, #00155e); box-shadow: 0 .4rem 1.4rem #0027a244; overflow: hidden; }
+.re-lado em { font-style: normal; font-weight: 700; color: #b7ccfc; font-size: .85rem; }
+.re-mente { flex: 0 1 12rem; width: 12rem; min-height: 0; }
 .re-mente canvas { display: block; width: 100%; height: 100%; }
-.re-conversa { display: flex; flex-direction: column; gap: 1.1rem; }
+.re-conversa { display: flex; flex-direction: column; gap: .8rem; min-height: 0; align-self: center; }
 .re-par { display: flex; flex-direction: column; gap: .5rem; opacity: 0; animation: surge .5s var(--d) forwards; }
-.re-q { align-self: flex-end; max-width: 80%; padding: .6rem 1.1rem; border-radius: 1.1rem 1.1rem .3rem 1.1rem; background: linear-gradient(110deg, #0027a2, #1a55dd); color: #fff; font-size: 1.15rem; }
-.re-r { align-self: flex-start; max-width: 88%; display: flex; gap: .7rem; align-items: center; padding: .6rem 1.1rem .6rem .7rem; border-radius: 1.1rem 1.1rem 1.1rem .3rem; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 .3rem 1.1rem #1827460f; font-size: 1.25rem; color: var(--tinta); }
+.re-q { align-self: flex-end; max-width: 80%; padding: .6rem 1.1rem; border-radius: 1.1rem 1.1rem .3rem 1.1rem; background: linear-gradient(110deg, #0027a2, #1a55dd); color: #fff; font-size: 1.05rem; }
+.re-r { align-self: flex-start; max-width: 88%; display: flex; gap: .7rem; align-items: center; padding: .6rem 1.1rem .6rem .7rem; border-radius: 1.1rem 1.1rem 1.1rem .3rem; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 .3rem 1.1rem #1827460f; font-size: 1.1rem; color: var(--tinta); }
 .re-r b { color: var(--marca); }
 .re-av { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--marca-clara); color: var(--marca); font-style: normal; font-weight: 700; font-size: .9rem; }
