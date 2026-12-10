@@ -186,42 +186,47 @@ def url_edicao(b):
     return base_url() + (reverse('boletim_ver', args=[b.envio_id]) if b.envio_id else reverse('boletins'))
 
 
+def _cor_numero(v):
+    return '#b42318' if v.startswith(('−', '-')) else '#16794a' if v.startswith('+') else '#0027a2'
+
+
 def html(b, usuario=None):
     """E-mail: resumo com os números e os bairros da pessoa; o boletim completo, com gráficos, fica na página da edição."""
+    from . import emails
     base = base_url()
     cel = ''.join(
-        f'<td style="width:50%;padding:12px;vertical-align:top"><div style="font:700 26px Arial,sans-serif;color:#0027a2">{escape(v)}</div>'
-        f'<div style="font:13px/1.35 Arial,sans-serif;color:#50607a">{escape(r)}</div></td>' + ('</tr><tr>' if i % 2 else '')
+        f'<td width="50%" style="padding:6px;vertical-align:top"><div style="background:#fff;border:1px solid #d8e0ef;border-top:3px solid {_cor_numero(v)};border-radius:8px;padding:12px 14px">'
+        f'<div style="font:700 28px/1.1 Arial,sans-serif;color:{_cor_numero(v)}">{escape(v)}</div>'
+        f'<div style="font:13px/1.4 Arial,sans-serif;color:#50607a;margin-top:4px">{escape(r)}</div></div></td>' + ('</tr><tr>' if i % 2 else '')
         for i, (v, r) in enumerate(b.numeros))
-    frases = ''.join(f'<p style="margin:0 0 10px;font:15px/1.5 Arial,sans-serif;color:#182746">{escape(f)}</p>' for f in b.frases[:3])
+    frases = ''.join(f'<p style="margin:0 0 12px;font:15px/1.55 Arial,sans-serif;color:#182746">{escape(f)}</p>' for f in b.frases[:3])
     cards = ''
     for cod in bairros_do(usuario):
         x = (b.bairros or {}).get(cod)
         if x:
-            cards += (f'<td style="width:50%;padding:6px;vertical-align:top"><div style="border:1px solid #d8e0ef;border-radius:8px;padding:12px">'
+            cards += (f'<td width="50%" style="padding:6px;vertical-align:top"><div style="border:1px solid #d8e0ef;border-left:4px solid #0027a2;border-radius:8px;padding:12px 14px;background:#fff">'
                       f'<div style="font:700 15px Arial,sans-serif;color:#182746">{escape(x["nome"])}</div>'
-                      f'<div style="font:700 20px Arial,sans-serif;color:#0027a2">{num(x["ativas"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">empresas ativas</div>'
-                      f'<div style="font:700 20px Arial,sans-serif;color:#0027a2;margin-top:6px">{num(x["aberturas_12m"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">abertas em 12 meses</div></div></td>')
-    bloco_bairros = (f'<p style="margin:18px 0 6px;font:700 15px Arial,sans-serif;color:#182746">Seus bairros</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>'
-                     if cards else f'<p style="margin:16px 0;font:14px Arial,sans-serif;color:#50607a">Escolha até dois bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.</p>')
+                      f'<div style="font:700 22px Arial,sans-serif;color:#0027a2;margin-top:6px">{num(x["ativas"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">empresas ativas</div>'
+                      f'<div style="font:700 22px Arial,sans-serif;color:#0027a2;margin-top:8px">{num(x["aberturas_12m"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">abertas em 12 meses</div></div></td>')
+    bloco_bairros = (f'<p style="margin:22px 0 4px;font:700 16px Arial,sans-serif;color:#182746">Seus bairros</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>'
+                     if cards else f'<p style="margin:18px 0;padding:12px 14px;background:#f3f6fc;border-radius:8px;font:14px/1.5 Arial,sans-serif;color:#50607a">Escolha até dois bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.</p>')
     saudacao = f'Olá, {escape(usuario.first_name)}.' if usuario and usuario.first_name else 'Olá.'
-    rodape = ''
+    extra = ''
     if usuario:
-        rodape = (f'Você recebe este boletim porque pediu ao criar sua conta. <a href="{link_cancelar(usuario)}" style="color:#50607a">Deixar de receber</a> · '
-                  f'<a href="{base}{reverse("perfil")}" style="color:#50607a">Perfil</a> · '
-                  f'<a href="{base}{reverse("privacidade")}" style="color:#50607a">Privacidade</a>')
+        extra = (f'Você recebe este boletim porque pediu ao criar sua conta. <a href="{link_cancelar(usuario)}" style="color:#50607a">Deixar de receber</a> · '
+                 f'<a href="{base}{reverse("perfil")}" style="color:#50607a">Seu perfil</a><br>')
     return f'''<!DOCTYPE html><html lang="pt-BR"><body style="margin:0;background:#f3f6fc">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:10px;overflow:hidden">
-<tr><td style="background:#0027a2;padding:22px 24px"><div style="font:700 13px Arial,sans-serif;color:#b7ccfc;letter-spacing:.06em">INVESTPOA</div>
-<div style="font:700 24px Arial,sans-serif;color:#fff">Boletim de conjuntura</div>
-<div style="font:14px Arial,sans-serif;color:#dde7ff">Porto Alegre · {escape(extenso(b.ref_caged))}</div></td></tr>
-<tr><td style="padding:22px 24px"><p style="margin:0 0 14px;font:15px Arial,sans-serif;color:#182746">{saudacao} O que mudou na economia de Porto Alegre:</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6effe;border-radius:8px"><tr>{cel}</tr></table>
-<div style="height:16px"></div>{frases}{bloco_bairros}
-<p style="margin:18px 0"><a href="{url_edicao(b)}" style="background:#0027a2;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif;padding:12px 22px;border-radius:8px;display:inline-block">Abrir o boletim completo, com gráficos</a></p>
-<p style="margin:0;font:12px/1.5 Arial,sans-serif;color:#50607a">Fontes: Novo CAGED (Ministério do Trabalho e Emprego, referência {escape(b.ref_caged)}) e cadastro de CNPJ (Receita Federal, edição {escape(b.ref_cnpj)}). Dados agregados; cadastro de CNPJ é registro administrativo, não pesquisa econômica.</p></td></tr>
-<tr><td style="padding:14px 24px;background:#f3f6fc;font:12px/1.5 Arial,sans-serif;color:#50607a">{rodape}<br>InvestPOA · Fundo Amanhã e Prefeitura de Porto Alegre</td></tr>
+{emails.cabecalho('topo-boletim.png', 200)}
+<tr><td style="background:#0027a2;padding:14px 26px 18px"><div style="font:700 11px Arial,sans-serif;color:#b7ccfc;letter-spacing:.1em">BOLETIM DE CONJUNTURA</div>
+<div style="font:700 24px Arial,sans-serif;color:#fff;margin-top:3px">Porto Alegre · {escape(extenso(b.ref_caged))}</div></td></tr>
+<tr><td style="padding:24px 20px 8px;background:#f3f6fc"><p style="margin:0 6px 12px;font:15px/1.5 Arial,sans-serif;color:#182746">{saudacao} O que mudou na economia de Porto Alegre:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cel}</tr></table></td></tr>
+<tr><td style="padding:18px 26px 8px;background:#fff">{frases}{bloco_bairros}
+<p style="margin:22px 0"><a href="{url_edicao(b)}" style="background:#0027a2;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif;padding:13px 26px;border-radius:8px;display:inline-block">Abrir o boletim completo, com gráficos →</a></p>
+<p style="margin:0 0 12px;font:12px/1.5 Arial,sans-serif;color:#50607a">Fontes: Novo CAGED (Ministério do Trabalho e Emprego, referência {escape(b.ref_caged)}) e cadastro de CNPJ (Receita Federal, edição {escape(b.ref_cnpj)}). Dados agregados; cadastro de CNPJ é registro administrativo, não pesquisa econômica.</p></td></tr>
+{emails.rodape(extra)}
 </table></td></tr></table></body></html>'''
 
 
