@@ -152,11 +152,12 @@ def _num(nome, padrao):
 
 
 SEGURANCA_LIMITE_ATIVO = (os.environ.get('INVESTPOA_LIMITE_ATIVO') or '1') == '1'
-SEGURANCA_REQS_POR_MINUTO = _num('INVESTPOA_REQS_POR_MINUTO', 300)       # por IP (rede compartilhada, como o telão, precisa de folga)
-SEGURANCA_NEGADAS_MAX = _num('INVESTPOA_NEGADAS_MAX', 40)               # 403/404 por IP na janela abaixo
+SEGURANCA_REQS_POR_MINUTO = _num('INVESTPOA_REQS_POR_MINUTO', 1500)       # por IP (rede compartilhada, como o telão, precisa de folga)
+SEGURANCA_NEGADAS_MAX = _num('INVESTPOA_NEGADAS_MAX', 200)               # 403/404 por IP na janela abaixo
 SEGURANCA_JANELA_NEGADAS = 300
-SEGURANCA_BLOQUEIO_MINUTOS = _num('INVESTPOA_BLOQUEIO_MINUTOS', 15)     # dobra a cada reincidência em 24 h (teto de 24 h)
-SEGURANCA_VARREDURA_MINUTOS = _num('INVESTPOA_VARREDURA_MINUTOS', 1440 * 7)
+SEGURANCA_BLOQUEIO_MINUTOS = _num('INVESTPOA_BLOQUEIO_MINUTOS', 5)      # dobra a cada reincidência em 24 h (teto abaixo)
+SEGURANCA_BLOQUEIO_TETO = _num('INVESTPOA_BLOQUEIO_TETO', 60)
+SEGURANCA_VARREDURA_MINUTOS = _num('INVESTPOA_VARREDURA_MINUTOS', 60)
 SEGURANCA_LOGIN_TENTATIVAS = _num('INVESTPOA_LOGIN_TENTATIVAS', 5)
 SEGURANCA_LOGIN_BLOQUEIO_MINUTOS = _num('INVESTPOA_LOGIN_BLOQUEIO_MINUTOS', 15)
 SEGURANCA_IPS_LIBERADOS = _lista('INVESTPOA_IPS_LIBERADOS')             # IPs/redes (CIDR) que nunca são bloqueados

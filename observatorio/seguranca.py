@@ -86,7 +86,7 @@ _SENSIVEIS = re.compile('|'.join((
     r'(^|/)\.(env|git|aws|ssh|svn|hg|htaccess|htpasswd|vscode|idea|ds_store|npmrc|bash_history)',
     r'(^|/)id_rsa', r'\.php(/|$)', r'wp-admin', r'wp-login', r'wp-content', r'wp-includes', r'xmlrpc',
     r'phpmyadmin', r'(^|/)pma(/|$)', r'adminer', r'(^|/)vendor/', r'(^|/)cgi-bin/', r'(^|/)actuator(/|$)',
-    r'(^|/)admin(/|$)', r'(^|/)(backup|dump)\.(sql|zip|tar|gz)',
+    r'(^|/)(backup|dump)\.(sql|zip|tar|gz)',
 )), re.I)
 
 
@@ -100,13 +100,13 @@ def bloqueio_do_ip(ip):
 
 
 def bloquear_ip(ip, motivo, minutos=None, escalar=True, detalhes=None):
-    """Bloqueia o IP. A cada reincidência em 24 h o tempo dobra (teto de 24 h, exceto varredura)."""
+    """Bloqueia o IP. A cada reincidência em 24 h o tempo dobra (com teto, exceto varredura)."""
     base = minutos or _cfg('SEGURANCA_BLOQUEIO_MINUTOS', 15)
     try:
         c = _cache()
         if escalar:
             vezes = _incr(_REINCIDENCIA.format(ip=ip), 86400) or 1
-            base = min(base * 2 ** (vezes - 1), 1440)
+            base = min(base * 2 ** (vezes - 1), _cfg('SEGURANCA_BLOQUEIO_TETO', 60))
         info = {'minutos': base, 'motivo': motivo, 'em': int(time.time())}
         c.set(_BLOQUEIO.format(ip=ip), info, base * 60)
     except Exception:
