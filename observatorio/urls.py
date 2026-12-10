@@ -18,6 +18,7 @@ urlpatterns = [
     path('dados/<str:arquivo>.js', views.dados_js, name='dados_js'),
     path('api/bairros', views.api_bairros),
     path('api/bairros/<str:codigo>', views.api_bairro),
+    path('api/pontos', views.api_pontos, name='api_pontos'),
     path('api/ranking', views.api_ranking),
     path('api/comparar', views.api_comparar),
     path('api/atividades/<str:cnae>', views.api_atividade),

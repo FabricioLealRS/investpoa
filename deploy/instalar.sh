@@ -127,7 +127,7 @@ ok "Dependencias instaladas"
 cd "$APP"
 step "Verificando o Django e migrando..."
 manage check --deploy 2>&1 | grep -v "^$" | head -20 || true
-manage migrate --noinput; ok "Migracoes aplicadas"
+manage migrate --noinput; manage carregar_pontos || true; ok "Migracoes aplicadas"
 if [ "$DADOS" = 1 ]; then
   if manage shell -c "from observatorio.models import Bairro; import sys; sys.exit(0 if Bairro.objects.exists() else 1)" 2>/dev/null; then
     ok "Banco ja tem dados: carga inicial pulada"

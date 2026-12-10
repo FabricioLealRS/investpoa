@@ -263,6 +263,7 @@
 
   // ------------------------------------------------------------------ mapa
   var mapa = L.map('mapa', { preferCanvas: true, zoomSnap: 0.25, zoomControl: false });
+  window.mapaInvestPOA = mapa;
   L.control.zoom({ position: 'bottomleft' }).addTo(mapa);
   // Mapa base: OpenStreetMap quando a página é servida por um site; aberta direto do disco (file://), o
   // OpenStreetMap recusa os pedidos (sem endereço de origem), e então se usa o mapa de ruas da Esri.
@@ -304,7 +305,8 @@
     try { localStorage.setItem('investpoa-fundo', modo); } catch (e) {}
     var imagem = modo === 'imagem';
     if (imagem) camadaImagem.addTo(mapa); else mapa.removeLayer(camadaImagem);
-    camadaMascara.setStyle(imagem ? { fillColor: '#173f9c', fillOpacity: 0.28 } : { fillOpacity: 0 });
+    // No modo imagem, fora de Porto Alegre fica coberto por completo: nem contornos nem nomes de outros municípios.
+    camadaMascara.setStyle(imagem ? { fillColor: '#e3e9f5', fillOpacity: 1 } : { fillOpacity: 0 });
     mapa.getContainer().classList.toggle('fundo-azul', !imagem);
     mapa.getContainer().parentNode.classList.toggle('fundo-azul', !imagem);
     controleFundo.getContainer().querySelectorAll('button').forEach(function (b) {

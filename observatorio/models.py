@@ -349,4 +349,19 @@ class ExecucaoDados(models.Model):
         verbose_name_plural = 'execuções da atualização'
 
 
+
+
+class PontoReferencia(models.Model):
+    """Ponto de referência da cidade (hospital, escola, universidade, parque…), do OpenStreetMap. Não é empresa."""
+    osm = models.CharField(max_length=20, unique=True)
+    categoria = models.CharField(max_length=20, db_index=True)
+    nome = models.CharField(max_length=200, blank=True, help_text='Vazio = sem informação.')
+    lat = models.FloatField()
+    lon = models.FloatField()
+
+    class Meta:
+        verbose_name = 'ponto de referência'
+        verbose_name_plural = 'pontos de referência'
+
+
 from .models_trabalho import *  # noqa: E402,F401,F403  (tabelas de trabalho da extração)

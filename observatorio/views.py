@@ -94,6 +94,23 @@ def api_bairro(request, codigo):
     return JsonResponse(d)
 
 
+@require_GET
+@cache_control(public=True, max_age=3600)
+def api_pontos(request):
+    """Pontos de referência da cidade, por categoria: [lat, lon, nome]. Nome vazio = sem informação."""
+    from django.core.cache import cache
+    from . import pontos as p
+    dados = cache.get('pontos_json')
+    if dados is None:
+        por = {}
+        for pt in m.PontoReferencia.objects.order_by('nome'):
+            por.setdefault(pt.categoria, []).append([pt.lat, pt.lon, pt.nome])
+        dados = {'categorias': [{'id': k, 'nome': v[0], 'cor': v[1], 'total': len(por.get(k, []))} for k, v in p.CATEGORIAS.items()],
+                 'pontos': por, 'fonte': 'OpenStreetMap'}
+        cache.set('pontos_json', dados, 86400)
+    return JsonResponse(dados)
+
+
 INDICADORES = {'populacao', 'domicilios', 'renda_media', 'pct_20a59', 'empresas_ativas', 'aberturas_12m',
                'empresas_por_mil_moradores'}
 

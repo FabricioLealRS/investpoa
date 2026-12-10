@@ -113,7 +113,7 @@ main() {
       [ "$PEND" = 0 ] || { warn "$PEND migracao(oes) pendente(s):"; manage showmigrations --plan | grep '^\[ \]' | sed 's/^/    /'; }
       if [ "$BACKUP" = 1 ]; then backup_banco predeploy; elif [ "$PEND" != 0 ]; then warn "Sem backup (so com --backup)."; fi
     elif [ "$BACKUP" = 1 ]; then backup_banco predeploy; fi
-    step "Migracoes..."; run manage migrate --noinput
+    step "Migracoes..."; run manage migrate --noinput; run manage carregar_pontos || warn "Pontos da cidade nao carregados"
   fi
   [ "$DADOS" = 0 ] || { step "Recarregando dados agregados..."; run manage carregar_dados; }
   [ "$STATIC" = 0 ] || { step "Estaticos..."; run manage collectstatic --noinput -v 0; }
