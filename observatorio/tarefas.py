@@ -5,7 +5,7 @@ Também pode ser pedida na gestão (botão "Atualizar agora"). Uma execução po
   caged  baixa os meses novos do Novo CAGED (MTE) e recarrega o emprego.
   cnpj   se a Receita publicou edição mais nova que a carregada: base geográfica (se faltar), download, carga, geocodificação local e agregação.
   rais   no ano em que a RAIS do ano anterior ficar disponível: baixa e recarrega.
-Os arquivos baixados ficam em var/fontes (fora do Git). Nada disto grava CNPJ, nome ou endereço em tabela pública: só agregados."""
+Os arquivos baixados ficam em var/fontes (fora do Git) e são apagados depois da carga (CNPJ e RAIS); o CAGED fica, pois a carga relê a janela de 21 meses. Nada disto grava CNPJ, nome ou endereço em tabela pública: só agregados."""
 import io
 import shutil
 import time
@@ -51,6 +51,16 @@ def _assinatura(pasta):
     return sorted((str(p.relative_to(pasta)), p.stat().st_size) for p in pasta.rglob('*') if p.is_file()) if pasta.is_dir() else []
 
 
+def _apagar_baixados(pasta, out):
+    """Apaga arquivos baixados já carregados (só dentro de FONTES_DIR), para o disco não encher. Em caso de erro nada é apagado: o download retoma."""
+    base, pasta = Path(settings.FONTES_DIR).resolve(), Path(pasta).resolve()
+    if base not in pasta.parents or not pasta.exists():
+        return
+    tamanho = sum(f.stat().st_size for f in pasta.rglob('*') if f.is_file())
+    shutil.rmtree(pasta)
+    out.write(f'Arquivos baixados apagados: {pasta.name} ({tamanho / 1024 ** 3:.1f} GB liberados).\n')
+
+
 def _caged(out):
     pasta = Path(settings.FONTES_DIR) / 'caged'
     antes = _assinatura(pasta)
@@ -86,7 +96,11 @@ def _cnpj(out):
     call_command('geocodificar', **kw)
     call_command('agregar_empresas', **kw)
     call_command('comparar_aberturas', competencia=nova, **kw)
-    return 'ok', f'Cadastro CNPJ atualizado para a edição {nova}.'
+    # Carga concluída: o site só usa os agregados. Esvazia estabelecimentos/empresas/Simples (têm CEP, logradouro e ponto) e apaga os arquivos
+    # baixados. Ficam o CNEFE, os eixos e o cache de geocodificação (endereços públicos), que poupam trabalho no mês seguinte.
+    call_command('limpar_trabalho', manter_geocodificacao=True, **kw)
+    _apagar_baixados(Path(settings.FONTES_DIR) / 'cnpj', out)
+    return 'ok', f'Cadastro CNPJ atualizado para a edição {nova}; arquivos baixados apagados.'
 
 
 def _rais(out):
@@ -100,7 +114,8 @@ def _rais(out):
     except Exception as erro:  # a RAIS do ano anterior só sai no segundo semestre: sem arquivo ainda, não é falha
         return 'sem_novidade', f'RAIS {ano} ainda não disponível ({str(erro)[:150]}).'
     call_command('carregar_rais', ano=ano, **kw)
-    return 'ok', f'RAIS {ano} carregada.'
+    _apagar_baixados(Path(settings.FONTES_DIR) / 'rais' / str(ano), out)
+    return 'ok', f'RAIS {ano} carregada; arquivos baixados apagados.'
 
 
 EXECUTORES = {'caged': _caged, 'cnpj': _cnpj, 'rais': _rais}
