@@ -18,10 +18,10 @@
         {% if assistente_avancado %}
         {% if user.is_authenticated %}
         <li class="ia-no" data-c="2"><i></i><span>Conversa aberta</span><em>liberada</em></li>
-        <li class="ia-no" data-c="3"><i></i><span>Análise</span><em>liberada</em></li>
+        <li class="ia-no" data-c="3"><i></i><span>Detalhada</span><em>liberada</em></li>
         {% else %}
         <li class="ia-no travado" data-c="2"><a href="{% url 'entrar' %}"><i></i><span>Conversa aberta</span><em>login</em></a></li>
-        <li class="ia-no travado" data-c="3"><a href="{% url 'entrar' %}"><i></i><span>Análise</span><em>login</em></a></li>
+        <li class="ia-no travado" data-c="3"><a href="{% url 'entrar' %}"><i></i><span>Detalhada</span><em>login</em></a></li>
         {% endif %}
         {% endif %}
       </ol>{% endif %}
@@ -37,7 +37,7 @@
       <footer class="ia-rodape">
         {% if user.is_authenticated %}<span>Sessão de {{ user.get_username }}</span>
         <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button type="submit">Sair</button></form>
-        {% else %}<span>Consultas e explicações sobre os dados de Porto Alegre</span>{% if assistente_avancado %}<a href="{% url 'entrar' %}">Entrar para conversas abertas e análises</a>{% endif %}{% endif %}
+        {% else %}<span>Consultas e explicações sobre os dados de Porto Alegre</span>{% if assistente_avancado %}<a href="{% url 'entrar' %}">Entrar para conversas abertas e respostas detalhadas</a>{% endif %}{% endif %}
       </footer>
     </div>
   </section>

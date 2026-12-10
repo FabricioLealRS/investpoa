@@ -36,6 +36,7 @@
       <div>
         <h1>Metodologia</h1>
         <p class="intro">De onde vem cada número do InvestPOA, como ele é calculado e o que ele não diz. Os dados são registros administrativos (cadastro de CNPJ, RAIS, CAGED) e o Censo: servem bem para enxergar a economia da cidade, desde que se saiba onde cada um engana. Abaixo vêm primeiro as regras que mudam a leitura de qualquer tela; depois, o detalhe de cada parte do site, com as mesmas definições dos botões "i".</p>
+        <p class="intro">Tudo nesta plataforma é descritivo e automático: os números vêm de fontes oficiais e são calculados por regras fixas, iguais para todos, descritas nesta página. Não há estudo, parecer, projeção nem consultoria econômica, e nada aqui substitui o trabalho de um profissional habilitado.</p>
       </div>
     </div>
   </header>
@@ -198,7 +199,7 @@
       <li><strong>Quando o número não existe:</strong> ela diz qual é o dado mais próximo que o site tem e avisa a diferença. Exemplo: não há salário médio por profissão; para "quanto ganha um faxineiro" ela mostra o salário de entrada do CAGED, só para a cidade, e explica que é salário de admissão.</li>
       <li><strong>Mesmas regras do site:</strong> por bairro, só seções da CNAE, nunca atividade específica, rua ou endereço; sem ranking de bairros por setor; MEI incluído e sinalizado; saída administrativa separada de encerramento; remuneração por bairro sempre como estimativa.</li>
       {% if assistente_avancado %}
-      <li><strong>Conversa aberta e Análise (com login):</strong> perguntas abertas, que cruzam vários dados, vão para um modelo de inteligência artificial, que recebe os números do banco como contexto. Respostas de IA podem conter erros: confira os números nas páginas. A Análise tem cota diária por pessoa.</li>
+      <li><strong>Conversa aberta e respostas detalhadas (com login):</strong> perguntas abertas, que cruzam vários dados, vão para um modelo de inteligência artificial, que recebe os números do banco como contexto. Respostas de IA podem conter erros: confira os números nas páginas. As respostas detalhadas têm cota diária por pessoa.</li>
       {% else %}
       <li><strong>Perguntas abertas:</strong> o que precisa cruzar vários dados e ponderar com calma fica para uma área com login, que usará inteligência artificial e ainda não está liberada. Hoje, todas as respostas da Rê vêm da parte sem IA.</li>
       {% endif %}
@@ -239,7 +240,7 @@
     <h2>O que o InvestPOA não faz</h2>
     <ul class="metodo">
       <li>Só usa dados públicos e agregados: nenhum CNPJ, nome, endereço ou posição de empresa aparece nas telas.</li>
-      <li>O menor recorte é o bairro. Não há análise de rua, endereço ou raio.</li>
+      <li>O menor recorte é o bairro. Não há recorte por rua, endereço ou raio.</li>
       <li>Os números descrevem: não há ranking de onde abrir um negócio, nota para setores ou previsão de resultado.</li>
       <li>Não mede trabalho informal, faturamento nem fluxo de pessoas nas ruas.</li>
     </ul>

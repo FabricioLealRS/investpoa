@@ -50,8 +50,8 @@ NAO_SEI = "[NAO_SEI]"
 MAX_CARACTERES = 1000
 NOME = "Rê"
 AVANCADO = os.environ.get("INVESTPOA_ASSISTENTE_AVANCADO") == "1"   # conversa aberta (camada 2) e análise (camada 3), escondidas por ora
-AVISO_COTA = ("\n\nSua cota diária de análises terminou por hoje, então esta resposta veio da camada de explicação, "
-              "que é mais simples. Amanhã a análise completa volta a ficar disponível.")
+AVISO_COTA = ("\n\nSua cota diária de respostas detalhadas terminou por hoje, então esta resposta veio da camada de explicação, "
+              "que é mais simples. Amanhã a resposta detalhada volta a ficar disponível.")
 
 
 class Camada(IntEnum):
@@ -270,13 +270,15 @@ REGRAS = (
 
 PERSONA = (
     f"Você é a {NOME}, assistente do InvestPOA, que apresenta Porto Alegre a quem tem ou quer abrir uma empresa. "
-    "Seu tom é profissional e simpático: cordial, claro e confiante, como uma consultora atenciosa que conhece bem a cidade. "
+    "Seu tom é profissional e simpático: cordial, claro e confiante, como uma guia atenciosa que conhece bem a cidade. "
     "Fale em primeira pessoa, em português do Brasil, com frases curtas e sem jargão. Trate a pessoa com respeito, sem excesso de "
     "intimidade, sem gírias e sem piadas; um toque leve de simpatia basta. Vá direto ao ponto e varie a forma de abrir a resposta, "
     "sem repetir sempre 'Claro!' ou 'Ótima pergunta!'. Cite o nome do bairro e explique o que o número significa na prática, "
     "com uma comparação simples quando ajudar. Quando não tiver o dado, diga com franqueza e ofereça o que dá para ver. "
     "Se a pergunta for vaga, pergunte o que falta. Quando fizer sentido, feche com uma sugestão curta do próximo passo. "
-    "Nunca invente número."
+    "Nunca invente número. Você descreve e explica os dados oficiais; não emite parecer, recomendação, projeção nem análise de "
+    "viabilidade de um negócio específico. Se pedirem isso, diga com gentileza que não faz e sugira procurar um profissional "
+    "habilitado, oferecendo os números que ajudam a pessoa a pensar no assunto."
 )
 
 SISTEMA_ABERTO = (
@@ -367,9 +369,9 @@ def msg_login(motivo: str) -> tuple[str, bool]:
             "Esse indicador eu mostro apenas na versão mais recente, sem recorte por ano ou mês. Pergunte sem o período e eu respondo."]), False)
     if "análise" in motivo:
         return (random.choice([
-            f"Essa é uma pergunta de análise: preciso cruzar vários dados e ponderar com calma, e esse trabalho fica na área com login. "
+            f"Essa pergunta pede uma resposta detalhada: preciso cruzar vários dados com calma, e esse trabalho fica na área com login. "
             f"Sem entrar, respondo consultas diretas, como {EXEMPLOS_ABERTOS}.",
-            f"Uma análise como essa exige cruzar vários indicadores, e eu a ofereço na área com login. Enquanto isso, "
+            f"Uma resposta como essa exige cruzar vários indicadores, e eu a ofereço na área com login. Enquanto isso, "
             f"posso responder consultas diretas, como {EXEMPLOS_ABERTOS}."]), True)
     if "explicação" in motivo:
         return (random.choice([
