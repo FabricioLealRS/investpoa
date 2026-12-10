@@ -222,6 +222,20 @@ RE_DEFINICAO = re.compile(
     r"como (ler|interpretar|entender)|como (eu )?leio|de onde (vem|veio|vieram|saiu|sai)|qual (a|e a) fonte|fonte d\w*|"
     r"definicao|significado|metodologia d\w*|isso (e|significa) (bom|boa|ruim|alt[oa]|baix[oa]|muito|pouco)|e (alt[oa]|baix[oa]|bom|boa|ruim)|"
     r"esta (alt[oa]|baix[oa]|acima|abaixo)|acima da media|abaixo da media|como esta (o|a) \w+)\b")
+# Pedido de explicação com o assunto no meio ("como a remuneração mediana é calculada?"): só detecta; para limpar a
+# pergunta, tira-se apenas as palavras do pedido (RE_DEF_PALAVRAS), e o assunto continua para achar o indicador.
+RE_DEF_AMPLA = re.compile(
+    r"\b(como\b.{0,60}\b(calculad\w*|medid\w*|contad\w*|estimad\w*|feit[oa]s?|definid\w*|obtid\w*|chega|chegam|calcula\w*)|"
+    r"calculo d\w*|como funciona\w*|(para|pra) que serve\w*|o que (mede|medem|indica|indicam|mostra|mostram|representa\w*)|"
+    r"de onde (vem|vem|saem|sai)|(qual|quais) (e |sao )?(a |as )?(fonte|fontes|origem|metodologia)|significa\w*|(e|eh|sao|foi) (calculad|medid|estimad)\w*)\b")
+RE_DEF_PALAVRAS = re.compile(
+    r"\b(como|calculad\w*|calculo|calcula\w*|medid\w*|contad\w*|estimad\w*|feit[oa]s?|definid\w*|obtid\w*|chega|chegam|funciona\w*|"
+    r"serve\w*|para que|pra que|mede|medem|indica|indicam|mostra|mostram|representa\w*|fonte|fontes|origem|metodologia|onde|vem|saem|sai|"
+    r"significa\w*|dado|dados|numero|indicador)\b")
+
+
+def pede_definicao(q: str) -> bool:
+    return bool(RE_DEFINICAO.search(q) or RE_DEF_AMPLA.search(q))
 
 NOMES_FONTE = {
     "cnpj": "Cadastro Nacional da Pessoa Jurídica (Receita Federal)", "rais": "RAIS (Ministério do Trabalho e Emprego)",

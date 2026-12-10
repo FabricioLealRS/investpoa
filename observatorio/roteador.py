@@ -40,7 +40,7 @@ from typing import Callable, Optional, Protocol
 
 from .compreensao import (APELIDOS, NOMES_SETOR, PALAVRAS_SETOR, RE_BAIRRO_PALAVRA, RE_CIDADE, RE_COMPARA, RE_MAIS,
                           RE_MENOS, RE_INVERSO, RE_NAO, RE_SEGUE, RE_SIM, RE_ZONA, IndiceBairros, achar_setor,
-                          APELIDOS_GLOSSARIO, GLOSSARIO, NOMES_FONTE, NOMES_FONTE_DE, RE_DEFINICAO,
+                          APELIDOS_GLOSSARIO, GLOSSARIO, NOMES_FONTE, NOMES_FONTE_DE, RE_DEFINICAO, RE_DEF_PALAVRAS, pede_definicao,
                           com_preposicoes, preposicao, IndiceOcupacoes, OcupacaoAchada, raiz_ocup, RE_OCUP_INTENCAO)
 
 log = logging.getLogger("investpoa.roteador")
@@ -410,6 +410,9 @@ class Roteador:
         extras = " ".join([PALAVRAS_CHAVE, TEXTO_NEUTRAS, PALAVRAS_SETOR, " ".join(APELIDOS),
                            "zona regiao norte leste oeste bairro bairros maior maiores menor menores ranking compare comparar "
                            "versus contra comparada comparado explique explica significa calculado calcula fonte definicao "
+                           "mede medem indica indicam mostra mostram representa funciona serve significa calcula calculado calculada calculo medido medida "
+                           "estimado estimada definido definida obtido obtida origem metodologia contado contada contados contadas contam "
+                           "calculam calculados calculadas medidos medidas feito feita "
                            "mei cnae rais caged censo simples pejotizacao microempreendedor isso exato exatamente correto certo beleza obrigado obrigada gostaria queria saber"])
         for palavra in extras.split():
             self.exibir.setdefault(palavra, palavra)
@@ -432,6 +435,12 @@ class Roteador:
                 melhor, nota = w, r
         return melhor
 
+    @staticmethod
+    def _so_flexao(a: str, b: str) -> bool:
+        """As duas palavras só diferem no gênero ou no número ("calculada"/"calculado", "empresa"/"empresas")."""
+        corta = lambda w: re.sub(r"(as|os|es|am|em|a|o|s|m)$", "", w)
+        return corta(a) == corta(b)
+
     def _corrigir(self, q: str) -> tuple[str, list[tuple[str, str]]]:
         """Corrige erros de digitação para palavras que o roteador conhece, palavra por palavra e depois
         por nome de bairro inteiro ("bom fin" -> "Bom Fim"). Só mexe no que é desconhecido e parecido."""
@@ -442,7 +451,8 @@ class Roteador:
                     and not self._palavra_ocup(palavra)):
                 achada = self._parecida(palavra)
                 if achada:
-                    trocas.append((palavra, self.exibir[achada]))
+                    if not self._so_flexao(palavra, achada):          # "calculada" -> "calculado" não precisa aparecer
+                        trocas.append((palavra, self.exibir[achada]))
                     palavra = achada
             palavras.append(palavra)
         usadas: set[int] = set()
@@ -560,7 +570,7 @@ class Roteador:
         ind, score, sobra = cands[0] if cands else (None, 0.0, 0)
         ind, score, sobra = self._herdar(q, params, ctx, ind, score, sobra)
         anterior = self.por_id.get(ctx.get("indicador") or "")
-        if RE_DEFINICAO.search(q) and anterior and (ind is None or score < 0.5) and not params.setor:   # "e isso é muito?"
+        if pede_definicao(q) and anterior and (ind is None or score < 0.5) and not params.setor:   # "e isso é muito?"
             ind, score, sobra = anterior, 1.0, 0
             params.herdado = True
             if not params.bairros and ctx.get("bairro") in self.bairros.values():
@@ -591,7 +601,7 @@ class Roteador:
             return self._confirmar(ind, params, cands, modo="ranking_menor" if menor else "ranking")
         if len(params.bairros) >= 2 and completo and not params.setor_aprox:
             return self._comparacao(ind, params)
-        if RE_DEFINICAO.search(q):
+        if pede_definicao(q):
             r = self._explicar(q, params, ind, score, sobra)
             if r is not None:
                 return r
@@ -1083,7 +1093,7 @@ class Roteador:
     def _explicar(self, q, params, ind, score, sobra) -> Optional[Resposta]:
         """O que é, como é calculado, cuidado ao ler e fonte; com bairro, onde o número fica frente à cidade.
         None quando não reconhece o termo (aí segue o caminho de antes)."""
-        limpa = RE_DEFINICAO.sub(" ", q)            # "o que significa", "explique" não contam como sobra
+        limpa = RE_DEF_PALAVRAS.sub(" ", RE_DEFINICAO.sub(" ", q))            # "o que significa", "explique" não contam como sobra
         if not params.herdado:
             cands = self._casar(limpa, params)
             if cands:
@@ -1092,6 +1102,10 @@ class Roteador:
             ind, score, sobra = self._com_setor(ind, score, sobra, params)
         palavras = q.split()
         glos = next((APELIDOS_GLOSSARIO.get(w, w) for w in palavras if APELIDOS_GLOSSARIO.get(w, w) in GLOSSARIO), None)
+        if glos and ind is not None and score >= 1.0 and sobra == 0:
+            resto = tokens(limpa) - MOLES - NEUTRAS - tokens(glos) - {glos} - {w for w, a in APELIDOS_GLOSSARIO.items() if a == glos}
+            if resto:
+                glos = None                  # "MEI de serviço a empresas", "saídas administrativas": o indicador, não o termo
         if ind is not None and score >= 1.0 and sobra == 0 and not glos:
             return self._explicar_indicador(ind, params)
         if glos:
@@ -1196,8 +1210,13 @@ class Roteador:
         partes = []
         if d.get("k"):
             k = d["k"].strip()
-            partes.append(random.choice([f"Só vale lembrar que {self._min(k)}", f"Um detalhe importante é que {self._min(k)}",
-                                         f"Na hora de ler, tenha em mente que {self._min(k)}"]))
+            inicio = normalizar(k.split()[0]) if k.split() else ""
+            if inicio in ("o", "a", "os", "as", "um", "uma", "e", "nao", "so", "se", "quando", "parte", "nem", "isso", "esse", "essa",
+                          "ele", "ela", "eles", "elas", "cada", "todo", "toda", "muitos", "muitas", "alguns", "algumas", "ha", "inclui", "conta"):
+                partes.append(random.choice([f"Só vale lembrar que {self._min(k)}", f"Um detalhe importante é que {self._min(k)}",
+                                             f"Na hora de ler, tenha em mente que {self._min(k)}"]))
+            else:                       # "valores do ano da RAIS, sem correção...": frase sem verbo pede outra abertura
+                partes.append(random.choice([f"Um cuidado na leitura: {self._min(k)}", f"Vale um cuidado ao ler: {self._min(k)}"]))
         fonte = self._de_fonte(d.get("f"))
         if fonte:
             partes.append(random.choice([f"Os dados vêm {fonte}.", f"A informação sai {fonte}."]))
