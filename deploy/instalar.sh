@@ -70,6 +70,15 @@ else
   GESTAO=$(python3 -c 'import secrets; print("g-"+secrets.token_hex(5))')
   sed -i "s|__GERAR_CHAVE__|$CHAVE|; s|__GERAR_SENHA_BANCO__|$SENHA_DB|; s|__GERAR_GESTAO__|$GESTAO|" "$APP/.env"
   [ "$MODELO" = "$AQUI/env.producao.exemplo" ] && [ "$DOMINIO" != investpoa.com.br ] && sed -i "s|investpoa\.com\.br|$DOMINIO|g" "$APP/.env"
+  # .env enxuto (ex.: so DJANGO_DEBUG=0): completa o que o sistema exige, sem sobrescrever o que ja tem valor
+  garantir() { grep -qE "^$1=.+" "$APP/.env" || { sed -i "/^$1=/d" "$APP/.env"; echo "$1=$2" >> "$APP/.env"; }; }
+  garantir DJANGO_DEBUG 0
+  garantir DJANGO_SECRET_KEY "$CHAVE"
+  garantir DATABASE_URL "postgres://$DBUSER:$SENHA_DB@127.0.0.1:5432/$DB"
+  garantir DJANGO_ALLOWED_HOSTS "$DOMINIO,www.$DOMINIO"
+  garantir DJANGO_CSRF_TRUSTED_ORIGINS "https://$DOMINIO,https://www.$DOMINIO"
+  garantir INVESTPOA_GESTAO_URL "$GESTAO/"
+  garantir INVESTPOA_URL_PUBLICA "https://$DOMINIO"
   ok ".env criado a partir de $(basename "$MODELO") (modo 600). Gestao em /$GESTAO/"
 fi
 chmod 600 "$APP/.env"
