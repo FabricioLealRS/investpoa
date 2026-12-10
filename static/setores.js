@@ -25,7 +25,7 @@
     var i = H.indexOf(k);
     return sv && sv[2 * i] >= 20 ? 100 * sv[2 * i + 1] / sv[2 * i] : null;
   }
-  function svTotal(g) {  // MEI e não MEI juntos
+  function svTotal(g) {  // todas as empresas, MEI incluído
     return g.sv['0'].map(function (x, i) { return x + g.sv['1'][i]; });
   }
   function saldo12(g) { return g.caged ? g.caged[0] - g.caged[1] : null; }
@@ -45,7 +45,7 @@
     if (g.portes) g.portes.forEach(function (x, i) { cidade.portes[i] += x; });
     ['0', '1'].forEach(function (k) { g.sv[k].forEach(function (x, i) { cidade.sv[k][i] += x; }); });
   });
-  var cidadeCresc = crescimento(cidade), cidadeSv3 = sobrev(svTotal(cidade), 3), cidadeSv3Neg = sobrev(cidade.sv['0'], 3);
+  var cidadeCresc = crescimento(cidade), cidadeSv3 = sobrev(svTotal(cidade), 3);
   var totalAtivas = ativas(cidade);
 
   // ------------------------------------------------------------------ busca do setor
@@ -100,8 +100,7 @@
   }
 
   function desenhar(g) {
-    var at = ativas(g), cr = crescimento(g), sv = svTotal(g), sv3 = sobrev(sv, 3), sv3neg = sobrev(g.sv['0'], 3);
-    var mei = at ? 100 * g.mei / at : null, srv = at ? 100 * g.mei_srv / at : null;
+    var at = ativas(g), cr = crescimento(g), sv = svTotal(g), sv3 = sobrev(sv, 3);
     var v = vinculos(g), tam = tamanhoMedio(g), s12 = saldo12(g);
     document.getElementById('setor-resumo').innerHTML = '<strong>' + P.esc(g.n) + '</strong><br><span class="nota">Grupo ' + g.c + ' da CNAE · ' + P.esc(S.secoes[g.s] || '') + '</span>';
     var kP = P.numero(P.num(at), 'empresas ativas (' + P.fmt1.format(100 * at / totalAtivas) + '% da cidade)', '', 'setorAtivas') +
@@ -110,19 +109,18 @@
       P.numero(g.rais && g.rais[3] ? reais(g.rais[3]) : '–', 'remuneração mediana mensal (RAIS ' + S.ano_rais + ')', '', 'setorRem');
     var kM = P.numero(P.num(aberturasMedias(g)), 'aberturas por ano, em média (' + anos[iIni + 1] + ' a ' + anos[iFim] + ')', '', 'setorAberturas') +
       P.numero(g.idade_media === null ? '–' : P.fmt1.format(g.idade_media) + ' anos', 'idade média das empresas ativas', '', 'setorIdade') +
-      P.numero(P.pct(mei), 'são MEI' + (srv >= 1 ? ' (' + P.pct(srv) + ' em atividades de serviço a empresas, estimativa pela CNAE)' : ''), '', 'mei') +
       P.numero(P.num(v), 'empregos formais (RAIS ' + S.ano_rais + ')' + (tam ? ', ' + P.fmt1.format(tam) + ' por empregador' : ''), '', 'setorEmpregos') +
       P.numero(sinal(s12), 'saldo de empregos em 12 meses até ' + rotuloMes(S.caged_periodo[1]), '', 'setorSaldo') +
       P.numero(g.caged && g.caged[2] ? reais(g.caged[2]) : '–', 'salário mediano de admissão (12 meses)', '', 'salarioAdmissao') +
-      P.numero(g.cap_med_nm ? reais(g.cap_med_nm) : '–', 'capital social mediano das empresas fora do MEI' + (g.cap_med ? ' (com MEI: ' + reais(g.cap_med) + ')' : ''), '', 'setorCapital') +
+      P.numero(g.cap_med ? reais(g.cap_med) : '–', 'capital social mediano das empresas', '', 'setorCapital') +
       P.numero(milhoes(massa(g)), 'massa salarial mensal dos empregos formais (RAIS ' + S.ano_rais + ')' +
         (massa(g) && S.massa_cidade ? ', ' + P.fmt1.format(100 * massa(g) / S.massa_cidade) + '% da cidade' : ''), '', 'setorMassa');
     document.getElementById('kpis').innerHTML = kP +
-      '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores do setor: aberturas, idade, MEI, empregos, capital e massa salarial</h3><div class="kpis">' + kM + '</div></div>';
+      '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores do setor: aberturas, idade, empregos, capital e massa salarial</h3><div class="kpis">' + kM + '</div></div>';
 
     if (P.sinais) P.sinais('sinais', 'Em resumo: ' + g.n, [
       cr === null ? null : { pergunta: 'Como variou o número de empresas do setor?', resposta: (cr >= 0 ? '+' : '−') + P.pct(Math.abs(cr)) + ' ao ano no cadastro',
-        texto: 'Empresas ativas no cadastro de ' + anos[iIni] + ' a ' + anos[iFim] + ', contando o MEI' + (mei !== null ? ' (' + P.pct(mei) + ' do setor' + (srv >= 1 ? ', ' + P.pct(srv) + ' em atividades de serviço a empresas, estimativa pela CNAE' : '') + ')' : '') + '. A cidade, no mesmo período: ' + P.pct(cidadeCresc) + ' ao ano. É variação do cadastro, não da atividade: pesa a limpeza feita pela Receita e, em setores pequenos, poucas empresas bastam para mudar o número.', tom: 'neutro', info: 'setorCresc' },
+        texto: 'Empresas ativas no cadastro de ' + anos[iIni] + ' a ' + anos[iFim] + '' + ' (inclui MEI). A cidade, no mesmo período: ' + P.pct(cidadeCresc) + ' ao ano. É variação do cadastro, não da atividade: pesa a limpeza feita pela Receita e, em setores pequenos, poucas empresas bastam para mudar o número.', tom: 'neutro', info: 'setorCresc' },
       sv3 === null ? null : { pergunta: 'Quantas empresas seguem ativas após 3 anos?', resposta: Math.round(sv3) + ' de cada 100 abertas',
         texto: 'Parcela das empresas abertas que continua ativa no cadastro três anos depois. Média da cidade: ' + Math.round(cidadeSv3) + '. Quem sai por ação da Receita conta como saída, e a Receita pode demorar anos para agir, então é um número aproximado.', tom: 'neutro', info: 'setorSv3' },
       { pergunta: 'Qual o tamanho do setor?', resposta: P.num(at) + ' empresas ativas',
@@ -155,12 +153,7 @@
     }
     if (sv3 !== null) {
       f.push('De cada 100 empresas que abriram, ' + Math.round(sv3) + ' seguiam ativas três anos depois' +
-        (sv3neg !== null ? '; entre as que não abriram como MEI, ' + Math.round(sv3neg) + ' (cidade: ' + Math.round(cidadeSv3Neg) + ')' : '') + '.');
-    }
-    if (mei !== null && at >= MIN_EMPRESAS) {
-      f.push(g.mei === 0 ? 'Não há MEI entre as empresas ativas do setor.' : mei >= 60 ? 'É um setor de pequenos: ' + Math.round(mei) + '% das empresas são MEI.' :
-        mei <= 20 ? 'Predominam empresas fora do MEI (' + Math.round(100 - mei) + '%).' :
-          Math.round(mei) + '% das empresas são MEI.');
+        ' (cidade: ' + Math.round(cidadeSv3) + ').');
     }
     if (v && g.rais[4]) {
       f.push('Na RAIS ' + S.ano_rais + ', ' + P.num(g.rais[4]) + ' estabelecimentos do setor tinham empregados com carteira, ' + P.num(v) + ' vínculos no total (' +
@@ -189,8 +182,7 @@
     var rotH = H.map(function (k) { return k + (k === 1 ? ' ano' : ' anos'); });
     var serie = function (arr) { return H.map(function (k) { var x = sobrev(arr, k); return x === null ? null : Math.round(10 * x) / 10; }); };
     P.grafico('g-sobrev', { type: 'bar', data: { labels: rotH, datasets: [
-      { label: 'Abriram fora do MEI', data: serie(g.sv['0']), backgroundColor: '#2458ba' },
-      { label: 'Abriram como MEI', data: serie(g.sv['1']), backgroundColor: '#9a561c' },
+      { label: 'Setor', data: serie(sv), backgroundColor: '#2458ba' },
       { type: 'line', label: 'Cidade (todas)', data: serie(svTotal(cidade)), borderColor: '#14213a', borderDash: [5, 4], pointRadius: 2, fill: false }] },
       options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + (c.raw === null ? 'poucos casos' : P.fmt1.format(c.raw) + ' de 100'); } } } },
         scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: 'de cada 100' } } } } });
@@ -226,13 +218,12 @@
     { t: 'Cresc./ano ' + anos[iIni] + '–' + anos[iFim], v: crescimento, f: function (x) { return x === null ? '–' : (x >= 0 ? '+' : '−') + P.fmt1.format(Math.abs(x)) + '%'; } },
     { t: 'Aberturas/ano', v: aberturasMedias, f: P.num },
     { t: 'Ativas após 3 anos (de 100)', v: function (g) { return sobrev(svTotal(g), 3); }, f: function (x) { return x === null ? '–' : P.fmt.format(Math.round(x)); } },
-    { t: '% MEI', v: function (g) { return ativas(g) ? 100 * g.mei / ativas(g) : null; }, f: P.pct },
     { t: 'Empregos (RAIS)', v: vinculos, f: P.num },
     { t: 'Remuneração mediana', v: function (g) { return g.rais ? g.rais[3] || null : null; }, f: reais },
     { t: 'Saldo 12 meses', v: saldo12, f: sinal },
     { t: 'Salário de admissão', v: function (g) { return g.caged ? g.caged[2] || null : null; }, f: reais },
     { t: '% micro e pequenas', v: pctMicroPequena, f: P.pct },
-    { t: 'Capital social mediano (fora do MEI)', v: function (g) { return g.cap_med_nm || null; }, f: reais },
+    { t: 'Capital social mediano', v: function (g) { return g.cap_med || null; }, f: reais },
     { t: 'Massa salarial mensal (RAIS)', v: massa, f: milhoes }
   ];
   function tabelaSetores() {

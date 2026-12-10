@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panorama das empresas · Invest POA</title>
+<title>Panorama das empresas · InvestPOA</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
@@ -56,7 +56,6 @@
   <div class="abas" role="tablist" aria-label="Seções do panorama">
     <button role="tab" data-aba="visao" aria-selected="true">Visão geral</button>
     <button role="tab" data-aba="evolucao" aria-selected="false">Evolução</button>
-    <button role="tab" data-aba="tipos" aria-selected="false">Tipos de negócio</button>
     <button role="tab" data-aba="sobrevivencia" aria-selected="false">Sobrevivência</button>
     <button role="tab" data-aba="detalhe" aria-selected="false">Bairro a bairro</button>
     <button role="tab" data-aba="mapas" aria-selected="false">Mapas</button>
@@ -81,22 +80,10 @@
     <div class="cartao"><h3 data-info="tabelaAnos">Números por ano</h3><div class="tabela-rolagem" id="t-evolucao"></div></div>
   </section>
 
-  <section id="aba-tipos" hidden>
-    <p class="aviso"><strong>Nem todo CNPJ é um negócio.</strong> Parte dos MEI são pessoas que prestam serviço contínuo a uma empresa (vendedores, apoio administrativo, TI, treinamento) ou trabalham por aplicativo, no lugar de um emprego com carteira. Aqui os MEI são separados <em>pela atividade registrada (CNAE)</em>: estar numa atividade típica de serviço a empresas é um indício de possível pejotização, não uma certeza, e estar fora dela não prova que o MEI seja um negócio próprio. É uma estimativa; a lista de atividades está na <a href="metodologia#tipos-mei">metodologia</a>.</p>
-    <div class="grade2">
-      <div class="cartao"><h3 data-info="tipos">Empresas ativas por tipo</h3><p class="nota">MEI fora e MEI dentro das atividades de serviço a empresas (estimativa pela CNAE), micro e pequenas do Simples e empresas fora do Simples, no fim de cada ano.</p><div class="g"><canvas id="g-regime"></canvas></div></div>
-      <div class="cartao"><h3 data-info="pesoTipo">Peso de cada tipo</h3><p class="nota">Em % das empresas ativas. MEI e Simples contados pelas datas de opção e exclusão.</p><div class="g"><canvas id="g-pesomei"></canvas></div></div>
-      <div class="cartao"><h3 data-info="meiFluxo">MEI: quem entra, quem cresce e quem fecha</h3><p class="nota">Sair do MEI e continuar ativa é, na maior parte, mudar de porte ou de regime: um sinal de crescimento, não de fechamento.</p><div class="g"><canvas id="g-meifluxo"></canvas></div></div>
-      <div class="cartao"><h3 data-info="meiNasce">Quem abre já como MEI</h3><p class="nota">Parte das aberturas do ano que já nasceram MEI.</p><div class="g"><canvas id="g-meinasce"></canvas></div></div>
-    </div>
-    <div class="cartao"><h3 data-info="tabelaAnos">Números por ano</h3><div class="tabela-rolagem" id="t-mei"></div></div>
-  </section>
-
   <section id="aba-sobrevivencia" hidden>
     <p class="aviso"><strong>Sobrevivência</strong> é a parte das empresas abertas em um ano que ainda está ativa 1, 2, 3 e 5 anos depois. Mede o risco de um negócio novo melhor que a contagem de fechamentos, porque não depende da data em que a Receita registra a baixa. Mostra a cidade inteira, por setor; as saídas administrativas contam como fechamento, então as taxas são um piso.</p>
     <div class="grade2">
       <div class="cartao"><h3 data-info="sobrevivencia">Ainda ativas, por ano de abertura</h3><p class="nota">Só aparecem horizontes já completos até a edição do cadastro.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
-      <div class="cartao"><h3 data-info="sobrevMei">MEI e demais empresas</h3><p class="nota">Todas as coortes juntas.</p><div class="g"><canvas id="g-sobrevmei"></canvas></div></div>
     </div>
     <div class="cartao"><h3 data-info="sobrevSetor">Por setor</h3><p class="nota">Todas as coortes desde 2019 juntas. Setor sem pelo menos 30 empresas acompanhadas fica sem dado.</p><div class="tabela-rolagem" id="t-sobrev"></div></div>
   </section>
@@ -119,31 +106,7 @@
   <p class="rodape">Fonte: Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>; dados gerados em <span id="gerado"></span>.</p>
 </main>
 
-<footer class="rodape-site">
-  <div class="rodape-miolo">
-    <div class="rodape-identidade">
-      <a class="marca" href="./" aria-label="Invest POA, início">
-        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-      </a>
-      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
-    </div>
-    <nav aria-label="Links do rodapé">
-      <ul>
-        <li><a href="mapa">Mapa dos bairros</a></li>
-        <li><a href="bairros">Retrato dos bairros</a></li>
-        <li><a href="panorama">Panorama das empresas</a></li>
-        <li><a href="emprego">Emprego e renda</a></li>
-        <li><a href="setores">Setores</a></li>
-        <li><a href="conjuntura">Conjuntura</a></li>
-        <li><a href="metodologia">Metodologia</a></li>
-        <li><a href="./#projeto">Sobre o Invest POA</a></li>
-        <li><a href="./#fontes">Fontes dos dados</a></li>
-      </ul>
-    </nav>
-    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
-  </div>
-</footer>
+{% include 'observatorio/_rodape.html' %}
 
 <dialog id="sobre" aria-labelledby="titulo-sobre">
   <h2 id="titulo-sobre">Sobre os dados</h2>
@@ -153,7 +116,6 @@
     <li><strong>Saídas:</strong> separadas pelo motivo registrado na Receita. Encerramento declarado é o pedido de baixa da própria empresa; saída administrativa é baixa de ofício, inaptidão ou suspensão, que a Receita faz em lote e costuma vir anos depois de o negócio parar.</li>
     <li><strong>Limite da base:</strong> a Receita guarda apenas parte das empresas que fecharam há muito tempo. As saídas de 2019 e 2020 estão subestimadas.</li>
     <li><strong>Último ano:</strong> vai até o fim da edição do cadastro, não até 31 de dezembro.</li>
-    <li><strong>MEI e Simples:</strong> pelas datas de opção e exclusão do Simples Nacional, por raiz do CNPJ. A Receita guarda só o último período de opção de cada empresa.</li>
     <li>Um CNPJ ativo não garante que o negócio esteja funcionando. Detalhes na <a href="metodologia">metodologia</a>.</li>
   </ul>
   <div class="realizacao">

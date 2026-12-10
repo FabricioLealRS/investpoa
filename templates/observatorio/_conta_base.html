@@ -1,10 +1,10 @@
-{% load static %}<!DOCTYPE html>
+{% load static decor %}<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{% block titulo %}{% endblock %} · Rê · Invest POA</title>
+<title>{% block titulo %}{% endblock %} · InvestPOA</title>
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 <link rel="stylesheet" href="{% static 'assistente.css' %}">
@@ -12,25 +12,49 @@
 <body class="pagina">
 <div class="entrar-fundo" aria-hidden="true"><i class="orbe o1"></i><i class="orbe o2"></i><i class="orbe o3"></i></div>
 <main class="entrar">
-  <form method="post" class="entrar-cartao">{% csrf_token %}
-    <img src="{% static 'marca.png' %}" alt="" width="48" height="48">
-    <h1>{% block h1 %}{% endblock %}</h1>
-    <p>{% block intro %}{% endblock %}</p>
-    {% if form.non_field_errors %}<p class="entrar-erro" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
-    {% block campos %}
-    {% for campo in form %}
-      {% if campo.name == 'comunicacoes' %}<p class="entrar-subtitulo">Comunicações por e-mail (opcionais; você pode mudar ou retirar quando quiser)</p>{% endif %}
-      {% if campo.field.widget.input_type == 'checkbox' %}<label class="entrar-check" for="{{ campo.id_for_label }}">{{ campo }}<span>{% if campo.name == 'aceite' %}Li e aceito os <a href="{% url 'termos' %}" target="_blank">Termos de uso</a> e a <a href="{% url 'privacidade' %}" target="_blank">Política de privacidade</a>{% else %}{{ campo.label }}{% endif %}</span></label>
-      {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
-      {% for e in campo.errors %}<small class="entrar-erro-campo">{{ e }}</small>{% endfor %}
-      {% if campo.help_text and campo.field.widget.input_type == 'password' %}<small class="entrar-ajuda">{{ campo.help_text|safe }}</small>{% endif %}
-    {% endfor %}
-    {% endblock %}
-    {% block extra %}{% endblock %}
-    <button type="submit">{% block botao %}{% endblock %}</button>
-    {% block links %}{% endblock %}
-    <a href="{% url 'inicio' %}">Voltar ao mapa</a>
-  </form>
+  <div class="conta">
+    <aside class="conta-lado">
+      <div class="conta-mapa">{% mapa_decorativo %}</div>
+      <a class="conta-marca" href="{% url 'inicio' %}"><img src="{% static 'marca.png' %}" alt="" width="46" height="46"><span>Invest<b>POA</b><small>OBSERVATÓRIO ECONÔMICO</small></span></a>
+      <div class="conta-frase">
+        <h2>A economia de Porto Alegre, bairro a bairro.</h2>
+        <ul>
+          <li><i>1</i><span><b>Converse com a Rê</b>Tire dúvidas e peça análises sobre empresas, empregos e renda.</span></li>
+          <li><i>2</i><span><b>Receba o boletim</b>Todo mês, a conjuntura da cidade e dos bairros que você escolher.</span></li>
+          <li><i>3</i><span><b>Seu perfil</b>Dados, senha e preferências num lugar só.</span></li>
+        </ul>
+      </div>
+      <p class="conta-logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" alt="Fundo Amanhã" width="954" height="437"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" alt="Prefeitura de Porto Alegre" width="663" height="373"></p>
+    </aside>
+    <form method="post" class="entrar-cartao">{% csrf_token %}
+      <span class="conta-selo"><img src="{% static 'marca.png' %}" alt="" width="40" height="40"></span>
+      <h1>{% block h1 %}{% endblock %}</h1>
+      <p class="conta-intro">{% block intro %}{% endblock %}</p>
+      {% if form.non_field_errors %}<p class="entrar-erro" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
+      {% block campos %}
+      {% for campo in form %}
+        {% if campo.name == 'comunicacoes' %}<p class="entrar-subtitulo">Comunicações por e-mail (opcionais; você pode mudar ou retirar quando quiser)</p>{% endif %}
+        {% if campo.field.widget.input_type == 'checkbox' %}<label class="entrar-check" for="{{ campo.id_for_label }}">{{ campo }}<span>{% if campo.name == 'aceite' %}Li e aceito os <a href="{% url 'termos' %}" target="_blank">Termos de uso</a> e a <a href="{% url 'privacidade' %}" target="_blank">Política de privacidade</a>{% else %}{{ campo.label }}{% endif %}</span></label>
+        {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+        {% for e in campo.errors %}<small class="entrar-erro-campo">{{ e }}</small>{% endfor %}
+        {% if campo.help_text and campo.field.widget.input_type == 'password' %}<small class="entrar-ajuda">{{ campo.help_text|safe }}</small>{% endif %}
+      {% endfor %}
+      {% endblock %}
+      {% block extra %}{% endblock %}
+      <button type="submit" class="conta-botao">{% block botao %}{% endblock %}</button>
+      {% block links %}{% endblock %}
+      <a class="conta-voltar" href="{% url 'inicio' %}">← Voltar ao mapa</a>
+    </form>
+  </div>
 </main>
+<script>
+document.querySelectorAll('.entrar-cartao input[type=password]').forEach(function (inp) {
+  var w = document.createElement('span'); w.className = 'senha-wrap';
+  inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'senha-olho'; b.textContent = 'Mostrar'; b.setAttribute('aria-label', 'Mostrar ou ocultar a senha');
+  b.addEventListener('click', function () { var v = inp.type === 'password'; inp.type = v ? 'text' : 'password'; b.textContent = v ? 'Ocultar' : 'Mostrar'; });
+  w.appendChild(b);
+});
+</script>
 </body>
 </html>

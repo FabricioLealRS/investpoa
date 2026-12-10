@@ -38,7 +38,7 @@
 
   function exemplos() {
     var d = el('div', 'ia-lista');
-    d.appendChild(el('p', 'ia-oi', 'Olá! Eu sou a Rê, assistente do Invest POA. Posso informar sobre empresas, renda, população e emprego nos bairros de Porto Alegre. Em que posso ajudar?'));
+    d.appendChild(el('p', 'ia-oi', 'Olá! Eu sou a Rê, assistente do InvestPOA. Posso informar sobre empresas, renda, população e emprego nos bairros de Porto Alegre. Em que posso ajudar?'));
     d.appendChild(el('h3', '', 'Por exemplo'));
     var ul = el('ul');
     EXEMPLOS.forEach(function (t) {

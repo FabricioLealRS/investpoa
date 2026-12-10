@@ -33,15 +33,16 @@
   function cboFmt(c) { return c.length === 6 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
   var Rk = RP || R;  // números do setor privado quando houver: a administração pública distorce média e desigualdade
   var sufixo = RP ? ' no setor privado' : '';
-  var kpisPrincipais = P.numero(P.num(E.vinculos_ativos), 'vínculos formais ativos (RAIS ' + E.ano_rais + ')', '', 'vinculos') +
-    P.numero(P.reais.format(Rk.p50), 'remuneração mediana' + sufixo + ' (metade ganha menos)', '', 'remMediana') +
-    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses (' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos)', '', 'saldo12') +
-    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses', '', 'salarioAdmissao') : '');
-  var kpisMais = (E.vinculos_publicos ? P.numero(P.pct(100 * E.vinculos_publicos / E.vinculos_ativos), 'dos vínculos na administração pública', '', 'vinculosPublicos') : '') +
-    P.numero(P.num(empregadores || E.estabelecimentos), empregadores ? 'empregadores (estabelecimentos com empregados)' : 'estabelecimentos na RAIS ' + E.ano_rais, '', 'empregadores') +
-    P.numero(P.reais.format(Rk.media), 'remuneração média' + sufixo, '', 'remMediaCidade') +
-    P.numero(P.fmt2.format(Rk.gini), 'índice de Gini da remuneração' + sufixo, '', 'gini') +
-    P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo, '', 'p90p10') +
+  var fRais = ' (RAIS ' + E.ano_rais + ')', fCaged = ' (CAGED, até ' + rotuloMes(meses[meses.length - 1][0]) + ')';
+  var kpisPrincipais = P.numero(P.num(E.vinculos_ativos), 'vínculos formais ativos (RAIS ' + E.ano_rais + ', foto de 31/12)', '', 'vinculos') +
+    P.numero(P.reais.format(Rk.p50), 'remuneração mediana' + sufixo + ' (metade ganha menos)' + fRais, '', 'remMediana') +
+    P.numero((adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)), 'saldo de empregos nos últimos 12 meses' + fCaged + ': ' + P.num(adm12) + ' admissões, ' + P.num(des12) + ' desligamentos', '', 'saldo12') +
+    (E.salario_admissao && E.salario_admissao.cidade ? P.numero(P.reais.format(E.salario_admissao.cidade), 'salário mediano de quem foi contratado com carteira nos últimos 12 meses' + fCaged, '', 'salarioAdmissao') : '');
+  var kpisMais = (E.vinculos_publicos ? P.numero(P.pct(100 * E.vinculos_publicos / E.vinculos_ativos), 'dos vínculos na administração pública' + fRais, '', 'vinculosPublicos') : '') +
+    P.numero(P.num(empregadores || E.estabelecimentos), empregadores ? 'empregadores (estabelecimentos com empregados)' + fRais : 'estabelecimentos na RAIS ' + E.ano_rais, '', 'empregadores') +
+    P.numero(P.reais.format(Rk.media), 'remuneração média' + sufixo + fRais, '', 'remMediaCidade') +
+    P.numero(P.fmt2.format(Rk.gini), 'índice de Gini da remuneração' + sufixo + fRais, '', 'gini') +
+    P.numero(P.fmt1.format(Rk.razao_p90_p10) + '×', 'quanto ganham os 10% do topo frente aos 10% da base' + sufixo + fRais, '', 'p90p10') +
     (E.massa ? P.numero(milhoes(E.massa), 'massa salarial mensal dos empregos formais (RAIS ' + E.ano_rais + ')', '', 'massa') : '');
   document.getElementById('kpis').innerHTML = kpisPrincipais +
     '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: desigualdade, administração pública e massa salarial</h3><div class="kpis">' + kpisMais + '</div></div>';
@@ -50,13 +51,13 @@
   var sa = E.salario_admissao && E.salario_admissao.cidade;
   if (P.sinais) P.sinais('sinais', 'Em resumo: o mercado de trabalho de Porto Alegre', [
     { pergunta: 'Quanto paga o mercado?', resposta: P.reais.format(Rk.p50) + ' por mês, na mediana',
-      texto: 'Metade dos empregos com carteira' + sufixo + ' paga menos que isso (RAIS; sem informais).' + (sa ? ' Quem foi contratado agora com carteira recebe, na mediana, ' + P.reais.format(sa) + '.' : ''), tom: 'neutro', info: 'remMediana' },
+      texto: 'Metade dos empregos com carteira' + sufixo + ' paga menos que isso (RAIS ' + E.ano_rais + ', foto de 31/12; sem informais).' + (sa ? ' Quem foi contratado agora com carteira (CAGED) recebe, na mediana, ' + P.reais.format(sa) + ', menos que o de quem já está empregado: o salário de entrada é o mais baixo.' : ''), tom: 'neutro', info: 'remMediana' },
     { pergunta: 'Qual o saldo de vagas com carteira?', resposta: (adm12 - des12 >= 0 ? '+' : '−') + P.num(Math.abs(adm12 - des12)) + ' vagas em 12 meses',
-      texto: P.num(adm12) + ' admissões contra ' + P.num(des12) + ' desligamentos nos últimos 12 meses (CAGED). É saldo de movimentações, não o total de empregos. Não mede informais, conta própria nem MEI.', tom: 'neutro', info: 'saldo12' },
+      texto: P.num(adm12) + ' admissões contra ' + P.num(des12) + ' desligamentos nos últimos 12 meses (CAGED, movimento mensal). É saldo de movimentações, não o total de empregos. Não mede informais, conta própria nem MEI.', tom: 'neutro', info: 'saldo12' },
     cs0.length < 2 ? null : { pergunta: 'Quem mais abre vagas?', resposta: cs0[0][0],
       texto: 'Saldo de ' + (cs0[0][1] >= 0 ? '+' : '−') + P.num(Math.abs(cs0[0][1])) + ' vagas em 12 meses. Quem mais cortou: ' + cs0[cs0.length - 1][0].toLowerCase() + '.', tom: 'neutro' },
-    !E.vinculos_publicos ? null : { pergunta: 'Quanto pesa o setor público?', resposta: P.pct(100 * E.vinculos_publicos / E.vinculos_ativos) + ' dos empregos',
-      texto: 'Numa capital, o setor público pesa muito. Por isso os números de remuneração aqui já separam o setor privado, que é o mercado de quem empreende.', tom: 'neutro', info: 'vinculosPublicos' }
+    !E.vinculos_publicos ? null : { pergunta: 'Qual a parte da administração pública?', resposta: P.pct(100 * E.vinculos_publicos / E.vinculos_ativos) + ' dos vínculos',
+      texto: 'Estão nos totais de empregos. Nas medidas de remuneração, a página mostra também os números só do setor privado.', tom: 'neutro', info: 'vinculosPublicos' }
   ]);
 
   function pares(lista) { return { labels: lista.map(function (x) { return x[0]; }), data: lista.map(function (x) { return x[1]; }) }; }

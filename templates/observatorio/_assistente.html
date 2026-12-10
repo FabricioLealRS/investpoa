@@ -8,13 +8,14 @@
     <span class="ia-disco"><canvas class="ia-esfera-mini" aria-hidden="true"></canvas></span>
   </button>
 
-  <section id="ia-card" class="ia-card" role="dialog" aria-label="Rê, assistente do Invest POA" aria-hidden="true">
+  <section id="ia-card" class="ia-card" role="dialog" aria-label="Rê, assistente do InvestPOA" aria-hidden="true">
     <aside class="ia-lado">
       <canvas class="ia-esfera" aria-hidden="true"></canvas>
       <strong>Rê</strong>
-      <span class="ia-sub">assistente do Invest POA</span>
-      <ol class="ia-camadas" aria-label="Camadas de resposta">
+      <span class="ia-sub">assistente do InvestPOA</span>
+      {% if assistente_avancado %}<ol class="ia-camadas" aria-label="Camadas de resposta">
         <li class="ia-no" data-c="1"><i></i><span>Consulta e explicação</span><em>aberta</em></li>
+        {% if assistente_avancado %}
         {% if user.is_authenticated %}
         <li class="ia-no" data-c="2"><i></i><span>Conversa aberta</span><em>liberada</em></li>
         <li class="ia-no" data-c="3"><i></i><span>Análise</span><em>liberada</em></li>
@@ -22,7 +23,8 @@
         <li class="ia-no travado" data-c="2"><a href="{% url 'entrar' %}"><i></i><span>Conversa aberta</span><em>login</em></a></li>
         <li class="ia-no travado" data-c="3"><a href="{% url 'entrar' %}"><i></i><span>Análise</span><em>login</em></a></li>
         {% endif %}
-      </ol>
+        {% endif %}
+      </ol>{% endif %}
     </aside>
 
     <div class="ia-miolo">
@@ -35,7 +37,7 @@
       <footer class="ia-rodape">
         {% if user.is_authenticated %}<span>Sessão de {{ user.get_username }}</span>
         <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button type="submit">Sair</button></form>
-        {% else %}<span>Modo aberto: consultas e explicações</span><a href="{% url 'entrar' %}">Entrar para conversas abertas e análises</a>{% endif %}
+        {% else %}<span>Consultas e explicações sobre os dados de Porto Alegre</span>{% if assistente_avancado %}<a href="{% url 'entrar' %}">Entrar para conversas abertas e análises</a>{% endif %}{% endif %}
       </footer>
     </div>
   </section>

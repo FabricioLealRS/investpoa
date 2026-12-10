@@ -1,0 +1,86 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Boletim de conjuntura · InvestPOA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+<link rel="stylesheet" href="{% static 'boletim.css' %}">
+</head>
+<body class="pagina boletim-pagina">
+{% if not pdf %}{% include 'observatorio/_topo.html' with pagina='boletim' %}{% endif %}
+<div class="bol-barra simples">
+  <a href="{% url 'boletins' %}">← Todos os boletins</a>
+  <span class="bol-acoes"><a class="bot" href="{% url 'boletim_pdf' edicao %}" target="_blank" rel="noopener">Abrir em PDF</a><button type="button" onclick="window.print()">Imprimir</button></span>
+</div>
+
+<main class="bol">
+
+<!-- CAPA -->
+<section class="folha capa">
+  <div class="capa-mapa" aria-hidden="true">{{ mapa_capa|safe }}</div>
+  <div class="capa-topo">
+    <img src="{% static 'marca.png' %}" alt="" width="54" height="54"><span>Invest<b>POA</b><small>OBSERVATÓRIO ECONÔMICO</small></span>
+  </div>
+  <div class="capa-centro">
+    <p class="capa-sobre">Edição de {{ c.ref_caged|slice:"5:7" }}/{{ c.ref_caged|slice:":4" }}</p>
+    <h1>Boletim de<br>conjuntura</h1>
+    <p class="capa-sub">A economia de Porto Alegre em números: empregos, empresas e o seu bairro.</p>
+    <ul class="capa-sumario">
+      <li><b>1</b> Porto Alegre</li>
+      <li><b>2</b> {% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</li>
+    </ul>
+  </div>
+  <div class="capa-pe">
+    {% if user.first_name %}<p class="capa-para">Preparado para <b>{{ user.first_name }}</b></p>{% endif %}
+    <p class="capa-logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" alt="Fundo Amanhã" width="954" height="437"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" alt="Prefeitura de Porto Alegre" width="663" height="373"></p>
+  </div>
+</section>
+
+<!-- PÁGINA 1: PORTO ALEGRE -->
+<section class="folha p1">
+  <header class="folha-cab"><span class="folha-num">1</span><div><h2>Porto Alegre</h2><p>Empregos e empresas até {{ c.ref_caged }} (CAGED) e {{ c.ref_cnpj }} (CNPJ)</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <div class="kpis-bol">
+    {% for x in c.numeros %}<div class="kpi-bol k{{ forloop.counter }}"><strong>{{ x.0 }}</strong><span>{{ x.1 }}</span></div>{% endfor %}
+  </div>
+  <div class="p1-grade">
+    <div class="bloco"><h3>Empregos com carteira</h3><p class="leg"><i style="background:#0027a2"></i>saldo em 12 meses <i style="background:#b7ccfc"></i>saldo do mês</p>{{ g_saldo|safe }}</div>
+    <div class="bloco"><h3>Empresas: aberturas e encerramentos por mês</h3><p class="leg"><i style="background:#3866ae"></i>aberturas <i style="background:#ac304e"></i>encerramentos pedidos pelas empresas</p>{{ g_empresas|safe }}</div>
+    <div class="bloco larga"><h3>Quem contratou e quem cortou</h3><p class="leg">Saldo de empregos por setor nos 12 meses até {{ c.ref_caged }}</p>{{ g_setores|safe }}</div>
+    <div class="bloco leitura"><h3>A leitura do mês</h3>{% for f in c.frases %}<p>{{ f }}</p>{% endfor %}</div>
+  </div>
+  <footer class="folha-pe"><span class="folha-pe-txt">Fontes: Novo CAGED (MTE) e cadastro de CNPJ (Receita Federal). Dados agregados; cadastro de CNPJ é registro administrativo, não pesquisa econômica. <a href="{% url 'metodologia' %}">Metodologia</a></span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+
+<!-- PÁGINA 2: SEUS BAIRROS -->
+<section class="folha p2">
+  <header class="folha-cab"><span class="folha-num">2</span><div><h2>{% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</h2><p>Empresas, emprego e população de cada bairro escolhido, pelo cadastro de CNPJ e pela RAIS</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  {% for x in bairros %}
+  <article class="meia">
+    <div class="meia-cab"><div class="meia-forma">{{ x.forma|safe }}</div><div><h3>{{ x.nome }}</h3><p>{% if x.f_pop %}{{ x.f_pop }} moradores (Censo 2022){% endif %}{% if x.por_mil %} · {{ x.por_mil }} empresas por mil moradores{% endif %}</p></div><div class="meia-mapa">{{ x.mapa|safe }}</div></div>
+    <div class="meia-nums">
+      <div><strong>{{ x.f_ativas|default:"–" }}</strong><span>empresas ativas</span></div>
+      <div><strong>{{ x.f_ab12|default:"–" }}</strong><span>abertas em 12 meses</span></div>
+      <div><strong>{{ x.f_saldo|default:"–" }}</strong><span>abertas menos saídas em {{ x.ano_saldo }}</span></div>
+      <div><strong>{{ x.f_idade|default:"–" }}</strong><span>anos de idade média das empresas</span></div>
+      <div><strong>{{ x.f_vinc|default:"–" }}</strong><span>empregos formais (RAIS)</span></div>
+      <div><strong>{% if x.f_renda %}R$ {{ x.f_renda }}{% else %}–{% endif %}</strong><span>renda média do responsável</span></div>
+    </div>
+    <div class="meia-graf">
+      <div><h4>Empresas ativas por ano</h4>{{ x.g_estoque|safe }}</div>
+      <div><h4>Aberturas e saídas por ano</h4><p class="leg"><i style="background:#3866ae"></i>aberturas <i style="background:#ac304e"></i>saídas</p>{{ x.g_fluxo|safe }}</div>
+      <div class="meia-set"><h4>Principais setores (empresas ativas)</h4>{{ x.g_setores|safe }}</div>
+    </div>
+  </article>
+  {% endfor %}
+  {% for _ in faltam %}
+  <article class="meia vazia"><div><h3>Escolha {% if bairros %}mais um{% else %}um{% endif %} bairro</h3><p>Esta metade da página é do bairro que você quiser acompanhar. Escolha até dois na página Boletim e eles aparecem aqui, em todo boletim.</p>{% if not pdf %}<a class="perfil-botao" href="{% url 'boletins' %}">Escolher bairros</a>{% endif %}</div></article>
+  {% endfor %}
+  <footer class="folha-pe"><span class="folha-pe-txt">Bairros estimados pelo endereço do cadastro e pelo CEP (RAIS). Retrato descritivo do bairro como um todo: não avalia ruas ou pontos, não indica onde abrir nem prevê o resultado de um negócio.</span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+</main>
+{% if imprimir %}<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>{% endif %}
+</body>
+</html>

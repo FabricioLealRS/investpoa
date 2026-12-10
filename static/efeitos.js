@@ -102,12 +102,10 @@
   if (T && E) {
     var u = T.anos.length - 1;
     var ativas = T.bairros.reduce(function (s, x) { return s + x.est[u]; }, 0);
-    var mei = T.bairros.reduce(function (s, x) { return s + x.mei[u]; }, 0);
     var saldo = E.caged.meses.slice(-12).reduce(function (s, m) { return s + m[1] - m[2]; }, 0);
     var itens = [
       ['Empresas ativas', formato.format(ativas)],
       ['Bairros mapeados', formato.format(T.bairros.length)],
-      ['Empresas MEI', Math.round(100 * mei / ativas) + '%'],
       ['Vínculos formais', formato.format(E.vinculos_ativos)],
       ['Saldo de empregos em 12 meses', (saldo > 0 ? '+' : '') + formato.format(saldo)],
       ['Série histórica', 'desde ' + T.anos[0]]

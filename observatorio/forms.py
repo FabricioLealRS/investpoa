@@ -11,9 +11,9 @@ class PreferenciasForm(forms.ModelForm):
         model = PerfilUsuario
         fields = ('comunicacoes', 'boletim_conjuntura', 'email_marketing')
         labels = {
-            'comunicacoes': 'Comunicações: novidades e avisos sobre o Invest POA (novos dados, novas funções)',
+            'comunicacoes': 'Comunicações: novidades e avisos sobre o InvestPOA (novos dados, novas funções)',
             'boletim_conjuntura': 'Boletim de conjuntura: resumo periódico da economia de Porto Alegre por e-mail',
-            'email_marketing': 'E-mail de divulgação: convites, eventos e iniciativas dos realizadores do Invest POA',
+            'email_marketing': 'E-mail de divulgação: convites, eventos e iniciativas dos realizadores do InvestPOA',
         }
 
 
@@ -54,3 +54,36 @@ class CadastroForm(UserCreationForm):
                 aceite_termos_em=timezone.now(), versao_termos=VERSAO_TERMOS, comunicacoes=d['comunicacoes'],
                 boletim_conjuntura=d['boletim_conjuntura'], email_marketing=d['email_marketing']))
         return u
+
+
+class PerfilForm(forms.Form):
+    """Dados da conta (nome e e-mail) e os acordos de comunicação, numa página só."""
+    first_name = forms.CharField(label='Nome', max_length=150)
+    email = forms.EmailField(label='E-mail')
+    comunicacoes = forms.BooleanField(required=False, label=PreferenciasForm.Meta.labels['comunicacoes'])
+    boletim_conjuntura = forms.BooleanField(required=False, label=PreferenciasForm.Meta.labels['boletim_conjuntura'])
+    email_marketing = forms.BooleanField(required=False, label=PreferenciasForm.Meta.labels['email_marketing'])
+
+    def __init__(self, usuario, perfil, *a, **kw):
+        self.usuario, self.perfil = usuario, perfil
+        kw.setdefault('initial', {'first_name': usuario.first_name, 'email': usuario.email, 'comunicacoes': perfil.comunicacoes,
+                                  'boletim_conjuntura': perfil.boletim_conjuntura, 'email_marketing': perfil.email_marketing})
+        super().__init__(*a, **kw)
+        self.fields['first_name'].widget.attrs['autocomplete'] = 'name'
+        self.fields['email'].widget.attrs['autocomplete'] = 'email'
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip().lower()
+        if get_user_model().objects.filter(username__iexact=email).exclude(pk=self.usuario.pk).exists():
+            raise forms.ValidationError('Já existe uma conta com este e-mail.')
+        return email
+
+    def save(self):
+        """Grava nome e acordos. O e-mail não muda aqui: se for outro, devolve o novo endereço para a confirmação por chave."""
+        d, u, p = self.cleaned_data, self.usuario, self.perfil
+        u.first_name = d['first_name']
+        u.save()
+        for campo in ('comunicacoes', 'boletim_conjuntura', 'email_marketing'):
+            setattr(p, campo, d[campo])
+        p.save()
+        return d['email'] if d['email'] != (u.email or '').lower() else None

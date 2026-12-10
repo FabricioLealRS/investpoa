@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mapa dos bairros · Invest POA</title>
+<title>Mapa dos bairros · InvestPOA</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
@@ -79,33 +79,7 @@
   </div>
 </main>
 
-<footer class="rodape-site">
-  <div class="rodape-miolo">
-    <div class="rodape-identidade">
-      <a class="marca" href="./" aria-label="Invest POA, início">
-        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-      </a>
-      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
-    </div>
-    <nav aria-label="Links do rodapé">
-      <ul>
-        <li><a href="mapa">Mapa dos bairros</a></li>
-        <li><a href="bairros">Retrato dos bairros</a></li>
-        <li><a href="panorama">Panorama das empresas</a></li>
-        <li><a href="emprego">Emprego e renda</a></li>
-        <li><a href="setores">Setores</a></li>
-        <li><a href="conjuntura">Conjuntura</a></li>
-        <li><a href="metodologia">Metodologia</a></li>
-        <li><a href="termos">Termos de uso</a></li>
-        <li><a href="privacidade">Política de privacidade</a></li>
-        <li><a href="./#projeto">Sobre o Invest POA</a></li>
-        <li><a href="./#fontes">Fontes dos dados</a></li>
-      </ul>
-    </nav>
-    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
-  </div>
-</footer>
+{% include 'observatorio/_rodape.html' %}
 
 
 <dialog id="comparar" aria-labelledby="titulo-comparar">
@@ -129,7 +103,7 @@
     <li><strong>Empresas:</strong> Cadastro Nacional da Pessoa Jurídica, dados abertos da Receita Federal, edição de <span id="sobre-competencia"></span>. Contam os estabelecimentos (matrizes e filiais) ativos com endereço em Porto Alegre e natureza jurídica empresarial, pela atividade principal. Condomínios, associações, igrejas, órgãos públicos e holdings aparecem à parte.</li>
     <li><strong>População, domicílios e idade:</strong> Censo 2022 do IBGE, por setor censitário, somado pelo código de bairro do IBGE. A faixa de 20 a 59 anos é a parte dos moradores com essa idade.</li>
     <li><strong>Aberturas e idade das empresas:</strong> pela data de início de atividade no cadastro. Aberturas são as dos últimos 12 meses até a edição; a idade média conta os anos desde o início até a edição.</li>
-    <li><strong>Tipos de negócio:</strong> MEI e Simples pelas datas de opção e exclusão. O MEI aparece dividido, por estimativa pela atividade (CNAE), entre os que estão em atividades típicas de serviço a empresas (de quem trabalha para um contratante ou por aplicativo: indício de possível pejotização, não certeza) e os que estão fora delas (o que não prova negócio próprio).</li>
+    <li><strong>Tipos de negócio:</strong> micro e pequenas empresas pelas datas de opção e exclusão do Simples Nacional.</li>
     <li><strong>Crescimento e fechamentos:</strong> o crescimento é a variação média anual das empresas ativas entre 2022 e o último ano completo. Encerramento declarado é a baixa pedida pela própria empresa; o saldo do cadastro inclui também baixas e inaptidões feitas pela Receita em lote.</li>
     <li><strong>Emprego e remuneração:</strong> RAIS (vínculos formais) e Novo CAGED (admissões e desligamentos), do Ministério do Trabalho e Emprego. Os empregos do bairro são localizados pelo CEP do estabelecimento, e a remuneração é a esperada pelas atividades e portes do bairro. O saldo mensal e o perfil dos trabalhadores são os de Porto Alegre inteira.</li>
     <li><strong>Bairros:</strong> <span id="sobre-malha"></span>.</li>

@@ -1,6 +1,9 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from pathlib import Path
+
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import cache_control
@@ -8,7 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from . import models as m
-from .forms import CadastroForm, PreferenciasForm
+from .forms import CadastroForm, PerfilForm
 from . import payloads
 
 
@@ -65,7 +68,7 @@ def dados_js(request, arquivo):
 def _bairro_resumo(b):
     return {'codigo': b.codigo, 'nome': b.nome, 'area_km2': b.area_km2, 'populacao': b.populacao,
             'domicilios': b.domicilios, 'renda_media': b.renda_media, 'pct_20a59': b.pct_20a59,
-            'empresas_ativas': b.ativas, 'aberturas_12m': b.aberturas_12m, 'mei_negocio': b.mei_negocio, 'mei_servico': b.mei_servico,
+            'empresas_ativas': b.ativas, 'aberturas_12m': b.aberturas_12m,
             'outros_cnpjs_ativos': b.outros_cadastros,
             'empresas_por_mil_moradores': round(1000 * b.ativas / b.populacao, 1) if b.ativas is not None and b.populacao else None}
 
@@ -83,7 +86,7 @@ def api_bairro(request, codigo):
         raise Http404
     d = _bairro_resumo(b)
     d.update(portes=b.portes, secoes=b.secoes, atividades_mais_comuns=b.atividades_top,
-             serie=[{'ano': s.ano, 'ativas': s.ativas, 'aberturas': s.aberturas, 'saidas': s.saidas, 'mei': s.mei,
+             serie=[{'ano': s.ano, 'ativas': s.ativas, 'aberturas': s.aberturas, 'saidas': s.saidas,
                      'simples': s.simples, 'saidas_encerramento': s.saidas_encerramento, 'saidas_administrativas': s.saidas_administrativas}
                     for s in b.serie.all()],
              emprego=[{'ano': e.ano, 'vinculos': e.vinculos, 'estabelecimentos': e.estabelecimentos,
@@ -199,16 +202,192 @@ def cadastrar(request):
     return render(request, 'observatorio/cadastrar.html', {'form': form})
 
 
+SAL_EMAIL = 'troca-email'
+VALIDADE_CHAVE = 600  # 10 minutos
+
+
+def _enviar_chave_email(request, novo):
+    """Manda ao novo endereço o link com a chave de confirmação (vale 10 minutos). Devolve (ok, mensagem)."""
+    from django.conf import settings
+    from django.core import signing
+    from django.core.cache import cache
+    from html import escape
+    from . import envio
+    if cache.get(f'troca-email-{request.user.pk}'):
+        return False, 'Aguarde um minuto antes de pedir outra chave.'
+    chave = signing.dumps({'u': request.user.pk, 'novo': novo, 'atual': (request.user.email or '').lower()}, salt=SAL_EMAIL)
+    link = request.build_absolute_uri(reverse('confirmar_email', args=[chave]))
+    nome = request.user.first_name or 'Olá'
+    html = (f'<div style="font:15px/1.5 Arial,sans-serif;color:#182746;max-width:520px;margin:auto">'
+            f'<p><b>Confirme seu novo e-mail no InvestPOA</b></p><p>{escape(nome)}, recebemos o pedido para trocar o e-mail da sua conta para este endereço. '
+            f'Para confirmar, abra o link abaixo. Ele vale por <b>10 minutos</b> e só funciona com você conectado à sua conta.</p>'
+            f'<p><a href="{link}" style="background:#0027a2;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:8px;display:inline-block">Confirmar novo e-mail</a></p>'
+            f'<p style="font-size:13px;color:#50607a">Se não foi você, ignore esta mensagem: nada será alterado.</p></div>')
+    texto = f'Confirme seu novo e-mail no InvestPOA: {link}\nO link vale por 10 minutos. Se não foi você, ignore.'
+    if not envio.configurado():
+        if settings.DEBUG:
+            import sys
+            print(f'[desenvolvimento] link de confirmação de e-mail: {link}', file=sys.stderr)
+            cache.set(f'troca-email-{request.user.pk}', 1, 60)
+            return True, 'Modo de desenvolvimento: o link foi escrito no console do servidor.'
+        return False, 'O envio de e-mail ainda não está configurado. Tente mais tarde.'
+    try:
+        envio.enviar(novo, request.user.first_name, 'Confirme seu novo e-mail no InvestPOA', html, texto, tags=['troca-email'])
+    except Exception:
+        return False, 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.'
+    cache.set(f'troca-email-{request.user.pk}', 1, 60)
+    return True, ''
+
+
 @login_required(login_url='entrar')
-def preferencias(request):
-    """Quem tem conta muda (ou retira) as escolhas de comunicação a qualquer momento."""
-    perfil, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
-    form = PreferenciasForm(request.POST or None, instance=perfil)
-    salvo = False
+def perfil(request):
+    """Perfil: nome, e-mail (troca com chave enviada ao novo endereço) e acordos de comunicação."""
+    p, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
+    form = PerfilForm(request.user, p, request.POST or None)
+    salvo, pendente, aviso = False, None, ''
     if request.method == 'POST' and form.is_valid():
-        form.save()
+        novo = form.save()
         salvo = True
-    return render(request, 'observatorio/preferencias.html', {'form': form, 'salvo': salvo})
+        if novo:
+            ok, aviso = _enviar_chave_email(request, novo)
+            pendente = novo if ok else None
+            if not ok:
+                form.add_error('email', aviso)
+                aviso = ''
+    from . import boletim_visual
+    bairros = [{'nome': b.nome, 'forma': boletim_visual.forma(b.codigo, cor='#0027a2')} for b in (p.bairro_1, p.bairro_2) if b]
+    return render(request, 'observatorio/perfil.html', {
+        'form': form, 'salvo': salvo, 'perfil': p, 'bairros_perfil': bairros, 'pendente': pendente, 'aviso': aviso,
+        'email_status': request.GET.get('email'),
+        'inicial': (request.user.first_name or request.user.email or '?')[:1].upper()})
+
+
+@login_required(login_url='entrar')
+def confirmar_email(request, chave):
+    """Aplica a troca de e-mail se a chave for válida (10 minutos), da própria pessoa e ainda coerente com a conta."""
+    from django.contrib.auth import get_user_model
+    from django.core import signing
+    try:
+        d = signing.loads(chave, salt=SAL_EMAIL, max_age=VALIDADE_CHAVE)
+    except signing.SignatureExpired:
+        return redirect(reverse('perfil') + '?email=expirou')
+    except signing.BadSignature:
+        return redirect(reverse('perfil') + '?email=invalido')
+    u = request.user
+    if d['u'] != u.pk or (u.email or '').lower() != d['atual']:
+        return redirect(reverse('perfil') + '?email=invalido')
+    U = get_user_model()
+    if U.objects.filter(username__iexact=d['novo']).exclude(pk=u.pk).exists() or U.objects.filter(email__iexact=d['novo']).exclude(pk=u.pk).exists():
+        return redirect(reverse('perfil') + '?email=ocupado')
+    if u.username.lower() == d['atual']:  # contas do cadastro público entram pelo e-mail
+        u.username = d['novo']
+    u.email = d['novo']
+    u.save()
+    return redirect(reverse('perfil') + '?email=ok')
+
+
+def _edicoes_boletim():
+    """Edições enviadas (mais recente primeiro) e, se ainda não enviada, a edição atual montada com os dados carregados."""
+    from django.core.cache import cache
+    from . import boletim
+    lista = [(str(e.pk), e.conteudo, e) for e in m.BoletimEnvio.objects.exclude(conteudo={}).filter(concluido_em__isnull=False)]
+    try:
+        atual = cache.get('boletim_atual')
+        if atual is None:
+            atual = boletim.montar()
+            cache.set('boletim_atual', atual, 900)
+        chaves = {e.chave.removeprefix('previa-') for _, _, e in lista}
+        if atual.chave not in chaves:
+            lista.insert(0, ('atual', atual.conteudo(), None))
+    except RuntimeError:
+        pass  # sem dados carregados: só as já enviadas
+    return lista
+
+
+def _edicao_boletim(ed):
+    lista = _edicoes_boletim()
+    achada = next((x for x in lista if x[0] == str(ed)), None)
+    if achada is None:
+        raise Http404
+    return achada
+
+
+def _rotulo_edicao(k, c, e):
+    from . import boletim
+    return boletim.extenso(c['ref_caged']).capitalize(), ('Prévia' if k == 'atual' else f'Enviada em {e.concluido_em:%d/%m/%Y}')
+
+
+@login_required(login_url='entrar')
+def boletins(request):
+    """Estante de edições: cada uma abre em PDF. Aqui também se escolhem os bairros que entram na página 2."""
+    from . import boletim, boletim_visual
+    perfil_, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
+    cards = []
+    for k, c, e in _edicoes_boletim():
+        mes, sub = _rotulo_edicao(k, c, e)
+        cards.append({'id': k, 'mes': mes.split(' de ')[0], 'ano': mes.split(' de ')[1], 'sub': sub, 'previa': k == 'atual'})
+    slots = []
+    for n, b in enumerate((perfil_.bairro_1, perfil_.bairro_2), 1):
+        slots.append({'n': n, 'codigo': b.codigo if b else '', 'nome': b.nome if b else '', 'forma': boletim_visual.forma(b.codigo, cor='#ffffff') if b else ''})
+    return render(request, 'observatorio/boletins.html', {
+        'cards': cards, 'slots': slots, 'bairros': list(m.Bairro.objects.values_list('codigo', 'nome')),
+        'salvo': request.GET.get('salvo'), 'mapa': boletim_visual.mapa(cor_base='#ffffff26', contorno='#ffffff33')})
+
+
+@login_required(login_url='entrar')
+def boletim_ver(request, ed):
+    """A edição na tela (capa, Porto Alegre, bairros). ?b=código escolhe outros bairros; ?imprimir=1 abre a impressão."""
+    from . import boletim
+    k, c, e = _edicao_boletim(ed)
+    codigos = [x for x in request.GET.getlist('b') if x][:2] if 'b' in request.GET else boletim.bairros_do(request.user)
+    ctx = boletim.contexto(c, codigos)
+    ctx.update(edicao=k, imprimir=bool(request.GET.get('imprimir')))
+    return render(request, 'observatorio/boletim_edicao.html', ctx)
+
+
+@login_required(login_url='entrar')
+def boletim_pdf(request, ed):
+    """PDF da edição com os bairros da pessoa. Sem o WeasyPrint instalado, abre a versão da tela já na janela de impressão."""
+    from django.template.loader import render_to_string
+    from . import boletim
+    try:
+        from weasyprint import HTML
+    except (ImportError, OSError):
+        return redirect(f"{reverse('boletim_ver', args=[ed])}?imprimir=1")
+    k, c, e = _edicao_boletim(ed)
+    ctx = boletim.contexto(c, boletim.bairros_do(request.user))
+    ctx.update(edicao=k, pdf=True)
+    html = render_to_string('observatorio/boletim_edicao.html', ctx, request=request)
+    base = 'http://pdf.local/'
+
+    def buscar(url, *a, **kw):
+        from urllib.parse import urlparse
+        from weasyprint import default_url_fetcher
+        if url.startswith(base + 'static/'):
+            rel = urlparse(url).path[len('/static/'):]
+            from django.conf import settings
+            for pasta in (settings.BASE_DIR / 'static', getattr(settings, 'STATIC_ROOT', None)):
+                if pasta and (Path(pasta) / rel).is_file():
+                    return default_url_fetcher((Path(pasta) / rel).as_uri(), *a, **kw)
+        return default_url_fetcher(url, *a, **kw)
+
+    pdf = HTML(string=html, base_url=base, url_fetcher=buscar).write_pdf()
+    r = HttpResponse(pdf, content_type='application/pdf')
+    r['Content-Disposition'] = f'inline; filename="boletim-conjuntura-{c["ref_caged"]}.pdf"'
+    return r
+
+
+@login_required(login_url='entrar')
+@require_POST
+def boletim_salvar_bairros(request):
+    p, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
+    cods = [c for c in request.POST.getlist('b') if c][:2]
+    achados = {b.codigo: b for b in m.Bairro.objects.filter(codigo__in=cods)}
+    escolhidos = [achados[c] for c in cods if c in achados]
+    p.bairro_1 = escolhidos[0] if escolhidos else None
+    p.bairro_2 = escolhidos[1] if len(escolhidos) > 1 and escolhidos[1] != escolhidos[0] else None
+    p.save()
+    return redirect(reverse('boletins') + '?salvo=1')
 
 
 def _legal(nome):
@@ -220,3 +399,19 @@ def _legal(nome):
 
 termos = _legal('termos')
 privacidade = _legal('privacidade')
+
+
+@csrf_exempt
+def boletim_cancelar(request, token):
+    """Descadastro do boletim por link assinado (também aceita o POST de um clique dos clientes de e-mail)."""
+    from . import boletim
+    usuario = boletim.usuario_do_token(token)
+    if usuario is None:
+        raise Http404
+    feito = False
+    if request.method == 'POST':
+        perfil, _ = m.PerfilUsuario.objects.get_or_create(usuario=usuario)
+        perfil.boletim_conjuntura = False
+        perfil.save()
+        feito = True
+    return render(request, 'observatorio/boletim_cancelar.html', {'feito': feito})

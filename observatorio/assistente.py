@@ -298,27 +298,6 @@ def _serie_campo(campo, unidade, sempre_serie=False):
     return consulta
 
 
-def _mei(p):
-    """MEI ativos: no ano pedido pela série; senão, a edição atual (MEI de negócio próprio + de serviço a empresas)."""
-    if p.ano:
-        return _serie_campo('mei', 'MEI ativos')(p)
-    if p.bairro:
-        b = _bairro(p)
-        if not b or b.mei_negocio is None or b.mei_servico is None:
-            return None
-        return _dado(b.mei_negocio + b.mei_servico, 'MEI ativos', 'cnpj')
-    qs = m.Bairro.objects.exclude(mei_negocio=None).exclude(mei_servico=None)
-    s = qs.aggregate(a=Sum('mei_negocio'), b=Sum('mei_servico'))
-    return _dado((s['a'] or 0) + (s['b'] or 0) if s['a'] is not None else None, 'MEI ativos', 'cnpj', nota=' (soma dos bairros)')
-
-
-def _pct_mei(p):
-    mei, ativas = _mei(Parametros(bairro=p.bairro)), _empresas_ativas(Parametros(bairro=p.bairro))
-    if not mei or not ativas or not ativas.valor:
-        return None
-    return _dado(round(100 * mei.valor / ativas.valor, 1), '%', 'cnpj')
-
-
 def _porte(codigo, unidade):
     def consulta(p):
         if p.bairro:
@@ -375,7 +354,8 @@ def _salario_admissao(p):
 
 def _rem_cidade(chave, unidade='R$'):
     def consulta(p):
-        return _dado(_resumo('remuneracao').get(chave), unidade, 'rais', periodo=str(_resumo('emprego').get('ano_rais') or ''))
+        r = _resumo('remuneracao_privada') or _resumo('remuneracao')    # como nas telas: sem a administração pública
+        return _dado(r.get(chave), unidade, 'rais', periodo=str(_resumo('emprego').get('ano_rais') or ''))
     return consulta
 
 
@@ -452,27 +432,7 @@ def _capital(p):
 
 def indicadores_extras():
     I = Indicador
-    MEI = 'É uma estimativa pela atividade registrada; parte dos MEI presta serviço contínuo a uma empresa.'
     return [
-        I('mei', 'MEI ativos', ['mei', 'meis', 'empresas mei', 'microempreendedor', 'microempreendedores', 'microempreendedor individual',
-                                'quantos mei', 'numero de mei'],
-          _mei, aceita_ano=True, tipo='conta', proximo='pct_mei', definicao='tipos',
-          modelo='Em {onde}, há {valor} MEI ativos{periodo}.|{onde} tem {valor} MEI ativos{periodo}.',
-          pergunta='Quantos MEI ativos há em {onde}?', nota_bairro='O bairro é o do endereço do cadastro, e muitos MEI registram a casa do dono.'),
-        I('pct_mei', 'Parte das empresas que são MEI', ['percentual de mei', 'proporcao de mei', 'parte de mei', 'mei em relacao as empresas'],
-          _pct_mei, tipo='taxa', proximo='mei_servico', definicao='mei',
-          modelo='Em {onde}, {valor} das empresas ativas são MEI.|{valor} das empresas ativas de {onde} são MEI.',
-          pergunta='Que parte das empresas de {onde} é MEI?'),
-        I('mei_servico', 'MEI em atividades típicas de serviço a empresas (estimativa)',
-          ['mei de servico', 'mei servico a empresas', 'pejotizacao', 'pejotizados', 'mei prestando servico'],
-          _campo_bairro('mei_servico', 'MEI', 'cnpj', soma_cidade=True), tipo='conta', definicao='meiServico',
-          modelo='Em {onde}, {valor} MEI estão em atividades típicas de quem presta serviço contínuo a uma empresa. ' + MEI,
-          pergunta='Quantos MEI de {onde} estão em atividades típicas de serviço a empresas?'),
-        I('mei_negocio', 'MEI fora das atividades de serviço a empresas (estimativa)',
-          ['mei negocio proprio', 'mei de negocio', 'mei com negocio proprio'],
-          _campo_bairro('mei_negocio', 'MEI', 'cnpj', soma_cidade=True), tipo='conta', definicao='meiNegocio',
-          modelo='Em {onde}, {valor} MEI estão fora das atividades típicas de serviço a empresas. ' + MEI,
-          pergunta='Quantos MEI de {onde} estão fora das atividades de serviço a empresas?'),
         I('microempresas', 'Microempresas', ['microempresa', 'microempresas', 'micro empresas', 'me'],
           _porte('2', 'microempresas'), tipo='conta', definicao='portes',
           modelo='Em {onde}, há {valor} microempresas ativas.|{onde} tem {valor} microempresas ativas.',
@@ -483,7 +443,7 @@ def indicadores_extras():
         I('demais_portes', 'Empresas de médio e grande porte', ['medio porte', 'grande porte', 'grandes empresas', 'medias empresas',
                                                                  'empresas grandes', 'demais portes'],
           _porte('4', 'empresas'), tipo='conta', definicao='portes',
-          modelo='Em {onde}, há {valor} empresas fora dos portes MEI, micro e pequeno (as médias e grandes).',
+          modelo='Em {onde}, há {valor} empresas fora dos portes micro e pequeno (as médias e grandes).',
           pergunta='Quantas empresas médias e grandes há em {onde}?'),
         I('encerramentos', 'Encerramentos declarados', ['encerramentos', 'empresas fecharam', 'fecharam', 'empresas fechadas', 'fechamentos',
                                                         'baixas', 'empresas que fecharam', 'quantas fecharam', 'encerradas'],
@@ -529,11 +489,11 @@ def indicadores_extras():
           pergunta='Qual o salário de entrada em Porto Alegre?'),
         I('remuneracao_mediana', 'Remuneração mediana', ['salario mediano', 'remuneracao mediana', 'mediana dos salarios', 'mediana salarial'],
           _rem_cidade('p50'), so_cidade=True, ranking=False, definicao='remMediana',
-          modelo='Em Porto Alegre, metade dos empregos formais paga menos de {valor} por mês e metade paga mais ({ano}).',
+          modelo='Em Porto Alegre, metade dos empregos formais do setor privado paga menos de {valor} por mês e metade paga mais ({ano}).',
           pergunta='Qual a remuneração mediana em Porto Alegre?'),
         I('gini', 'Desigualdade dos salários (Gini)', ['gini', 'indice de gini', 'desigualdade', 'desigualdade salarial', 'desigualdade dos salarios'],
           _rem_cidade('gini', ''), so_cidade=True, ranking=False, definicao='gini',
-          modelo='O índice de Gini dos salários formais de Porto Alegre é {valor} ({ano}), numa escala de 0 (todos iguais) a 1 (máxima desigualdade).',
+          modelo='O índice de Gini dos salários formais do setor privado de Porto Alegre é {valor} ({ano}), numa escala de 0 (todos iguais) a 1 (máxima desigualdade).',
           pergunta='Qual a desigualdade dos salários em Porto Alegre?'),
         I('empregadores', 'Empregadores', ['empregadores', 'empresas que empregam', 'empresas com empregados', 'estabelecimentos empregadores'],
           _empregadores, tipo='conta', definicao='empregadores',
@@ -572,8 +532,8 @@ def indicadores():
     lista = [
         I('empresas_setor', 'Empresas ativas do setor', ['empresas do setor', 'empresas de setor'], _empresas_setor,
           exige_setor=True, ranking=False, tipo='conta', proximo='empregos_setor',
-          modelo='Em {onde}, há {valor} empresas ativas no setor de {setor}. A conta inclui MEI, e parte deles presta serviço a outra empresa.'
-                 '|{onde} tem {valor} empresas ativas em {setor}, contando também os MEI (parte deles presta serviço a outra empresa).',
+          modelo='Em {onde}, há {valor} empresas ativas no setor de {setor}. A conta inclui MEI.'
+                 '|{onde} tem {valor} empresas ativas em {setor}, contando também os MEI.',
           pergunta='Quantas empresas de {setor} há em {onde}?'),
         I('empregos_setor', 'Empregos formais do setor', ['empregos do setor', 'vinculos do setor'], _empregos_setor,
           exige_setor=True, ranking=False, tipo='conta', proximo='salario_setor',

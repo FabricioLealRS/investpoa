@@ -37,7 +37,7 @@ h1, h2, h3 { letter-spacing: -.035em; line-height: 1.14; }
   --topo-ativo: #fff;
   --topo-sinal: #d7e3ff;
   position: relative;
-  overflow: hidden;
+  z-index: 60;
   color: var(--topo-texto);
   background: var(--marinho);
 }
@@ -1221,3 +1221,16 @@ section.aprofundar-bairro > .ficha-grade { margin: 0 0 14px; }
   :root { --altura-topo: 118px; }
 }
 @media (min-width: 1401px) and (max-width: 1600px) { .topo .menu a { padding: 0 10px; font-size: .82rem; } .topo-lema { display: none; } }
+
+/* Conta no topo: o botão vira o perfil; ao passar o mouse, aparecem Perfil e Sair */
+.topo-direita .topo-entrar[aria-current="page"] { background: #fff; color: var(--marca-escura, #001a73); }
+.topo-conta { position: relative; }
+.topo-conta-menu { position: absolute; right: 0; top: 100%; min-width: 150px; padding-top: 8px; display: none; flex-direction: column; z-index: 70; }
+.topo-conta:hover .topo-conta-menu, .topo-conta:focus-within .topo-conta-menu { display: flex; }
+.topo-conta-menu::before { content: ""; position: absolute; inset: 8px 0 0; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px #00104a55; z-index: -1; }
+.topo-conta-menu a, .topo-conta-menu button { display: block; width: 100%; text-align: left; padding: .6rem 1rem; border: 0; background: transparent; color: var(--tinta, #182746); font: inherit; font-size: .9rem; font-weight: 600; text-decoration: none; cursor: pointer; border-radius: 10px; }
+.topo-conta-menu a:hover, .topo-conta-menu button:hover { background: var(--marca-clara, #e6effe); }
+.topo-conta-menu form { margin: 0; }
+
+.fontes-emprego { margin: 8px 0 16px; padding: 0 2px; font-size: .74rem; line-height: 1.45; color: #6b7690; }
+.fontes-emprego b { font-weight: 600; color: #4b5873; }

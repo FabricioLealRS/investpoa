@@ -28,6 +28,7 @@ import difflib
 import json
 import random
 import logging
+import os
 import re
 import time
 import unicodedata
@@ -48,6 +49,7 @@ log = logging.getLogger("investpoa.roteador")
 NAO_SEI = "[NAO_SEI]"
 MAX_CARACTERES = 1000
 NOME = "Rê"
+AVANCADO = os.environ.get("INVESTPOA_ASSISTENTE_AVANCADO") == "1"   # conversa aberta (camada 2) e análise (camada 3), escondidas por ora
 AVISO_COTA = ("\n\nSua cota diária de análises terminou por hoje, então esta resposta veio da camada de explicação, "
               "que é mais simples. Amanhã a análise completa volta a ficar disponível.")
 
@@ -64,7 +66,7 @@ class Camada(IntEnum):
 STOP = {
     "a", "o", "as", "os", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
     "qual", "quais", "e", "para", "por", "um", "uma", "que", "foi", "sao", "me", "diga",
-    "tem", "tudo", "sobre", "hoje", "atual", "ao", "aos", "com",
+    "porque", "tem", "tudo", "sobre", "hoje", "atual", "ao", "aos", "com",
 }
 
 MESES = {
@@ -91,6 +93,8 @@ LIMITE_PALAVRAS_LONGA = 60
 RE_SAUDACAO = re.compile(r"^(oi+|ola|opa|e ai|eae|bom dia|boa tarde|boa noite|hello|hi)\b[ ,!.]*")
 RE_AGRADECE = re.compile(r"\b(obrigad[oa]|brigad[oa]|valeu|agradeco|muito obrigad[oa])\b")
 RE_DESPEDE = re.compile(r"\b(tchau|ate logo|ate mais|ate amanha|flw|falou)\b")
+RE_NOME = re.compile(r"\b(por ?que (o nome |se chama |voce se chama |te chamam |tem esse nome )?(e )?(a )?re|por ?que (esse|o) nome|de onde (vem|veio) (o seu |o teu |o |seu |teu )?nome|"
+                     r"(qual|que) (e |eh )?(o )?(significado|origem) (do |de )?(seu |teu |o )?nome|por ?que (voce|vc|tu) (se )?chama)\b")
 RE_QUEM = re.compile(r"\b(quem (e|eh) voce|quem es tu|o que voce (faz|sabe)|como voce funciona|me ajuda|pode me ajudar|ajuda)\b")
 RE_CNPJ = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
 RE_CPF = re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b")
@@ -339,8 +343,24 @@ class ClaudeAPI:
 EXEMPLOS_ABERTOS = "“quantas empresas ativas no Centro Histórico?” ou “renda média em Moinhos de Vento”"
 
 
+def msg_sem_avancado(motivo: str) -> tuple[str, bool]:
+    """Com as camadas 2 e 3 escondidas, não há convite a entrar: a Rê diz o que sabe responder."""
+    if "explicação" in motivo:
+        return (random.choice([
+            "Não peguei de qual dado você quer a explicação. Me diga o nome do indicador, como “renda média” ou “empresas por mil "
+            "moradores”, e eu explico o que é e como ler o número.",
+            "Explico com gosto, mas preciso saber de qual dado: por exemplo “o que é MEI” ou “explique a renda do Bom Fim”."]), False)
+    return (random.choice([
+        f"Essa eu ainda não sei responder. O que eu faço bem é mostrar os dados de Porto Alegre por bairro, como {EXEMPLOS_ABERTOS}, "
+        "e explicar o que cada indicador significa.",
+        f"Não consegui entender direito. Tente indicar um tema e um bairro, como {EXEMPLOS_ABERTOS}. Também explico qualquer indicador "
+        "se você perguntar “o que é…”."]), False)
+
+
 def msg_login(motivo: str) -> tuple[str, bool]:
     """Texto para quem não entrou e pediu algo das camadas 2 ou 3. Devolve (texto, convida_a_entrar)."""
+    if "período não suportado" not in motivo and not AVANCADO:
+        return msg_sem_avancado(motivo)
     if "período não suportado" in motivo:
         return (random.choice([
             "Para esse indicador eu só tenho o valor mais recente, sem detalhar por ano ou mês. Se perguntar sem o período, respondo na hora.",
@@ -413,7 +433,7 @@ class Roteador:
                            "mede medem indica indicam mostra mostram representa funciona serve significa calcula calculado calculada calculo medido medida "
                            "estimado estimada definido definida obtido obtida origem metodologia contado contada contados contadas contam "
                            "calculam calculados calculadas medidos medidas feito feita "
-                           "mei cnae rais caged censo simples pejotizacao microempreendedor isso exato exatamente correto certo beleza obrigado obrigada gostaria queria saber"])
+                           "mei cnae rais caged censo simples microempreendedor isso exato exatamente correto certo beleza obrigado obrigada gostaria queria saber"])
         for palavra in extras.split():
             self.exibir.setdefault(palavra, palavra)
         self.vocabulario = sorted(self.exibir)
@@ -524,9 +544,9 @@ class Roteador:
         m = RE_SAUDACAO.match(q)
         saudacao, resto = (m.group(1), q[m.end():].strip()) if m else (None, q)
         if resto and not re.fullmatch(r"(tudo bem|tudo bom|como vai|como voce esta|e voce|td bem)", resto):
-            if saudacao is None and not (RE_AGRADECE.search(resto) or RE_DESPEDE.search(resto) or RE_QUEM.search(resto)):
+            if saudacao is None and not (RE_AGRADECE.search(resto) or RE_DESPEDE.search(resto) or RE_QUEM.search(resto) or RE_NOME.search(resto)):
                 return None, q
-            if saudacao and not (RE_AGRADECE.search(resto) or RE_DESPEDE.search(resto) or RE_QUEM.search(resto)):
+            if saudacao and not (RE_AGRADECE.search(resto) or RE_DESPEDE.search(resto) or RE_QUEM.search(resto) or RE_NOME.search(resto)):
                 return None, resto                       # "oi, quantas empresas..." segue como consulta
         if RE_AGRADECE.search(q):
             texto = random.choice(["Por nada! Se precisar de mais alguma informação, é só perguntar.",
@@ -535,10 +555,16 @@ class Roteador:
         elif RE_DESPEDE.search(q):
             texto = random.choice(["Até mais! Volte sempre que precisar.", "Até logo! Foi um prazer ajudar.",
                                    "Até a próxima. Estarei por aqui quando precisar."])
+        elif RE_NOME.search(q):
+            texto = random.choice([
+                "Por causa da Redenção, o parque que todo porto-alegrense conhece. Aquele do Brique no domingo, do chimarrão na grama, do "
+                "Monumento ao Expedicionário. É onde a cidade se encontra, e a ideia é que eu seja um pouco isso aqui: um ponto de "
+                "encontro com os dados de Porto Alegre.",
+                "É por causa da Redenção! O Parque Farroupilha, com o Brique, o Expedicionário e todo mundo tomando chimarrão. Queria um "
+                "nome que lembrasse um lugar de encontro da cidade, e é isso que tento ser com os dados."])
         elif RE_QUEM.search(q):
             texto = (f"Eu sou a {NOME}, assistente do InvestPOA. Consulto dados públicos de Porto Alegre, como empresas, população, "
-                     "renda e emprego, bairro por bairro. Sem login, respondo consultas diretas e explico cada indicador; com login, também "
-                     "converso sobre perguntas abertas e faço análises. "
+                     "renda e emprego, bairro por bairro. Respondo consultas diretas e explico cada indicador. "
                      "Em que posso ajudar?")
         elif saudacao:
             oi = saudacao.capitalize() if "bom" in saudacao or "boa" in saudacao else random.choice(["Olá", "Oi"])
@@ -578,6 +604,10 @@ class Roteador:
             if anterior.exige_setor and ctx.get("setor") in self.nomes_setor:
                 params.setor = ctx["setor"]
 
+        if {"mei", "meis", "microempreendedor", "microempreendedores"} & set(q.split()) and (ind is None or score < 1.0):
+            return Resposta(self._texto_glossario("mei"), Camada.CONSULTA, "explicação: mei", sugestoes=self._sugestoes([], params))
+        if params.ocupacao and pede_definicao(q) and any(APELIDOS_GLOSSARIO.get(w, w) in GLOSSARIO for w in q.split()):
+            params.ocupacao = None                           # "porque não usamos MEI" é sobre o termo, não uma profissão
         if params.ocupacao and (ind is None or score < 1.0 or sobra > 0 or ind.id in self.OCUP_IND):
             return self._resposta_ocupacao(q, params)
         if RE_RANK_OCUP.search(q) and RE_OCUP_PAGA.search(q) and (RE_MAIS.search(q) or RE_MENOS.search(q)):
@@ -1455,7 +1485,7 @@ class Roteador:
 
     def _camada2(self, pergunta, usuario_id, params, motivo, aviso: str = "",
                  pode_subir: bool = True) -> Resposta:
-        if usuario_id is None:      # camadas 2 e 3 ficam atrás do login
+        if usuario_id is None or not AVANCADO:      # camadas 2 e 3 ficam atrás do login (e escondidas por ora)
             texto, convida = msg_login(motivo)
             return Resposta(texto, Camada.SEM_RESPOSTA, motivo + "; anônimo", exige_login=convida)
         r = self._chamar(Camada.MODELO_ABERTO, pergunta, params, motivo, aviso)
@@ -1469,7 +1499,7 @@ class Roteador:
     def _escalar(self, pergunta, usuario_id, params, motivo: str, ja_tentou_aberto: bool = False) -> Resposta:
         """Camada 3 (Claude). Sem cota ou se o Claude falhar, desce para a camada 2. Sem login nem chega aqui."""
         aviso = ""
-        if usuario_id is None:
+        if usuario_id is None or not AVANCADO:
             texto, convida = msg_login(motivo)
             return Resposta(texto, Camada.SEM_RESPOSTA, motivo + "; anônimo", exige_login=convida)
         if not self.cota.reservar(usuario_id, Camada.CLAUDE):

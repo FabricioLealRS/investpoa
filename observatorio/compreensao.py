@@ -220,6 +220,7 @@ RE_DEFINICAO = re.compile(
     r"\b(o que (e|eh|sao|significa|significam|quer dizer|querem dizer|mede|conta|seria)|que (e|significa) (o|a|os|as)|"
     r"explica\w*|explique|me explica|como (e|eh|foi|sao) (calculad\w*|feit\w*|medid\w*|contad\w*)|como (se )?calcula\w*|"
     r"como (ler|interpretar|entender)|como (eu )?leio|de onde (vem|veio|vieram|saiu|sai)|qual (a|e a) fonte|fonte d\w*|"
+    r"por ?que (nao |a |o |se )?(\w+ ){0,2}(mediana|media|mei|cnae|cnpj|rais|caged|censo|simples)\b|(mediana|media) (e|eh) (melhor|diferente)|"
     r"definicao|significado|metodologia d\w*|isso (e|significa) (bom|boa|ruim|alt[oa]|baix[oa]|muito|pouco)|e (alt[oa]|baix[oa]|bom|boa|ruim)|"
     r"esta (alt[oa]|baix[oa]|acima|abaixo)|acima da media|abaixo da media|como esta (o|a) \w+)\b")
 # Pedido de explicação com o assunto no meio ("como a remuneração mediana é calculada?"): só detecta; para limpar a
@@ -254,8 +255,7 @@ NOMES_FONTE_DE = {
 GLOSSARIO = {
     "mei": ("MEI (microempreendedor individual)",
             "É o regime mais simples de empresa, para quem fatura até o limite anual da lei e tem no máximo um empregado. "
-            "Nas telas, os MEI são separados por estimativa, pela atividade registrada: parte deles está em atividades típicas de quem "
-            "presta serviço contínuo a uma empresa (possível pejotização), o que não prova nada caso a caso.", ["cnpj"]),
+            "O Invest POA não trata o MEI à parte: as contagens de empresas das telas incluem os MEI, sem separá-los por tipo.", ["cnpj"]),
     "cnae": ("CNAE (Classificação Nacional de Atividades Econômicas)",
              "É o código da atividade principal de cada empresa. As seções (letras, como G = comércio) são as grandes áreas da economia; "
              "o grupo são os 3 primeiros dígitos; a subclasse é a atividade exata. Por bairro, a Rê e as telas usam as seções.", ["cnpj"]),
@@ -270,15 +270,17 @@ GLOSSARIO = {
     "censo": ("Censo Demográfico", "É a contagem da população feita pelo IBGE; os números de moradores, domicílios, renda e idade "
               "são de 2022, sem correção pela inflação.", ["censo"]),
     "simples": ("Simples Nacional", "É o regime de impostos simplificado para micro e pequenas empresas. Nas telas, o Simples aparece "
-                "separado do MEI (que também é optante do Simples).", ["cnpj"]),
+                "separado das demais empresas.", ["cnpj"]),
     "saida": ("Saída do cadastro", "É quando um CNPJ deixa de estar ativo. Pode ser encerramento pedido pela empresa, baixa feita pela "
               "Receita (em geral de empresas já paradas, em lote) ou reorganização. Por isso saída não é o mesmo que fechamento.", ["cnpj"]),
-    "pejotizacao": ("Pejotização", "É quando alguém trabalha de forma contínua para uma empresa, mas como pessoa jurídica (muitas vezes "
-                    "MEI), em vez de ter carteira assinada. As telas só estimam isso pela atividade registrada do MEI.", ["cnpj"]),
+    "mediana": ("Mediana", "É o valor do meio: se você ordenar todos os salários do menor para o maior, a mediana é o que fica "
+                "no centro, com metade das pessoas ganhando menos e metade ganhando mais. Ela é usada no lugar da média porque poucos "
+                "salários muito altos puxam a média para cima e escondem o que a maioria recebe; por isso a mediana mostra melhor o "
+                "salário típico.", ["rais"]),
 }
 APELIDOS_GLOSSARIO = {"microempreendedor": "mei", "microempreendedores": "mei", "meis": "mei", "secao": "cnae", "secoes": "cnae",
                       "subclasse": "cnae", "receita": "cnpj", "cadastro": "cnpj", "ibge": "censo", "baixa": "saida",
-                      "baixas": "saida", "saidas": "saida", "fechamento": "saida", "pj": "pejotizacao"}
+                      "baixas": "saida", "saidas": "saida", "fechamento": "saida"}
 
 
 _STR = r"'(?:[^'\\]|\\.)*'"

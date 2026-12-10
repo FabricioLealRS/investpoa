@@ -1,0 +1,85 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Boletim de conjuntura · InvestPOA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+<link rel="stylesheet" href="{% static 'assistente.css' %}">
+<link rel="stylesheet" href="{% static 'boletim.css' %}">
+</head>
+<body class="pagina boletim-estante">
+{% include 'observatorio/_topo.html' with pagina='boletim' %}
+<main class="conteudo conteudo-painel">
+  <header class="heroi cabecalho-painel"><div class="painel-apresentacao"><div>
+    <h1>Boletim de conjuntura</h1>
+    <p class="intro">Todo mês, um resumo em PDF da economia de Porto Alegre: empregos, empresas e os bairros que você acompanha.</p>
+  </div></div></header>
+
+  <section class="escolha" aria-labelledby="t-escolha">
+    <div class="escolha-texto">
+      <h2 id="t-escolha">Seus bairros</h2>
+      <p>A página 2 de cada boletim é sua: metade para cada bairro que você escolher. Digite o nome para buscar. Vale para as edições abaixo e para as próximas.</p>
+      {% if salvo %}<p class="escolha-ok" role="status">✓ Bairros salvos</p>{% endif %}
+    </div>
+    <form method="post" action="{% url 'boletim_bairros' %}" id="form-bairros" class="escolha-slots" autocomplete="off">{% csrf_token %}
+      {% for s in slots %}
+      <div class="slot{% if s.codigo %} cheio{% endif %}">
+        <div class="slot-forma">{% if s.forma %}{{ s.forma|safe }}{% else %}<span>{{ s.n }}</span>{% endif %}</div>
+        <div class="slot-campo">
+          <label for="bairro-{{ s.n }}">Bairro {{ s.n }}</label>
+          <input type="hidden" name="b" value="{{ s.codigo }}" id="cod-{{ s.n }}">
+          <input type="text" id="bairro-{{ s.n }}" list="lista-bairros" value="{{ s.nome }}" placeholder="Digite o nome do bairro…" data-alvo="cod-{{ s.n }}">
+          <small class="slot-aviso" hidden>Escolha um bairro da lista.</small>
+        </div>
+        {% if s.codigo %}<button type="button" class="slot-x" data-limpar="{{ s.n }}" aria-label="Tirar o bairro {{ s.nome }}">×</button>{% endif %}
+      </div>
+      {% endfor %}
+      <noscript><button type="submit" class="perfil-botao">Salvar</button></noscript>
+    </form>
+    <datalist id="lista-bairros">{% for cod, nome in bairros %}<option value="{{ nome }}" data-cod="{{ cod }}">{% endfor %}</datalist>
+  </section>
+
+  <h2 class="estante-titulo">Edições</h2>
+  {% if cards %}
+  <div class="estante">
+    {% for c in cards %}
+    <article class="edicao">
+      <a class="capa-mini" href="{% url 'boletim_pdf' c.id %}" target="_blank" rel="noopener" aria-label="Abrir o boletim de {{ c.mes }} de {{ c.ano }} em PDF">
+        <span class="capa-mini-mapa" aria-hidden="true">{{ mapa|safe }}</span>
+        <span class="capa-mini-topo"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span>
+        <span class="capa-mini-meio"><small>Boletim de conjuntura</small><strong>{{ c.mes }}</strong><em>{{ c.ano }}</em></span>
+        <span class="capa-mini-logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" alt="Fundo Amanhã" width="954" height="437"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" alt="Prefeitura de Porto Alegre" width="663" height="373"></span>
+        <span class="capa-mini-pe">{% if c.previa %}<i>Prévia</i>{% endif %}PDF</span>
+      </a>
+      <div class="edicao-info"><span>{{ c.sub }}</span>
+        <a href="{% url 'boletim_pdf' c.id %}" target="_blank" rel="noopener">Abrir PDF</a> · <a href="{% url 'boletim_ver' c.id %}">Ver na tela</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}<p class="nota">Ainda não há edições. Assim que os dados forem carregados, a primeira aparece aqui.</p>{% endif %}
+</main>
+{% include 'observatorio/_rodape.html' %}
+<script>
+(function () {
+  var form = document.getElementById('form-bairros');
+  var mapa = {};
+  document.querySelectorAll('#lista-bairros option').forEach(function (o) { mapa[o.value.toLowerCase()] = o.dataset.cod; });
+  form.querySelectorAll('input[type=text]').forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      var alvo = document.getElementById(inp.dataset.alvo), aviso = inp.parentNode.querySelector('.slot-aviso');
+      var v = inp.value.trim().toLowerCase();
+      if (!v) { alvo.value = ''; form.submit(); return; }
+      if (mapa[v]) { aviso.hidden = true; alvo.value = mapa[v]; form.submit(); } else { aviso.hidden = false; }
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.dispatchEvent(new Event('change')); } });
+  });
+  form.querySelectorAll('[data-limpar]').forEach(function (b) {
+    b.addEventListener('click', function () { document.getElementById('cod-' + b.dataset.limpar).value = ''; document.getElementById('bairro-' + b.dataset.limpar).value = ''; form.submit(); });
+  });
+})();
+</script>
+</body>
+</html>

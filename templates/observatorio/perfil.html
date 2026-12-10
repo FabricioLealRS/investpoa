@@ -1,0 +1,71 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Perfil · InvestPOA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+<link rel="stylesheet" href="{% static 'assistente.css' %}">
+</head>
+<body class="pagina perfil-pagina">
+{% include 'observatorio/_topo.html' with pagina='perfil' %}
+<main class="conteudo conteudo-painel">
+  <section class="perfil-hero">
+    <div class="perfil-avatar" aria-hidden="true">{{ inicial }}</div>
+    <div class="perfil-quem">
+      <h1>{{ user.first_name|default:"Seu perfil" }}</h1>
+      <p>{{ user.email }}</p>
+      <p class="perfil-chips">
+        <span>Conta criada em {{ user.date_joined|date:"d/m/Y" }}</span>
+        <span class="{% if perfil.boletim_conjuntura %}on{% endif %}">Boletim {% if perfil.boletim_conjuntura %}ativo{% else %}desligado{% endif %}</span>
+        <span>{{ bairros_perfil|length }} bairro{{ bairros_perfil|length|pluralize }} no boletim</span>
+      </p>
+    </div>
+  </section>
+
+  <form method="post" class="perfil-grade">{% csrf_token %}
+    {% if salvo %}<p class="entrar-ok perfil-ok" role="status">✓ Perfil salvo.</p>{% endif %}
+    {% if pendente %}<p class="perfil-aviso" role="status"><b>Confirme o novo e-mail.</b> Enviamos uma chave para <b>{{ pendente }}</b>. Abra o link que chegou lá em até <b>10 minutos</b>; até lá, seu e-mail continua sendo o atual.{% if aviso %}<br><small>{{ aviso }}</small>{% endif %}</p>{% endif %}
+    {% if email_status == 'ok' %}<p class="entrar-ok perfil-ok" role="status">✓ E-mail trocado. Use o novo para entrar.</p>
+    {% elif email_status == 'expirou' %}<p class="entrar-erro perfil-ok" role="alert">A chave expirou (vale 10 minutos). Peça outra trocando o e-mail abaixo.</p>
+    {% elif email_status == 'ocupado' %}<p class="entrar-erro perfil-ok" role="alert">Esse e-mail já pertence a outra conta.</p>
+    {% elif email_status == 'invalido' %}<p class="entrar-erro perfil-ok" role="alert">Chave inválida ou de outra conta. Peça uma nova trocando o e-mail abaixo.</p>{% endif %}
+
+    <section class="perfil-card">
+      <h2><i>1</i>Seus dados</h2>
+      <label for="id_first_name">Nome</label>{{ form.first_name }}{% for e in form.first_name.errors %}<small class="entrar-erro-campo">{{ e }}</small>{% endfor %}
+      <label for="id_email">E-mail</label>{{ form.email }}{% for e in form.email.errors %}<small class="entrar-erro-campo">{{ e }}</small>{% endfor %}
+      <p class="nota">O e-mail é também o seu acesso. Para trocá-lo, enviamos uma chave ao novo endereço, que vale por 10 minutos.</p>
+    </section>
+
+    <section class="perfil-card">
+      <h2><i>2</i>Segurança</h2>
+      <p>Troque a senha quando quiser. Escolha uma que você não use em outros lugares.</p>
+      <p class="nota">Último acesso: {{ user.last_login|date:"d/m/Y H:i"|default:"–" }}</p>
+      <a class="perfil-botao claro" href="{% url 'mudar_senha' %}">Mudar senha</a>
+    </section>
+
+    <section class="perfil-card">
+      <h2><i>3</i>Bairros do boletim</h2>
+      <p>A página 2 do boletim é dedicada aos bairros que você acompanha.</p>
+      {% if bairros_perfil %}<ul class="perfil-bairros">{% for b in bairros_perfil %}<li><span>{{ b.forma|safe }}</span>{{ b.nome }}</li>{% endfor %}</ul>
+      {% else %}<p class="nota">Nenhum bairro escolhido ainda.</p>{% endif %}
+      <a class="perfil-botao claro" href="{% url 'boletins' %}">{% if bairros_perfil %}Trocar bairros{% else %}Escolher bairros{% endif %}</a>
+    </section>
+
+    <section class="perfil-card">
+      <h2><i>4</i>Seus acordos</h2>
+      <p class="nota">Aceite dos <a href="{% url 'termos' %}">Termos de uso</a> e da <a href="{% url 'privacidade' %}">Política de privacidade</a> em {{ perfil.aceite_termos_em|date:"d/m/Y"|default:"–" }} (versão {{ perfil.versao_termos|default:"–" }}). As escolhas abaixo são opcionais e valem a partir de agora.</p>
+      {% for campo in form %}{% if campo.field.widget.input_type == 'checkbox' %}
+      <label class="interruptor" for="{{ campo.id_for_label }}">{{ campo }}<b class="trilho" aria-hidden="true"></b><span>{{ campo.label }}</span></label>
+      {% endif %}{% endfor %}
+    </section>
+
+    <div class="perfil-rodape"><button type="submit" class="perfil-botao">Salvar alterações</button></div>
+  </form>
+</main>
+{% include 'observatorio/_rodape.html' %}
+</body>
+</html>

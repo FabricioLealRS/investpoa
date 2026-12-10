@@ -1,0 +1,28 @@
+{% load static %}<footer class="rodape-site">
+  <div class="rodape-miolo">
+    <div class="rodape-identidade">
+      <a class="marca" href="{% url 'inicio' %}" aria-label="InvestPOA, início">
+        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
+        <span>Invest<span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
+      </a>
+      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <ul>
+        <li><a href="{% url 'mapa' %}">Mapa dos bairros</a></li>
+        <li><a href="{% url 'bairros' %}">Retrato dos bairros</a></li>
+        <li><a href="{% url 'panorama' %}">Panorama das empresas</a></li>
+        <li><a href="{% url 'emprego' %}">Emprego e renda</a></li>
+        <li><a href="{% url 'setores' %}">Setores</a></li>
+        <li><a href="{% url 'conjuntura' %}">Conjuntura</a></li>
+        <li><a href="{% if user.is_authenticated %}{% url 'boletins' %}{% else %}{% url 'inicio' %}#boletim{% endif %}">Boletim de conjuntura</a></li>
+        <li><a href="{% url 'metodologia' %}">Metodologia</a></li>
+        <li><a href="{% url 'termos' %}">Termos de uso</a></li>
+        <li><a href="{% url 'privacidade' %}">Política de privacidade</a></li>
+        <li><a href="{% url 'inicio' %}#projeto">Sobre o InvestPOA</a></li>
+        <li><a href="{% url 'inicio' %}#fontes">Fontes dos dados</a></li>
+      </ul>
+    </nav>
+    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
+  </div>
+</footer>

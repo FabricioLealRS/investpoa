@@ -1,0 +1,7 @@
+{% extends 'observatorio/_conta_base.html' %}
+{% block titulo %}Boletim{% endblock %}
+{% block h1 %}{% if feito %}Pronto, você não receberá mais o boletim{% else %}Deixar de receber o boletim?{% endif %}{% endblock %}
+{% block intro %}{% if feito %}Sua conta e as demais escolhas continuam como estavam. Para mudar qualquer uma, abra as preferências.{% else %}Confirme para parar de receber o boletim de conjuntura por e-mail. Você pode voltar a assinar quando quiser nas preferências.{% endif %}{% endblock %}
+{% block campos %}{% endblock %}
+{% block botao %}{% if feito %}Ok{% else %}Deixar de receber{% endif %}{% endblock %}
+{% block links %}<a href="{% url \'perfil\' %}" class="conta-secundario">Meu perfil</a>{% endblock %}

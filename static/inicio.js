@@ -10,7 +10,6 @@
     return territorial.bairros.reduce(function (total, bairro) { return total + bairro.est[indice]; }, 0);
   });
   var empresas = serie[ultimo];
-  var mei = territorial.bairros.reduce(function (total, bairro) { return total + bairro.mei[ultimo]; }, 0);
   var meses = emprego.caged && emprego.caged.meses ? emprego.caged.meses : [];
   var saldo12 = meses.slice(-12).reduce(function (t, m) { return t + m[1] - m[2]; }, 0);
 
@@ -26,15 +25,15 @@
     return t;
   }
   var um = M ? M.meses.length - 2 : 0;
-  var ab12 = M ? janela(M.ab, um) : null, enc12 = M ? janela(M.sai_enc, um) : null, meiAb12 = M ? janela(M.mei_ab, um) : null;
+  var ab12 = M ? janela(M.ab, um) : null, enc12 = M ? janela(M.sai_enc, um) : null;
   function sinal(v) { return (v >= 0 ? '+' : '−') + formato.format(Math.abs(v)); }
   function cartao(p, r, t, tom) {
     return '<article class="sinal tom-' + tom + '"><span class="sinal-ico" aria-hidden="true">' + (tom === 'bom' ? '▲' : tom === 'atencao' ? '▼' : '●') + '</span><h3>' + p + '</h3><b class="sinal-resp">' + r + '</b><p>' + t + '</p></article>';
   }
   document.getElementById('numeros-inicio').innerHTML =
     (meses.length >= 12 ? cartao('O que mostra o emprego com carteira?', 'Saldo de ' + sinal(saldo12) + ' vagas em 12 meses', 'Admissões menos desligamentos registrados no CAGED. É um saldo de movimentações, não o total de empregos, e não cobre informais, MEI sem empregado nem estatutários.', 'neutro') : '') +
-    (ab12 !== null && enc12 !== null ? cartao('Quantas empresas abrem e quantas pedem baixa?', formato.format(meiAb12 === null ? ab12 : ab12 - meiAb12) + ' aberturas e ' + formato.format(enc12) + ' baixas pedidas', 'Em 12 meses' + (meiAb12 === null ? ' (as aberturas incluem MEI)' : ', sem contar ' + formato.format(meiAb12) + ' que já nasceram MEI (estimativa pela data de opção)') + '. As duas contagens não são comparáveis: a empresa que para sem pedir baixa só sai do cadastro depois, por ação da Receita, e essas saídas administrativas não entram aqui. Não dá para concluir que abrem mais do que fecham.', 'neutro') : '') +
-    cartao('Quantas empresas há no cadastro?', formato.format(empresas), 'CNPJs ativos de empresas nos ' + formato.format(territorial.bairros.length) + ' bairros, dos quais ' + Math.round(100 * mei / empresas) + '% são MEI. Parte do MEI é trabalho individual por contrato ou plataforma, não negócio com clientes próprios, e empresa parada segue ativa até a Receita agir. É contagem de cadastro, não de negócios em funcionamento. O endereço é o do CNPJ.', 'neutro') +
+    (ab12 !== null && enc12 !== null ? cartao('Quantas empresas abrem e quantas pedem baixa?', formato.format(ab12) + ' aberturas e ' + formato.format(enc12) + ' baixas pedidas', 'Em 12 meses (as aberturas incluem MEI). As duas contagens não são comparáveis: a empresa que para sem pedir baixa só sai do cadastro depois, por ação da Receita, e essas saídas administrativas não entram aqui. Não dá para concluir que abrem mais do que fecham.', 'neutro') : '') +
+    cartao('Quantas empresas há no cadastro?', formato.format(empresas), 'CNPJs ativos de empresas nos ' + formato.format(territorial.bairros.length) + ' bairros, incluindo MEI. Empresa parada segue ativa até a Receita agir. É contagem de cadastro, não de negócios em funcionamento. O endereço é o do CNPJ.', 'neutro') +
     cartao('Quantos empregos formais?', formato.format(emprego.vinculos_ativos), 'Vínculos com carteira ou estatutários ativos em 31/12 (RAIS ' + emprego.ano_rais + '), incluindo a administração pública. Informais e conta própria ficam de fora.', 'neutro');
 
   // Porta de entrada: escolher um ramo ou um bairro e ir direto ao retrato.

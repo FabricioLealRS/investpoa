@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Metodologia · Invest POA</title>
+<title>Metodologia · InvestPOA</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
@@ -19,7 +19,7 @@
       <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
       <div>
         <h1>Metodologia</h1>
-        <p class="intro">O que cada número do Invest POA mede, o que ele não mede e de onde vem. Cadastro de CNPJ é registro administrativo, não pesquisa econômica: por isso separamos empresas de outros cadastros, negócios de prestação de serviço e fechamentos reais de limpezas do cadastro.</p>
+        <p class="intro">O que cada número do InvestPOA mede, o que ele não mede e de onde vem. Cadastro de CNPJ é registro administrativo, não pesquisa econômica: por isso separamos empresas de outros cadastros, negócios de prestação de serviço e fechamentos reais de limpezas do cadastro.</p>
       </div>
     </div>
   </header>
@@ -38,21 +38,19 @@
     <div class="cartao" id="tipos-negocio">
       <h3>Tipos de negócio</h3>
       <ul class="metodo">
-        <li id="tipos-mei"><strong>MEI fora das atividades típicas de serviço a empresas (estimativa pela CNAE):</strong> microempreendedor individual cuja atividade registrada não está na lista abaixo (comércio, alimentação, beleza, reparos, obras e demais). É uma estimativa pela atividade: não prova que o MEI tenha clientes próprios nem que seja um negócio próprio.</li>
-        <li><strong>MEI em atividades típicas de serviço a empresas (estimativa pela CNAE):</strong> MEI em atividades típicas de quem trabalha de forma contínua para um contratante ou por aplicativo. É um indício de possível pejotização (MEI no lugar de um emprego com carteira), não uma certeza: a Receita não informa para quem o MEI trabalha. A lista está abaixo; é uma convenção revisável, não uma afirmação sobre cada CNPJ.</li>
-        <li><strong>Micro e pequenas no Simples:</strong> optantes pelo Simples Nacional que não são MEI.</li>
+        <li><strong>MEI:</strong> as contagens de empresas do painel incluem os MEI e não os separam.</li>
+        <li><strong>Micro e pequenas no Simples:</strong> optantes pelo Simples Nacional.</li>
         <li><strong>Fora do Simples:</strong> empresas médias e grandes, ou que optaram por lucro presumido ou real.</li>
       </ul>
-      <p class="nota">MEI e Simples em cada data vêm das datas de opção e de exclusão. A Receita guarda só o último período de opção de cada empresa: quem entrou e saiu do MEI mais de uma vez aparece só no último período.</p>
+      <p class="nota">O Simples em cada data vem das datas de opção e de exclusão. A Receita guarda só o último período de opção de cada empresa.</p>
     </div>
     <div class="cartao" id="aberturas-saidas">
       <h3>Aberturas, saídas e sobrevivência</h3>
       <ul class="metodo">
         <li><strong>Abertura:</strong> data de início de atividade do estabelecimento.</li>
-        <li><strong>Encerramento declarado:</strong> baixa pedida pela empresa (liquidação voluntária, baixa simplificada de micro e pequena empresa, baixa deferida que aguarda o convênio estadual ou municipal, falência, encerramento de liquidação, óbito do MEI). É o sinal mais limpo de fechamento.</li>
+        <li><strong>Encerramento declarado:</strong> baixa pedida pela empresa (liquidação voluntária, baixa simplificada de micro e pequena empresa, baixa deferida que aguarda o convênio estadual ou municipal, falência, encerramento de liquidação, óbito do empresário individual). É o sinal mais limpo de fechamento.</li>
         <li><strong>Saída administrativa:</strong> baixa de ofício, inaptidão, suspensão ou nulidade. A Receita faz isso em lote, para empresas que já pararam há anos; por isso aparece em picos que não indicam crise.</li>
         <li><strong>Reorganização:</strong> incorporação, fusão, cisão, transpasse ou filial que vira matriz ou é unificada. O negócio continua, com outro CNPJ ou estabelecimento.</li>
-        <li><strong>Saiu do MEI e seguiu ativa:</strong> deixou o MEI e continuou ativa por pelo menos 90 dias. Em geral, cresceu ou mudou de regime.</li>
         <li><strong>Sobrevivência:</strong> parte das empresas abertas em cada ano ainda ativa 1, 2, 3 e 5 anos depois. Saídas administrativas contam como fechamento, então é um piso. Mostrada para a cidade, por setor.</li>
       </ul>
       <p class="nota">O motivo vem da tabela de motivos da Receita. A classificação usa a descrição de cada motivo: termos de encerramento ({{ c.palavras_encerramento|join:", "|lower }}) e de reorganização ({{ c.palavras_reorganizacao|join:", "|lower }}); o resto é saída administrativa. A tabela completa, com o tipo de saída de cada motivo, está no fim da página.</p>
@@ -78,9 +76,9 @@
         <li><strong>Crescimento por ano:</strong> variação média anual das empresas ativas no fim de cada ano, nos cinco últimos anos completos. Só para setores com 30 empresas ou mais no início.</li>
         <li><strong>Sobrevivência do setor:</strong> todas as coortes desde 2019 somadas; mostrada só quando há 20 empresas ou mais que já completaram o prazo. Inclui empresas sem bairro identificado.</li>
         <li><strong>Empregos, empregadores e remuneração:</strong> RAIS, pela atividade do estabelecimento; remuneração mediana só com 30 vínculos ou mais. Empregos por empregador = vínculos ÷ estabelecimentos com algum vínculo.</li>
-        <li id="porte-capital"><strong>Porte e capital social:</strong> porte das empresas ativas do setor (MEI pelas datas de opção; as demais pelo porte declarado à Receita) e capital social mediano declarado, com e sem MEI, só com 30 empresas ou mais. Capital social é o valor do contrato, não o investimento nem o faturamento.</li>
+        <li id="porte-capital"><strong>Porte e capital social:</strong> porte declarado à Receita das empresas ativas do setor e capital social mediano declarado, só com 30 empresas ou mais. Capital social é o valor do contrato, não o investimento nem o faturamento.</li>
         <li id="comparar-bairros"><strong>Comparar bairros no mapa:</strong> até 4 bairros (A a D, cada um com uma cor no mapa e na tabela), com os mesmos indicadores da ficha do bairro e a cidade como referência. Com 3 ou 4 bairros, ▲ e ▼ marcam o maior e o menor valor de cada linha entre os escolhidos; isso descreve, não diz qual bairro é melhor nem onde abrir.</li>
-        <li id="comparar-atividades"><strong>Comparar atividades no mapa:</strong> o mapa aceita até 4 atividades (subclasses da CNAE). Em cada bairro mostra, para cada uma, as empresas ativas com a mesma atividade e as parecidas (mesmo grupo). A tabela lado a lado traz, na cidade, as empresas ativas da subclasse e, do grupo da atividade (3 primeiros dígitos), as empresas ativas, a parte de MEI (com a estimativa de serviço a empresas), as aberturas e os encerramentos declarados do último ano completo, a sobrevivência em 3 anos e os empregos formais: o painel não guarda esses números por subclasse nem por atividade em cada bairro. Atividades do mesmo grupo mostram os mesmos números do grupo. Não há ranking de bairros nem indicação de onde abrir.</li>
+        <li id="comparar-atividades"><strong>Comparar atividades no mapa:</strong> o mapa aceita até 4 atividades (subclasses da CNAE). Em cada bairro mostra, para cada uma, as empresas ativas com a mesma atividade e as parecidas (mesmo grupo). A tabela lado a lado traz, na cidade, as empresas ativas da subclasse e, do grupo da atividade (3 primeiros dígitos), as empresas ativas, as aberturas e os encerramentos declarados do último ano completo, a sobrevivência em 3 anos e os empregos formais: o painel não guarda esses números por subclasse nem por atividade em cada bairro. Atividades do mesmo grupo mostram os mesmos números do grupo. Não há ranking de bairros nem indicação de onde abrir.</li>
         <li><strong>Salário de admissão:</strong> mediana do salário declarado nas admissões com carteira dos últimos 12 meses (CAGED), sem trabalho intermitente e sem valores abaixo de R$ 300 ou acima de R$ 200 mil.</li>
       </ul>
       <p class="nota">Os números descrevem o setor na cidade. Não são recomendação de investimento nem previsão para um negócio em particular.</p>
@@ -91,7 +89,7 @@
         <li><strong>Censo 2022 (IBGE):</strong> cada setor censitário é somado ao bairro do seu código IBGE; só setor sem bairro conhecido é dividido pela área.</li>
         <li><strong>Renda:</strong> renda média do responsável pelo domicílio. É média, então poucos domicílios de renda alta puxam o número para cima.</li>
         <li id="retrato-bairros"><strong>Retrato dos bairros:</strong> idade dos moradores e renda somada dos responsáveis pelos domicílios vêm do Censo 2022; endereços de comércio e serviços, de ensino, de saúde e religiosos vêm do Cadastro Nacional de Endereços para Fins Estatísticos (IBGE), pelo setor censitário. O perfil compara cada indicador com a cidade (cidade = 100) e o movimento de pessoas compara os empregos formais por 100 moradores com a taxa da cidade. Taxas por morador ficam de fora nos bairros com menos de 500 moradores. O retrato descreve o bairro inteiro: sem ruas, endereços ou raios, e sem ranking de onde abrir um negócio.</li>
-        <li><strong>Endereço fiscal:</strong> o bairro de uma empresa é o do endereço no cadastro. MEI costuma registrar a casa do dono; muitas empresas usam o endereço do contador ou de um escritório virtual.</li>
+        <li><strong>Endereço fiscal:</strong> o bairro de uma empresa é o do endereço no cadastro. muitas empresas registram a casa do dono ou usam o endereço do contador ou de um escritório virtual.</li>
       </ul>
     </div>
     <div class="cartao" id="datas-fontes">
@@ -105,14 +103,6 @@
     </div>
   </div>
 
-  <div class="cartao" style="margin-bottom:16px">
-    <h3 id="lista-mei-servico">Atividades consideradas "MEI em atividades típicas de serviço a empresas"</h3>
-    <p class="nota">Subclasses da CNAE. Só o MEI entra nesse grupo; empresas maiores nessas atividades continuam como empresas.</p>
-    <div class="tabela-rolagem"><table class="tab"><thead><tr><th class="esq">CNAE</th><th class="esq">Atividade</th></tr></thead><tbody>
-      {% for codigo, nome in c.mei_servico %}<tr><td class="esq">{{ codigo|slice:":4" }}-{{ codigo|slice:"4:5" }}/{{ codigo|slice:"5:" }}</td><td class="esq">{{ nome }}</td></tr>{% endfor %}
-    </tbody></table></div>
-  </div>
-
   {% if motivos %}
   <div class="cartao" style="margin-bottom:16px">
     <h3 id="motivos">Motivos de situação cadastral da Receita</h3>
@@ -124,36 +114,12 @@
   {% endif %}
 
   <div class="cartao">
-    <h3 id="limites">O que o Invest POA não faz</h3>
+    <h3 id="limites">O que o InvestPOA não faz</h3>
     <p>Só dados públicos e agregados: nenhum CNPJ, nome, endereço ou posição de empresa. O menor recorte é o bairro, e os números são descritivos.</p>
   </div>
 </main>
 
-<footer class="rodape-site">
-  <div class="rodape-miolo">
-    <div class="rodape-identidade">
-      <a class="marca" href="./" aria-label="Invest POA, início">
-        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-      </a>
-      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
-    </div>
-    <nav aria-label="Links do rodapé">
-      <ul>
-        <li><a href="mapa">Mapa dos bairros</a></li>
-        <li><a href="bairros">Retrato dos bairros</a></li>
-        <li><a href="panorama">Panorama das empresas</a></li>
-        <li><a href="emprego">Emprego e renda</a></li>
-        <li><a href="setores">Setores</a></li>
-        <li><a href="conjuntura">Conjuntura</a></li>
-        <li><a href="metodologia">Metodologia</a></li>
-        <li><a href="./#projeto">Sobre o Invest POA</a></li>
-        <li><a href="./#fontes">Fontes dos dados</a></li>
-      </ul>
-    </nav>
-    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
-  </div>
-</footer>
+{% include 'observatorio/_rodape.html' %}
 
 <dialog id="sobre" aria-labelledby="titulo-sobre">
   <h2 id="titulo-sobre">Sobre os dados</h2>

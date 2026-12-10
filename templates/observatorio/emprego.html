@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Emprego e renda · Invest POA</title>
+<title>Emprego e renda · InvestPOA</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
@@ -27,6 +27,8 @@
 
   <section class="sinais" id="sinais" aria-live="polite"></section>
 
+  <p class="fontes-emprego"><strong>Fontes:</strong> <b>RAIS <span class="ano-rais"></span></b>, os empregos formais ativos em 31 de dezembro (um ano só); <b>CAGED</b>, as admissões e os desligamentos com carteira, mês a mês; <b>CNPJ e Censo</b>, só nos cruzamentos por bairro. A remuneração vem da RAIS e o salário de contratação, do CAGED: são bases diferentes e não se comparam diretamente.</p>
+
   <section class="aprofundar" id="aprofundar">
     <div class="aprofundar-cab"><h2>Números, gráficos e tabelas</h2><span>Para quem quer se aprofundar: séries, comparações e tabelas para baixar</span></div>
   <div class="kpis" id="kpis"></div>
@@ -42,8 +44,8 @@
 
   <section id="aba-geral">
     <div class="grade2">
-      <div class="cartao"><h3 data-info="admDeslig">Admissões e desligamentos por mês</h3><p class="nota">Empregos formais (CAGED).</p><div class="g"><canvas id="g-caged"></canvas></div></div>
-      <div class="cartao"><h3 data-info="saldoMes">Saldo de empregos por mês</h3><p class="nota">Admissões menos desligamentos.</p><div class="g"><canvas id="g-saldo"></canvas></div></div>
+      <div class="cartao"><h3 data-info="admDeslig">Admissões e desligamentos por mês</h3><p class="nota">CAGED: empregos formais com carteira, por mês.</p><div class="g"><canvas id="g-caged"></canvas></div></div>
+      <div class="cartao"><h3 data-info="saldoMes">Saldo de empregos por mês</h3><p class="nota">CAGED: admissões menos desligamentos.</p><div class="g"><canvas id="g-saldo"></canvas></div></div>
     </div>
     <div class="cartao"><h3 data-info="tabelaCaged">Números por mês</h3><div class="tabela-rolagem" id="t-caged"></div></div>
     <div class="cartao" id="bloco-ocupacoes" style="margin-top:16px"><h3 data-info="ocupacoes">Ocupações que mais contrataram</h3><p class="nota">Admissões, desligamentos e salário mediano de admissão com carteira por ocupação (CBO 2002), de <span id="periodo-ocupacoes"></span>. O CAGED traz só o código da ocupação; o nome vem do dicionário da CBO 2002 do MTE e o grande grupo, do primeiro dígito. Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem tabela-media" id="t-ocupacoes"></div></div>
@@ -52,12 +54,12 @@
   <section id="aba-bairros" hidden>
     <p class="aviso">Os números por bairro são <strong>estimativas</strong>: o estabelecimento é localizado pelo CEP. Entram só os CEPs que ficam inteiros num bairro, e bairros com poucos estabelecimentos ficam sem valor. A remuneração do bairro é a <strong>esperada</strong> pelas atividades e portes que existem nele (médias da cidade), não o salário pago ali.</p>
     <div class="grade2">
-      <div class="cartao"><h3 data-info="empregosMorador">Polos de emprego</h3><p class="nota">Empregos formais por 100 moradores. Acima de 100, o bairro recebe gente de fora para trabalhar; perto de zero, é um bairro-dormitório. Bairros com menos de 500 moradores ficam de fora.</p><div class="g alto"><canvas id="g-polos"></canvas></div></div>
+      <div class="cartao"><h3 data-info="empregosMorador">Polos de emprego</h3><p class="nota">RAIS e Censo: empregos formais por 100 moradores. Acima de 100, o bairro recebe gente de fora para trabalhar; perto de zero, é um bairro-dormitório. Bairros com menos de 500 moradores ficam de fora.</p><div class="g alto"><canvas id="g-polos"></canvas></div></div>
       <div class="cartao"><h3 data-info="empregosMorador">Empregos por morador no mapa</h3><p class="nota">A mesma medida, para a cidade inteira.</p><div id="mapa-polos" class="mapa-painel"></div></div>
     </div>
     <div class="grade2">
-      <div class="cartao"><h3 data-info="vinculosBairro">Vínculos formais por bairro</h3><p class="nota">Os 20 bairros com mais empregos formais (no local de trabalho).</p><div class="g alto"><canvas id="g-bairros"></canvas></div></div>
-      <div class="cartao"><h3 data-info="remMedia">Remuneração esperada dos empregos</h3><p class="nota">Os 20 bairros com maior remuneração esperada, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
+      <div class="cartao"><h3 data-info="vinculosBairro">Vínculos formais por bairro</h3><p class="nota">RAIS: os 20 bairros com mais empregos formais (no local de trabalho).</p><div class="g alto"><canvas id="g-bairros"></canvas></div></div>
+      <div class="cartao"><h3 data-info="remMedia">Remuneração esperada dos empregos</h3><p class="nota">RAIS: os 20 bairros com maior remuneração esperada, entre os que têm pelo menos 1.000 vínculos.</p><div class="g alto"><canvas id="g-rembairro"></canvas></div></div>
     </div>
     <div class="cartao"><h3 data-info="bairrosEmprego">Bairro a bairro</h3><p class="nota">Clique no título de uma coluna para ordenar.</p><div class="tabela-rolagem" id="t-bairros"></div></div>
     <div class="cartao" id="bloco-massabairro" style="margin-top:16px"><h3 data-info="massaBairro">Massa salarial estimada por bairro</h3><p class="nota">Soma mensal da remuneração esperada dos empregos formais de cada bairro, por seção da CNAE. Só os vínculos localizados pelo CEP; descreve onde estão os salários pagos, não onde moram os trabalhadores.</p><div class="tabela-rolagem tabela-media" id="t-massabairro"></div></div>
@@ -73,9 +75,9 @@
   </section>
 
   <section id="aba-remuneracao" hidden>
-    <div class="cartao" style="margin-bottom:16px"><h3 data-info="remComp">Com e sem a administração pública</h3><p class="nota">Servidores públicos são cerca de um quinto dos vínculos da cidade e ganham, em média, bem mais que o setor privado. Para quem vai contratar, a referência é a linha sem a administração pública.</p><div class="tabela-rolagem" id="t-remcomp"></div></div>
+    <div class="cartao" style="margin-bottom:16px"><h3 data-info="remComp">Com e sem a administração pública</h3><p class="nota">RAIS: servidores públicos são cerca de um quinto dos vínculos da cidade e ganham, em média, bem mais que o setor privado. Para quem vai contratar, a referência é a linha sem a administração pública.</p><div class="tabela-rolagem" id="t-remcomp"></div></div>
     <div class="grade2">
-      <div class="cartao"><h3 data-info="faixasSm">Quanto ganham, em salários mínimos</h3><p class="nota">Remuneração média do ano de cada vínculo.</p><div class="g"><canvas id="g-faixas"></canvas></div></div>
+      <div class="cartao"><h3 data-info="faixasSm">Quanto ganham, em salários mínimos</h3><p class="nota">RAIS: remuneração média do ano de cada vínculo.</p><div class="g"><canvas id="g-faixas"></canvas></div></div>
       <div class="cartao"><h3 data-info="remSexo">Média e mediana por sexo</h3><div class="g"><canvas id="g-remsexo"></canvas></div></div>
       <div class="cartao"><h3 data-info="remTempo">Remuneração média por tempo no emprego</h3><div class="g"><canvas id="g-remtempo"></canvas></div></div>
       <div class="cartao"><h3 data-info="remSetor">Remuneração média por setor</h3><div class="g alto"><canvas id="g-remsetor"></canvas></div></div>
@@ -95,13 +97,13 @@
   <section id="aba-cruzamento" hidden>
     <div class="kpis" id="kpis-cruz"></div>
     <div class="grade2">
-      <div class="cartao"><h3 data-info="cruzEmpresas">Empresas ativas × vínculos formais</h3><p class="nota">Cada ponto é um bairro. Eixos em escala logarítmica.</p><div class="g alto"><canvas id="g-cruz1"></canvas></div></div>
+      <div class="cartao"><h3 data-info="cruzEmpresas">Empresas ativas × vínculos formais</h3><p class="nota">Cadastro de CNPJ e RAIS: cada ponto é um bairro. Eixos em escala logarítmica.</p><div class="g alto"><canvas id="g-cruz1"></canvas></div></div>
       <div class="cartao"><h3 data-info="cruzRenda">Renda dos moradores × remuneração dos empregos</h3><p class="nota">Renda média do responsável pelo domicílio (Censo 2022) e remuneração média estimada dos empregos do bairro (RAIS).</p><div class="g alto"><canvas id="g-cruz2"></canvas></div></div>
     </div>
     <div class="cartao"><h3>Como ler</h3>
       <ul class="metodo">
         <li>A <strong>correlação</strong> vai de −1 a 1: perto de 1, bairros com mais empresas também têm mais empregos formais; perto de 0, uma coisa não explica a outra. É calculada sobre os bairros com dado e é uma estimativa, porque os números de emprego por bairro são estimados.</li>
-        <li><strong>Empresas sem vínculo formal</strong> é a diferença entre os estabelecimentos ativos no cadastro de CNPJ e os estabelecimentos que declararam empregados na RAIS. Boa parte são MEI e negócios sem empregados, mas as duas bases têm datas diferentes, então é só uma ordem de grandeza.</li>
+        <li><strong>Empresas sem vínculo formal</strong> é a diferença entre os estabelecimentos ativos no cadastro de CNPJ e os estabelecimentos que declararam empregados na RAIS. Boa parte são negócios sem empregados, mas as duas bases têm datas diferentes, então é só uma ordem de grandeza.</li>
       </ul></div>
   </section>
 
@@ -111,33 +113,7 @@
   <p class="rodape">Fontes: RAIS <span class="ano-rais"></span> e CAGED (Ministério do Trabalho e Emprego), Cadastro Nacional da Pessoa Jurídica (Receita Federal) e Censo 2022 (IBGE). Dados gerados em <span id="gerado"></span>.</p>
 </main>
 
-<footer class="rodape-site">
-  <div class="rodape-miolo">
-    <div class="rodape-identidade">
-      <a class="marca" href="./" aria-label="Invest POA, início">
-        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-      </a>
-      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
-    </div>
-    <nav aria-label="Links do rodapé">
-      <ul>
-        <li><a href="mapa">Mapa dos bairros</a></li>
-        <li><a href="bairros">Retrato dos bairros</a></li>
-        <li><a href="panorama">Panorama das empresas</a></li>
-        <li><a href="emprego">Emprego e renda</a></li>
-        <li><a href="setores">Setores</a></li>
-        <li><a href="conjuntura">Conjuntura</a></li>
-        <li><a href="metodologia">Metodologia</a></li>
-        <li><a href="termos">Termos de uso</a></li>
-        <li><a href="privacidade">Política de privacidade</a></li>
-        <li><a href="./#projeto">Sobre o Invest POA</a></li>
-        <li><a href="./#fontes">Fontes dos dados</a></li>
-      </ul>
-    </nav>
-    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
-  </div>
-</footer>
+{% include 'observatorio/_rodape.html' %}
 
 <dialog id="sobre" aria-labelledby="titulo-sobre">
   <h2 id="titulo-sobre">Sobre os dados</h2>

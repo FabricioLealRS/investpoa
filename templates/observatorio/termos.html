@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Termos de uso · Invest POA</title>
+<title>Termos de uso · InvestPOA</title>
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
 <link rel="stylesheet" href="{% static 'assistente.css' %}">
@@ -13,11 +13,11 @@
 <main class="conteudo conteudo-painel">
   <header class="heroi cabecalho-painel"><div class="painel-apresentacao"><div>
     <h1>Termos de uso</h1>
-    <p class="intro">Regras para usar o Invest POA e a assistente Rê.</p>
+    <p class="intro">Regras para usar o InvestPOA e a assistente Rê.</p>
   </div></div></header>
   <article class="cartao texto-legal">
-    <h2>1. O que é o Invest POA</h2>
-    <p>O Invest POA é um mapa de Porto Alegre para quem tem ou quer abrir uma empresa. Reúne indicadores agregados por bairro, a partir de fontes públicas, e uma assistente, a Rê, que explica esses indicadores. É realizado pelo Fundo Amanhã em parceria com a Prefeitura de Porto Alegre.</p>
+    <h2>1. O que é o InvestPOA</h2>
+    <p>O InvestPOA é um mapa de Porto Alegre para quem tem ou quer abrir uma empresa. Reúne indicadores agregados por bairro, a partir de fontes públicas, e uma assistente, a Rê, que explica esses indicadores. É realizado pelo Fundo Amanhã em parceria com a Prefeitura de Porto Alegre.</p>
     <h2>2. Uso livre e uso com conta</h2>
     <p>O mapa, os painéis e as consultas diretas aos indicadores são abertos a todos, sem cadastro. A conta dá acesso às respostas e análises da Rê que exigem identificação.</p>
     <h2>3. Sua conta</h2>
@@ -31,15 +31,15 @@
     <ul>
       <li>Os números são descritivos e agregados por bairro. Não identificam empresas, pessoas ou endereços.</li>
       <li>Cadastro de CNPJ é registro administrativo: um CNPJ ativo não garante que o negócio funcione. As definições e os limites estão na <a href="{% url 'metodologia' %}">metodologia</a>.</li>
-      <li>O Invest POA não indica onde abrir um negócio nem prevê o resultado dele. Não é consultoria, recomendação de investimento nem aconselhamento jurídico ou contábil. Decisões de negócio são de quem as toma.</li>
+      <li>O InvestPOA não indica onde abrir um negócio nem prevê o resultado dele. Não é consultoria, recomendação de investimento nem aconselhamento jurídico ou contábil. Decisões de negócio são de quem as toma.</li>
       <li>A Rê é uma assistente automatizada e pode errar ou simplificar. Confira os números nas telas e na metodologia antes de usá-los.</li>
     </ul>
     <h2>5. Uso adequado</h2>
     <p>Não é permitido usar o serviço para coletar dados em massa por meios automatizados sem autorização, tentar identificar empresas ou pessoas a partir dos números, comprometer a segurança do sistema ou usá-lo de forma ilegal.</p>
     <h2>6. Comunicações por e-mail</h2>
-    <p>Ao criar a conta, comunicações, boletim de conjuntura e e-mails de divulgação são escolhas separadas, opcionais e começam desmarcadas. Aceitar os termos não obriga a receber nenhuma delas. Você pode mudar as escolhas a qualquer momento em <a href="{% url 'preferencias' %}">Preferências</a>. Avisos indispensáveis sobre a conta ou sobre mudanças nestes termos podem ser enviados mesmo sem essas escolhas.</p>
+    <p>Ao criar a conta, comunicações, boletim de conjuntura e e-mails de divulgação são escolhas separadas, opcionais e começam desmarcadas. Aceitar os termos não obriga a receber nenhuma delas. Você pode mudar as escolhas a qualquer momento em <a href="{% url 'perfil' %}">Perfil</a>. Avisos indispensáveis sobre a conta ou sobre mudanças nestes termos podem ser enviados mesmo sem essas escolhas.</p>
     <h2>7. Propriedade e fontes</h2>
-    <p>Os dados vêm de fontes públicas, citadas no próprio mapa. O código, o texto e a identidade visual do Invest POA pertencem aos seus realizadores. Você pode citar os números, indicando o Invest POA e a data da edição dos dados.</p>
+    <p>Os dados vêm de fontes públicas, citadas no próprio mapa. O código, o texto e a identidade visual do InvestPOA pertencem aos seus realizadores. Você pode citar os números, indicando o InvestPOA e a data da edição dos dados.</p>
     <h2>8. Disponibilidade e responsabilidade</h2>
     <p>O serviço é oferecido como está, sem garantia de funcionamento contínuo ou de ausência de erros, e pode mudar ou ser interrompido. Na medida permitida em lei, os realizadores não respondem por decisões tomadas com base nas informações exibidas.</p>
     <h2>9. Encerrar a conta</h2>
@@ -49,9 +49,6 @@
     <p class="nota">Versão {{ versao }}.</p>
   </article>
 </main>
-<footer class="rodape"><div class="rodape-miolo">
-  <p class="rodape-realizacao"><a href="{% url 'inicio' %}">Invest POA</a> · <a href="{% url 'termos' %}">Termos de uso</a> · <a href="{% url 'privacidade' %}">Política de privacidade</a> · <a href="{% url 'metodologia' %}">Metodologia</a></p>
-  <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
-</div></footer>
+{% include 'observatorio/_rodape.html' %}
 </body>
 </html>

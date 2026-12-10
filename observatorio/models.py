@@ -253,11 +253,29 @@ class PerfilUsuario(models.Model):
     comunicacoes = models.BooleanField(default=False, help_text='Novidades e avisos sobre o Invest POA.')
     boletim_conjuntura = models.BooleanField(default=False, help_text='Boletim de conjuntura por e-mail.')
     email_marketing = models.BooleanField(default=False, help_text='Divulgação de iniciativas, eventos e convites.')
+    bairro_1 = models.ForeignKey('Bairro', null=True, blank=True, on_delete=models.SET_NULL, related_name='+', help_text='Bairros que aparecem na página 2 do boletim (até dois).')
+    bairro_2 = models.ForeignKey('Bairro', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = 'perfil de usuário'
         verbose_name_plural = 'perfis de usuários'
+
+
+class BoletimEnvio(models.Model):
+    """Uma edição do boletim de conjuntura já enviada (a chave junta as edições de CAGED e CNPJ), para não repetir o envio."""
+    chave = models.CharField(max_length=80, unique=True)
+    assunto = models.CharField(max_length=200)
+    iniciado_em = models.DateTimeField(auto_now_add=True)
+    concluido_em = models.DateTimeField(null=True, blank=True)
+    destinatarios = models.PositiveIntegerField(default=0)
+    falhas = models.PositiveIntegerField(default=0)
+    conteudo = models.JSONField(default=dict, blank=True, help_text='Números e frases enviados, para a página Boletim.')
+
+    class Meta:
+        ordering = ['-iniciado_em']
+        verbose_name = 'envio do boletim'
+        verbose_name_plural = 'envios do boletim'
 
 
 from .models_trabalho import *  # noqa: E402,F401,F403  (tabelas de trabalho da extração)

@@ -1,0 +1,296 @@
+"""Boletim de conjuntura: monta o conteúdo mensal (mesmas contas da página Conjuntura) e envia pela API da Brevo.
+
+Só dados agregados da cidade. O envio vai apenas para quem marcou "boletim de conjuntura" (PerfilUsuario) e o descadastramento
+é nosso (link assinado), porque o consentimento mora neste banco. Variáveis: BREVO_API_KEY, INVESTPOA_BOLETIM_REMETENTE,
+INVESTPOA_BOLETIM_REMETENTE_NOME e INVESTPOA_URL_PUBLICA."""
+import os
+from dataclasses import dataclass
+from html import escape
+
+import requests
+from django.conf import settings
+from django.core import signing
+from django.urls import reverse
+
+from . import models as m
+from . import payloads
+
+MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+SAL = 'boletim-cancelar'
+BREVO_URL = 'https://api.brevo.com/v3/smtp/email'
+
+
+def num(v):
+    return '–' if v is None else f'{round(v):,}'.replace(',', '.')
+
+
+def sinal(v):
+    return '–' if v is None else ('+' if v >= 0 else '−') + num(abs(v))
+
+
+def pct(v):
+    return f'{v:.1f}'.replace('.', ',') + '%'
+
+
+def extenso(mes):
+    a, mm = mes.split('-')
+    return f'{MESES[int(mm) - 1]} de {a}'
+
+
+def soma(lista, fim, tam):
+    if fim - tam + 1 < 0 or fim >= len(lista):
+        return None
+    janela = lista[fim - tam + 1:fim + 1]
+    return None if any(x is None for x in janela) else sum(janela)
+
+
+def variacao(a, b):
+    return None if a is None or not b else 100 * (a / b - 1)
+
+
+@dataclass
+class Boletim:
+    chave: str
+    assunto: str
+    numeros: list      # [(valor, rótulo)]
+    frases: list
+    ref_caged: str
+    ref_cnpj: str
+    cidade: dict = None   # séries para os gráficos
+    bairros: dict = None  # resumo de cada bairro (página 2)
+    envio_id: int = None
+
+    def conteudo(self):
+        return {'numeros': self.numeros, 'frases': self.frases, 'ref_caged': self.ref_caged, 'ref_cnpj': self.ref_cnpj,
+                'cidade': self.cidade, 'bairros': self.bairros}
+
+
+def edicoes():
+    return {e.fonte: e for e in m.EdicaoDados.objects.filter(fonte__in=['caged', 'cnpj'])}
+
+
+def montar():
+    ed = edicoes()
+    if 'caged' not in ed or 'cnpj' not in ed:
+        raise RuntimeError('Faltam as edições do CAGED e/ou do CNPJ carregadas.')
+    E, T = payloads.dados_emprego(), payloads.dados_territorial()
+    meses = E['caged']['meses']
+    if not meses:
+        raise RuntimeError('Sem meses de CAGED.')
+    saldo_mes = [a - d for _, a, d in meses]
+    u = len(meses) - 1
+    s12, s12ant = soma(saldo_mes, u, 12), soma(saldo_mes, u - 12, 12)
+    adm12, des12 = soma([x[1] for x in meses], u, 12), soma([x[2] for x in meses], u, 12)
+    estoque = (E.get('vinculos_ativos') or 0) - (E.get('vinculos_publicos') or 0)
+    M = T.get('mensal') or {}
+    mm = M.get('meses') or []
+    um = len(mm) - 2  # o mês da edição do cadastro costuma vir incompleto
+    g = lambda k, fim: soma(M[k], fim, 12) if M.get(k) else None
+    ab12, ab12ant = g('ab', um), g('ab', um - 12)
+    enc12, enc12ant, adm_saidas = g('sai_enc', um), g('sai_enc', um - 12), g('sai_adm', um)
+
+    setores = sorted(([x[1], x[2] - x[3]] for x in E['caged']['setores_12m']), key=lambda x: -x[1])
+    ref = meses[u][0]
+    numeros = [(sinal(s12), f'saldo de empregos com carteira em 12 meses até {extenso(ref)}'),
+               (num(ab12), f'empresas abertas em 12 meses até {extenso(mm[um])}' if mm and um >= 0 else 'empresas abertas em 12 meses'),
+               (num(enc12), 'encerramentos pedidos pelas empresas em 12 meses'),
+               (sinal(saldo_mes[u]), f'saldo de empregos em {extenso(ref)}')]
+    frases = []
+    if s12 is not None:
+        f = (f'Nos 12 meses até {extenso(ref)}, Porto Alegre {"criou" if s12 >= 0 else "perdeu"} {num(abs(s12))} empregos com carteira '
+             f'({num(adm12)} admissões e {num(des12)} desligamentos)')
+        f += f', {"acima" if s12 >= s12ant else "abaixo"} do saldo dos 12 meses anteriores ({sinal(s12ant)}).' if s12ant is not None else '.'
+        frases.append(f)
+        if estoque:
+            frases.append(f'Isso equivale a {pct(100 * s12 / estoque)} do emprego privado formal da cidade (RAIS {E.get("ano_rais")}).')
+    if len(setores) >= 2:
+        pos = [x for x in setores if x[1] > 0][:2]
+        neg = [x for x in setores if x[1] < 0][-2:][::-1]
+        if pos:
+            frases.append('Quem mais contratou: ' + ' e '.join(f'{x[0].lower()} ({sinal(x[1])})' for x in pos) + '.')
+        if neg:
+            frases.append('Quem mais cortou: ' + ' e '.join(f'{x[0].lower()} ({sinal(x[1])})' for x in neg) + '.')
+    if ab12 is not None and mm and um >= 0:
+        v = variacao(ab12, ab12ant)
+        f = f'Abriram {num(ab12)} empresas nos 12 meses até {extenso(mm[um])}'
+        if v is not None:
+            f += f', {pct(abs(v))} {"a mais" if v >= 0 else "a menos"} que nos 12 meses anteriores'
+        f += '.'
+        frases.append(f)
+    if enc12 is not None and enc12ant is not None:
+        ve = variacao(enc12, enc12ant)
+        frases.append(f'Os encerramentos pedidos pelas próprias empresas somaram {num(enc12)}'
+                      + (f' ({"+" if ve >= 0 else "−"}{pct(abs(ve))} em 12 meses)' if ve is not None else '')
+                      + f'. As saídas administrativas da Receita, que limpam o cadastro de empresas já paradas, foram {num(adm_saidas)}.')
+    chave = f'caged:{ed["caged"].referencia}|cnpj:{ed["cnpj"].referencia}'
+    cidade = {
+        'caged': [[x[0], x[1], x[2]] for x in meses[-36:]],
+        'empresas': {'meses': mm[:um + 1][-24:], 'ab': M['ab'][:um + 1][-24:], 'enc': M['sai_enc'][:um + 1][-24:]} if mm and um >= 0 else None,
+        'setores': [[nome, saldo] for nome, saldo in setores],
+        'estoque': estoque, 'ano_rais': E.get('ano_rais'),
+    }
+    return Boletim(chave, f'Boletim de conjuntura de Porto Alegre · {extenso(ref)}', numeros, frases,
+                   ed['caged'].referencia, ed['cnpj'].referencia, cidade, _bairros(ed['cnpj'].referencia))
+
+
+def _bairros(ref_cnpj):
+    """Resumo de cada bairro para a página 2 (guardado na edição, para a página não mudar depois)."""
+    secoes = {s.letra: s.nome for s in m.Secao.objects.all()}
+    ano_parcial = int(ref_cnpj[:4]) if int(ref_cnpj[5:7]) < 12 else None
+    emprego = {}
+    for e in m.EmpregoBairro.objects.order_by('ano'):
+        emprego[e.bairro_id] = e
+    out = {}
+    for b in m.Bairro.objects.prefetch_related('serie'):
+        serie = [[s.ano, s.ativas, s.aberturas, s.saidas] for s in b.serie.all()]
+        em = emprego.get(b.id)
+        top = sorted((b.secoes or {}).items(), key=lambda kv: -kv[1])[:5]
+        out[b.codigo] = {
+            'nome': b.nome, 'ativas': b.ativas, 'aberturas_12m': b.aberturas_12m, 'populacao': b.populacao, 'renda': b.renda_media,
+            'idade': round(b.idade_media_empresas, 1) if b.idade_media_empresas is not None else None,
+            'vinculos': em.vinculos if em else None, 'rem': em.remuneracao_media if em else None,
+            'serie': serie, 'ano_parcial': ano_parcial, 'setores': [[secoes.get(k, k), v] for k, v in top],
+        }
+    return out
+
+
+def base_url():
+    url = (settings.URL_PUBLICA or '').rstrip('/')
+    if not url:
+        raise RuntimeError('Defina INVESTPOA_URL_PUBLICA: os links do e-mail precisam de endereço completo.')
+    return url
+
+
+def token(usuario):
+    return signing.dumps(usuario.pk, salt=SAL)
+
+
+def usuario_do_token(t):
+    from django.contrib.auth import get_user_model
+    try:
+        return get_user_model().objects.filter(pk=signing.loads(t, salt=SAL)).first()
+    except signing.BadSignature:
+        return None
+
+
+def link_cancelar(usuario):
+    return base_url() + reverse('boletim_cancelar', args=[token(usuario)])
+
+
+def bairros_do(usuario):
+    p = getattr(usuario, 'perfil', None) if usuario and usuario.pk else None
+    return [x.codigo for x in (p.bairro_1, p.bairro_2) if x] if p else []
+
+
+def url_edicao(b):
+    return base_url() + (reverse('boletim_ver', args=[b.envio_id]) if b.envio_id else reverse('boletins'))
+
+
+def html(b, usuario=None):
+    """E-mail: resumo com os números e os bairros da pessoa; o boletim completo, com gráficos, fica na página da edição."""
+    base = base_url()
+    cel = ''.join(
+        f'<td style="width:50%;padding:12px;vertical-align:top"><div style="font:700 26px Arial,sans-serif;color:#0027a2">{escape(v)}</div>'
+        f'<div style="font:13px/1.35 Arial,sans-serif;color:#50607a">{escape(r)}</div></td>' + ('</tr><tr>' if i % 2 else '')
+        for i, (v, r) in enumerate(b.numeros))
+    frases = ''.join(f'<p style="margin:0 0 10px;font:15px/1.5 Arial,sans-serif;color:#182746">{escape(f)}</p>' for f in b.frases[:3])
+    cards = ''
+    for cod in bairros_do(usuario):
+        x = (b.bairros or {}).get(cod)
+        if x:
+            cards += (f'<td style="width:50%;padding:6px;vertical-align:top"><div style="border:1px solid #d8e0ef;border-radius:8px;padding:12px">'
+                      f'<div style="font:700 15px Arial,sans-serif;color:#182746">{escape(x["nome"])}</div>'
+                      f'<div style="font:700 20px Arial,sans-serif;color:#0027a2">{num(x["ativas"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">empresas ativas</div>'
+                      f'<div style="font:700 20px Arial,sans-serif;color:#0027a2;margin-top:6px">{num(x["aberturas_12m"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">abertas em 12 meses</div></div></td>')
+    bloco_bairros = (f'<p style="margin:18px 0 6px;font:700 15px Arial,sans-serif;color:#182746">Seus bairros</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>'
+                     if cards else f'<p style="margin:16px 0;font:14px Arial,sans-serif;color:#50607a">Escolha até dois bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.</p>')
+    saudacao = f'Olá, {escape(usuario.first_name)}.' if usuario and usuario.first_name else 'Olá.'
+    rodape = ''
+    if usuario:
+        rodape = (f'Você recebe este boletim porque pediu ao criar sua conta. <a href="{link_cancelar(usuario)}" style="color:#50607a">Deixar de receber</a> · '
+                  f'<a href="{base}{reverse("perfil")}" style="color:#50607a">Perfil</a> · '
+                  f'<a href="{base}{reverse("privacidade")}" style="color:#50607a">Privacidade</a>')
+    return f'''<!DOCTYPE html><html lang="pt-BR"><body style="margin:0;background:#f3f6fc">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:10px;overflow:hidden">
+<tr><td style="background:#0027a2;padding:22px 24px"><div style="font:700 13px Arial,sans-serif;color:#b7ccfc;letter-spacing:.06em">INVESTPOA</div>
+<div style="font:700 24px Arial,sans-serif;color:#fff">Boletim de conjuntura</div>
+<div style="font:14px Arial,sans-serif;color:#dde7ff">Porto Alegre · {escape(extenso(b.ref_caged))}</div></td></tr>
+<tr><td style="padding:22px 24px"><p style="margin:0 0 14px;font:15px Arial,sans-serif;color:#182746">{saudacao} O que mudou na economia de Porto Alegre:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6effe;border-radius:8px"><tr>{cel}</tr></table>
+<div style="height:16px"></div>{frases}{bloco_bairros}
+<p style="margin:18px 0"><a href="{url_edicao(b)}" style="background:#0027a2;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif;padding:12px 22px;border-radius:8px;display:inline-block">Abrir o boletim completo, com gráficos</a></p>
+<p style="margin:0;font:12px/1.5 Arial,sans-serif;color:#50607a">Fontes: Novo CAGED (Ministério do Trabalho e Emprego, referência {escape(b.ref_caged)}) e cadastro de CNPJ (Receita Federal, edição {escape(b.ref_cnpj)}). Dados agregados; cadastro de CNPJ é registro administrativo, não pesquisa econômica.</p></td></tr>
+<tr><td style="padding:14px 24px;background:#f3f6fc;font:12px/1.5 Arial,sans-serif;color:#50607a">{rodape}<br>InvestPOA · Fundo Amanhã e Prefeitura de Porto Alegre</td></tr>
+</table></td></tr></table></body></html>'''
+
+
+def texto(b, usuario=None):
+    linhas = [b.assunto, ''] + [f'{v}  {r}' for v, r in b.numeros] + [''] + b.frases + ['', f'Boletim completo, com gráficos: {url_edicao(b)}']
+    if usuario:
+        linhas += ['', f'Deixar de receber: {link_cancelar(usuario)}']
+    return '\n'.join(linhas)
+
+
+def destinatarios():
+    return [p.usuario for p in m.PerfilUsuario.objects.filter(boletim_conjuntura=True, usuario__is_active=True).exclude(usuario__email='')
+            .select_related('usuario')]
+
+
+def enviar_um(b, usuario, email=None, remetente=None):
+    """Envia a um destinatário pela Brevo; levanta erro se a Brevo recusar."""
+    from . import envio
+    link = link_cancelar(usuario)
+    envio.enviar(email or usuario.email, usuario.first_name, b.assunto, html(b, usuario), texto(b, usuario),
+                 headers={'List-Unsubscribe': f'<{link}>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'},
+                 tags=['boletim-conjuntura'], remetente=remetente)
+
+
+def contexto(c, codigos):
+    """Tudo que a página da edição precisa: gráficos da cidade (página 1) e dos bairros escolhidos (página 2)."""
+    from . import boletim_visual as v
+    cid = c.get('cidade') or {}
+    ctx = {'c': c, 'g_saldo': '', 'g_empresas': '', 'g_setores': '', 'mapa_capa': v.mapa(cor_base='#ffffff2e', contorno='#ffffff40')}
+    cg = cid.get('caged') or []
+    if cg:
+        saldo = [a - d for _, a, d in cg]
+        s12 = [soma(saldo, i, 12) for i in range(len(saldo))]
+        rot = [v.mes_rotulo(x[0]) for x in cg][-24:]
+        ctx['g_saldo'] = v.linha_area(rot, [('Saldo do mês', saldo[-24:], v.CLARO, False), ('Saldo em 12 meses', s12[-24:], v.AZUL, True)], passo_rotulo=4, w=360, h=215)
+    e = cid.get('empresas')
+    if e:
+        ctx['g_empresas'] = v.barras([v.mes_rotulo(x) for x in e['meses']], [('Aberturas', e['ab'], v.AZUL2), ('Encerramentos', e['enc'], v.VERM)], passo_rotulo=4, w=360, h=215)
+    st = cid.get('setores') or []
+    if st:
+        pos = [x for x in st if x[1] > 0][:5]
+        neg = [x for x in st if x[1] < 0][-4:]
+        ctx['g_setores'] = v.barras_div([(_curto_setor(nome), s) for nome, s in pos + neg])
+    paginas = []
+    for cod in codigos[:2]:
+        x = (c.get('bairros') or {}).get(cod)
+        if not x:
+            continue
+        serie = x['serie']
+        ano_p = x.get('ano_parcial')
+        anos = [s[0] for s in serie]
+        completos = [s for s in serie if s[0] != ano_p]
+        d = dict(x, codigo=cod, forma=v.forma(cod), mapa=v.mapa([cod], classe='mapa-mini'))
+        d['g_estoque'] = v.linha_area([str(s[0]) for s in serie], [('Empresas ativas', [s[1] for s in serie], v.AZUL, True)], w=360, h=122, passo_rotulo=2)
+        d['g_fluxo'] = v.barras([str(s[0]) for s in completos], [('Aberturas', [s[2] for s in completos], v.AZUL2), ('Saídas', [s[3] for s in completos], v.VERM)], w=360, h=122, passo_rotulo=2)
+        d['g_setores'] = v.barras_h([(_curto_setor(nome), n_) for nome, n_ in x['setores'][:3]], w=640, linha=20)
+        saldo_ano = completos[-1][2] - completos[-1][3] if completos else None
+        d['saldo_ano'] = saldo_ano
+        d['ano_saldo'] = completos[-1][0] if completos else None
+        d.update(f_pop=num(x['populacao']) if x.get('populacao') else None, f_ativas=num(x['ativas']), f_ab12=num(x['aberturas_12m']),
+                 f_vinc=num(x['vinculos']) if x.get('vinculos') else None, f_renda=num(x['renda']) if x.get('renda') else None,
+                 f_saldo=sinal(saldo_ano) if saldo_ano is not None else None,
+                 f_idade=str(x['idade']).replace('.', ',') if x.get('idade') is not None else None)
+        d['por_mil'] = round(1000 * x['ativas'] / x['populacao']) if x.get('ativas') and x.get('populacao') else None
+        paginas.append(d)
+    ctx['bairros'] = paginas
+    ctx['faltam'] = range(2 - len(paginas))
+    return ctx
+
+
+def _curto_setor(nome):
+    return nome if len(nome) <= 32 else nome[:31].rstrip(' ,') + '…'

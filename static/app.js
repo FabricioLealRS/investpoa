@@ -32,18 +32,15 @@
   function valorNovo(b, chave, i) { return b[chave] && b[chave][i] !== null && b[chave][i] !== undefined ? b[chave][i] : null; }
   function medidasEmpresas(lista) {
     var est = new Array(N).fill(0), ab = new Array(N).fill(0), sai = new Array(N).fill(0);
-    var mei = 0, sn = 0, meiSrv = null, enc = null, idade = [0, 0, 0, 0];
+    var sn = 0, enc = null, idade = [0, 0, 0, 0];
     lista.forEach(function (b) {
       for (var i = 0; i < N; i++) { est[i] += b.est[i]; ab[i] += b.ab[i]; sai[i] += b.sai[i]; }
-      mei += b.mei[ULT]; sn += b.sn[ULT];
-      var v = valorNovo(b, 'mei_srv', ULT); if (v !== null) meiSrv = (meiSrv || 0) + v;
+      sn += b.sn[ULT];
       var e = valorNovo(b, 'sai_enc', COMPLETO); if (e !== null) enc = (enc || 0) + e;
       for (var k = 0; k < 4; k++) idade[k] += b.idade[k];
     });
     return {
-      mei: pctDe(mei, est[ULT]), simples: pctDe(sn, est[ULT]), idade: idade,
-      meiServico: meiSrv === null ? null : pctDe(meiSrv, est[ULT]),
-      meiNegocio: meiSrv === null ? null : pctDe(mei - meiSrv, est[ULT]),
+      simples: pctDe(sn, est[ULT]), idade: idade,
       cresc: est[I22] > 0 ? 100 * (Math.pow(est[COMPLETO] / est[I22], 1 / (COMPLETO - I22)) - 1) : null,
       saldo: ab[COMPLETO] - sai[COMPLETO], ab: ab[COMPLETO], sai: sai[COMPLETO],
       encerramentos: enc, taxaEnc: enc === null || !est[COMPLETO - 1] ? null : 100 * enc / est[COMPLETO - 1]
@@ -67,11 +64,7 @@
     { id: 'aberturas', rotulo: 'Aberturas nos últimos 12 meses', fmt: function (v) { return fmt.format(v); } },
     { id: 'idadeMedia', rotulo: 'Idade média das empresas', fmt: function (v) { return fmt1.format(v) + ' anos'; },
       cidade: function () { return fmt1.format(R.idade_media_empresas_cidade) + ' anos'; } },
-    { id: 'meiNegocio', rotulo: 'MEI fora das atividades de serviço a empresas (estimativa)', fmt: function (v) { return fmt1.format(v) + '%'; },
-      cidade: function () { return cidadeEmp.meiNegocio === null ? '–' : fmt1.format(cidadeEmp.meiNegocio) + '%'; } },
-    { id: 'meiServico', rotulo: 'MEI em atividades de serviço a empresas (estimativa)', fmt: function (v) { return fmt1.format(v) + '%'; },
-      cidade: function () { return cidadeEmp.meiServico === null ? '–' : fmt1.format(cidadeEmp.meiServico) + '%'; } },
-    { id: 'simples', rotulo: 'Micro e pequenas no Simples (fora o MEI)', fmt: function (v) { return fmt1.format(v) + '%'; },
+    { id: 'simples', rotulo: 'Micro e pequenas no Simples', fmt: function (v) { return fmt1.format(v) + '%'; },
       cidade: function () { return fmt1.format(cidadeEmp.simples) + '%'; } },
     { id: 'cresc', rotulo: 'Crescimento médio das empresas por ano (' + T.anos[I22] + ' a ' + T.anos[COMPLETO] + ')', fmt: function (v) { return fmt1.format(v) + '%'; },
       cidade: function () { return fmt1.format(cidadeEmp.cresc) + '%'; } },
@@ -326,8 +319,6 @@
     empresasMil: { rotulo: 'Empresas por mil moradores', valor: function (p) { return p.populacao ? 1000 * p.ativas / p.populacao : null; }, fmt: function (v) { return fmt1.format(v); } },
     idadeMedia: { rotulo: 'Idade média das empresas', valor: function (p) { return p.idade_media_empresas; }, fmt: function (v) { return fmt1.format(v) + ' anos'; } },
     ativas: { rotulo: 'Empresas ativas', valor: function (p) { return p.ativas; }, fmt: function (v) { return fmt.format(v); } },
-    meiNegocio: { rotulo: '% MEI fora das atividades de serviço a empresas (estimativa)', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).meiNegocio : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
-    meiServico: { rotulo: '% MEI em atividades de serviço a empresas (estimativa)', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).meiServico : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
     simples: { rotulo: '% micro e pequenas no Simples', valor: function (p) { return terr[p.codigo] ? medidasEmpresas([terr[p.codigo]]).simples : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
     cresc: { rotulo: 'Crescimento médio por ano desde ' + T.anos[I22], valor: function (p) { return terr[p.codigo] && terr[p.codigo].est[ULT] >= 30 ? medidasEmpresas([terr[p.codigo]]).cresc : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
     taxaEnc: { rotulo: 'Encerramentos declarados (% das empresas)', valor: function (p) { return terr[p.codigo] && terr[p.codigo].est[ULT] >= 30 ? medidasEmpresas([terr[p.codigo]]).taxaEnc : null; }, fmt: function (v) { return fmt1.format(v) + '%'; } },
@@ -338,8 +329,7 @@
   var seletorCor = document.getElementById('colorir');
   [['empresasMil', 'Empresas por mil moradores'], ['densidade', 'Moradores por km²'],
    ['ativas', 'Empresas ativas'], ['idadeMedia', 'Idade média das empresas'], ['cresc', 'Crescimento médio por ano'],
-   ['taxaEnc', 'Encerramentos declarados (% das empresas)'], ['meiNegocio', '% MEI fora das atividades de serviço a empresas (estimativa)'],
-   ['meiServico', '% MEI em atividades de serviço a empresas (estimativa)'], ['simples', '% micro e pequenas no Simples'],
+   ['taxaEnc', 'Encerramentos declarados (% das empresas)'], ['simples', '% micro e pequenas no Simples'],
    ['empregosMorador', 'Empregos formais por 100 moradores'], ['remMedia', 'Remuneração esperada dos empregos'], ['nenhum', 'Sem cores']].forEach(function (o) {
     var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; seletorCor.appendChild(op);
   });
@@ -465,7 +455,7 @@
     var te = terr[b.codigo], tr = medidasTrabalho(b.codigo);
     if (te) {
       var me = medidasEmpresas([te]);
-      m.mei = me.mei; m.meiNegocio = me.meiNegocio; m.meiServico = me.meiServico; m.simples = me.simples;
+      m.emp = true; m.simples = me.simples;
       m.cresc = te.est[I22] > 0 ? me.cresc : null; m.saldo = me.saldo; m.taxaEnc = me.taxaEnc; m.encerramentos = me.encerramentos;
       m.ab = me.ab; m.sai = me.sai; m.faixasIdade = me.idade;
     }
@@ -530,16 +520,16 @@
     }
     if (m.empresasMil !== null && m.empresasMil !== undefined) {
       itens.push({ p: 'Quantas empresas há por morador?', r: fmt1.format(m.empresasMil) + ' por mil moradores',
-        t: 'Cidade: ' + fmt1.format(cidMil) + '. Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá, e parte dos CNPJs usa o endereço do contador ou de casa. Conta empresas ativas no cadastro, com MEI.', tom: 'neutro', i: 'empresasMil' });
+        t: 'Cidade: ' + fmt1.format(cidMil) + '. Bairro de comércio e escritórios tem muita empresa por morador sem que isso diga algo sobre quem mora lá, e parte dos CNPJs usa o endereço do contador ou de casa. Conta empresas ativas no cadastro (inclui MEI).', tom: 'neutro', i: 'empresasMil' });
     }
     if (m.cresc !== null && m.cresc !== undefined && cidadeEmp.cresc !== null) {
-      itens.push({ p: 'Como variou o número de empresas no cadastro?', r: fmt1.format(m.cresc) + '% ao ano, contando o MEI',
-        t: 'Média anual das empresas ativas no cadastro desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.' + (m.meiNegocio !== null && m.meiNegocio !== undefined && m.meiServico !== null && m.meiServico !== undefined ? ' Pela atividade (estimativa): ' + fmt1.format(m.meiNegocio) + '% são MEI fora de serviço a empresas e ' + fmt1.format(m.meiServico) + '% são MEI em serviço a empresas, indício de possível pejotização, não certeza.' : ' Nem todo MEI é negócio próprio.') + ' É variação do cadastro, não da atividade: empresa parada segue ativa até a Receita agir.', tom: 'neutro', i: 'cresc' });
+      itens.push({ p: 'Como variou o número de empresas no cadastro?', r: fmt1.format(m.cresc) + '% ao ano',
+        t: 'Média anual das empresas ativas no cadastro desde ' + T.anos[I22] + '. Cidade: ' + fmt1.format(cidadeEmp.cresc) + '%.' + '' + ' É variação do cadastro, não da atividade: empresa parada segue ativa até a Receita agir.', tom: 'neutro', i: 'cresc' });
     }
     if (m.aberturas !== null && m.aberturas !== undefined && m.pop) {
       var ab = 1000 * m.aberturas / m.pop, abCid = 1000 * soma(T.bairros.map(function (b) { return b.ab ? b.ab[b.ab.length - 1] : 0; })) / popCidade;
       itens.push({ p: 'Quantos CNPJs abriram por aqui?', r: fmt.format(m.aberturas) + ' aberturas em 12 meses',
-        t: fmt1.format(ab) + ' por mil moradores. Aberturas de CNPJ, com MEI: o MEI costuma registrar o endereço de casa e parte dele é trabalho individual, não negócio no bairro.', tom: 'neutro', i: 'aberturas' });
+        t: fmt1.format(ab) + ' por mil moradores. Aberturas de CNPJ, incluindo MEI; muitos registram o endereço de casa.', tom: 'neutro', i: 'aberturas' });
     }
     if (!itens.length) return '';
     return '<section class="sinais"><h2 class="sinais-titulo">Em resumo</h2><div class="sinais-grade">' + itens.map(function (x) {
@@ -566,13 +556,11 @@
     h += cartao('Setores com mais empresas' + info('secoes'), listaHtml(maiores(m.secoes, 6).map(function (p) { return [D.secoes[p[0]] || 'Não informado', p[1]]; }), m.empresas));
     h += cartao('Atividades mais comuns' + info('atividades'), listaHtml(m.atividades.map(function (p) { return [nomeCnae(p[0]), p[1]]; }), m.empresas));
     h += cartao('Empresas por porte' + info('portes'), portesHtml(m.portes, m.empresas));
-    if (m.mei !== undefined) {
+    if (m.emp) {
       h += cartao('Idade das empresas' + info('idades'), listaHtml(ROTULO_IDADE.map(function (r, i) { return [r, m.faixasIdade[i]]; }), m.empresas));
-      h += cartao('Tipos de negócio' + info('tipos'), '<div class="numeros tres">' + numeroInd(m, 'meiNegocio', true) + numeroInd(m, 'meiServico', true) + numeroInd(m, 'simples', true) + '</div>');
+      h += cartao('Micro e pequenas no Simples' + info('tipos'), '<div class="numeros">' + numeroInd(m, 'simples', true) + '</div>');
       h += cartao('Crescimento e fechamentos', '<div class="numeros tres">' + numeroInd(m, 'cresc', true) + numeroInd(m, 'taxaEnc', true) + numeroInd(m, 'saldo', true) + '</div>' +
         '<p class="nota">' + fmt.format(m.ab) + ' aberturas e ' + (m.encerramentos === null || m.encerramentos === undefined ? '–' : fmt.format(m.encerramentos)) + ' encerramentos declarados em ' + T.anos[COMPLETO] + info('encerramentos') + '</p>');
-      if (m.meiServico === null) notas += '<p class="nota">A separação dos MEI aparece depois da próxima atualização do cadastro (hoje, ' + fmt1.format(m.mei) + '% das empresas do bairro são MEI).</p>';
-      else notas += '<p class="nota">A separação dos MEI é uma estimativa pela atividade (CNAE): vendedores, apoio administrativo, TI, treinamento e trabalho por aplicativo contam como serviço a empresas, um indício de possível pejotização, não uma certeza; o restante não prova negócio próprio. <a href="metodologia#tipos-mei">Como separamos</a>.</p>';
       notas += '<p class="nota">Encerramento declarado é a baixa pedida pela empresa. O saldo do cadastro inclui também as baixas e inaptidões feitas pela Receita em lote, que chegam anos depois de o negócio parar.</p>';
     }
     h += blocoTrabalho(m);
@@ -787,7 +775,7 @@
   });
 
   // ------------------------------------------------------------------ atividades lado a lado, na cidade
-  // Empresas da subclasse: soma dos bairros (dados do mapa). Aberturas, encerramentos, MEI, sobrevivência e empregos existem
+  // Empresas da subclasse: soma dos bairros (dados do mapa). Aberturas, encerramentos, sobrevivência e empregos existem
   // só por grupo da CNAE (3 primeiros dígitos), no arquivo de setores, carregado quando a primeira atividade é escolhida.
   var setoresEstado = window.SETORES ? 'ok' : null, aoCarregarSetores = [];
   function carregarSetores(cb) {
@@ -824,8 +812,6 @@
     var enc = g.enc ? g.enc[iC] : null;
     return {
       ativas: at,
-      mei: at && g.mei !== null && g.mei !== undefined ? 100 * g.mei / at : null,
-      meiSrv: at && g.mei_srv !== null && g.mei_srv !== undefined ? 100 * g.mei_srv / at : null,
       aberturas: g.ab ? g.ab[iC] : null,
       encerramentos: enc,
       taxaEnc: enc !== null && enc !== undefined && g.est[iC - 1] ? 100 * enc / g.est[iC - 1] : null,
@@ -835,14 +821,13 @@
   }
   function cidadeSetores(S) {
     var nA = S.anos.length, H = S.horizontes;
-    var c = { est: new Array(nA).fill(0), ab: new Array(nA).fill(0), enc: new Array(nA).fill(0), mei: 0, mei_srv: 0,
+    var c = { est: new Array(nA).fill(0), ab: new Array(nA).fill(0), enc: new Array(nA).fill(0),
               sv: { '0': new Array(2 * H.length).fill(0), '1': new Array(2 * H.length).fill(0) }, rais: [0] };
     Object.keys(S.grupos).forEach(function (k) {
       var g = S.grupos[k];
       g.est.forEach(function (x, i) { c.est[i] += x || 0; });
       (g.ab || []).forEach(function (x, i) { c.ab[i] += x || 0; });
       (g.enc || []).forEach(function (x, i) { c.enc[i] += x || 0; });
-      c.mei += g.mei || 0; c.mei_srv += g.mei_srv || 0;
       ['0', '1'].forEach(function (k2) { if (g.sv && g.sv[k2]) g.sv[k2].forEach(function (x, i) { c.sv[k2][i] += x || 0; }); });
       if (g.rais) c.rais[0] += g.rais[0] || 0;
     });
@@ -875,9 +860,6 @@
       h += linha('Grupo', 'atvGrupo', function (x) { return x.g ? esc(x.c.slice(0, 3) + ' ' + x.g.n) : esc(x.c.slice(0, 3)) + ' (sem informação)'; }, '');
       function g(fn) { return function (x) { return x.mg ? fn(x.mg) : '–'; }; }
       h += linha('Empresas ativas do grupo', 'setorAtivas', g(function (m) { return num(m.ativas); }), num(cid.ativas));
-      h += linha('Parte de MEI <small>(em serviço a empresas, estimativa pela CNAE)</small>', 'mei',
-        g(function (m) { return pct(m.mei) + (m.meiSrv === null ? '' : ' <small>(' + pct(m.meiSrv) + ')</small>'); }),
-        pct(cid.mei) + (cid.meiSrv === null ? '' : ' <small>(' + pct(cid.meiSrv) + ')</small>'));
       h += linha('Aberturas em ' + anoC, 'atvAberturas', g(function (m) { return num(m.aberturas); }), num(cid.aberturas));
       h += linha('Encerramentos declarados em ' + anoC, 'atvEncerramentos',
         g(function (m) { return num(m.encerramentos) + (m.taxaEnc === null ? '' : ' <small>(' + pct(m.taxaEnc) + ')</small>'); }),
@@ -889,7 +871,7 @@
     }
     h += '</tbody></table>';
     document.getElementById('tabela-comparar-atividades').innerHTML = h;
-    var notas = '<p class="nota">Por subclasse, o mapa tem só o número de empresas ativas (com bairro identificado). Aberturas, encerramentos, MEI, sobrevivência e empregos vêm do grupo da CNAE na cidade inteira: atividades do mesmo grupo mostram os mesmos números.</p>';
+    var notas = '<p class="nota">Por subclasse, o mapa tem só o número de empresas ativas (com bairro identificado). Aberturas, encerramentos, sobrevivência e empregos vêm do grupo da CNAE na cidade inteira: atividades do mesmo grupo mostram os mesmos números.</p>';
     var porGrupo = {};
     escolhidas.forEach(function (c, i) { (porGrupo[c.slice(0, 3)] = porGrupo[c.slice(0, 3)] || []).push(i + 1); });
     Object.keys(porGrupo).forEach(function (k) {

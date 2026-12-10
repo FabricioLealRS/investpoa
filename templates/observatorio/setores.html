@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Setores · Invest POA</title>
+<title>Setores · InvestPOA</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
@@ -50,10 +50,10 @@
   <div class="grade2">
     <div class="cartao"><h3 data-info="setorEstoque">Empresas ativas no fim de cada ano</h3><p class="nota">Estoque do setor; o último ponto é a edição mais recente do cadastro.</p><div class="g"><canvas id="g-estoque"></canvas></div></div>
     <div class="cartao"><h3 data-info="setorFluxo">Aberturas e encerramentos por ano</h3><p class="nota">Encerramento pedido pela empresa e saída administrativa (baixa de ofício, inaptidão, suspensão) aparecem separados.</p><div class="g"><canvas id="g-fluxo"></canvas></div></div>
-    <div class="cartao"><h3 data-info="setorSobrev">Quantas sobrevivem</h3><p class="nota">De cada 100 empresas abertas desde 2019, quantas seguiam ativas 1, 2, 3 e 5 anos depois, separando quem abriu como MEI. Linha tracejada: a cidade.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
+    <div class="cartao"><h3 data-info="setorSobrev">Quantas sobrevivem</h3><p class="nota">De cada 100 empresas abertas desde 2019, quantas seguiam ativas 1, 2, 3 e 5 anos depois. Linha tracejada: a cidade.</p><div class="g"><canvas id="g-sobrev"></canvas></div></div>
     <div class="cartao"><h3 data-info="setorMapa">Onde o setor está</h3><p class="nota">Empresas do setor por mil moradores em cada bairro. Bairros de comércio e escritórios, com poucos moradores, aparecem com números altos.</p><div id="mapa-setor" class="mapa-painel"></div></div>
   </div>
-  <div class="cartao" style="margin-bottom:16px"><h3 data-info="setorPorte">Porte das empresas do setor</h3><p class="nota">Empresas ativas por porte, em % do setor e da cidade. MEI pelas datas de opção; os demais pelo porte declarado à Receita. <span id="nota-porte"></span></p><div class="g baixo"><canvas id="g-porte"></canvas></div></div>
+  <div class="cartao" style="margin-bottom:16px"><h3 data-info="setorPorte">Porte das empresas do setor</h3><p class="nota">Empresas ativas por porte, em % do setor e da cidade. Porte declarado à Receita. <span id="nota-porte"></span></p><div class="g baixo"><canvas id="g-porte"></canvas></div></div>
   <div class="cartao"><h3 data-info="setorBairros">Bairros com mais empresas do setor</h3><p class="nota">Clique no título de uma coluna para ordenar e no nome do bairro para ver o retrato dele.</p><div class="tabela-rolagem tabela-media" id="t-bairros"></div></div>
 
   <section class="comparar-setores" aria-labelledby="titulo-comparar">
@@ -73,31 +73,7 @@
   <p class="rodape">Fontes: Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>; RAIS <span id="ano-rais"></span> e Novo CAGED (Ministério do Trabalho e Emprego); Censo 2022 (IBGE); classificação de atividades CNAE 2.0 (IBGE). Dados gerados em <span id="gerado"></span>.</p>
 </main>
 
-<footer class="rodape-site">
-  <div class="rodape-miolo">
-    <div class="rodape-identidade">
-      <a class="marca" href="./" aria-label="Invest POA, início">
-        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-      </a>
-      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
-    </div>
-    <nav aria-label="Links do rodapé">
-      <ul>
-        <li><a href="mapa">Mapa dos bairros</a></li>
-        <li><a href="bairros">Retrato dos bairros</a></li>
-        <li><a href="panorama">Panorama das empresas</a></li>
-        <li><a href="emprego">Emprego e renda</a></li>
-        <li><a href="setores">Setores</a></li>
-        <li><a href="conjuntura">Conjuntura</a></li>
-        <li><a href="metodologia">Metodologia</a></li>
-        <li><a href="./#projeto">Sobre o Invest POA</a></li>
-        <li><a href="./#fontes">Fontes dos dados</a></li>
-      </ul>
-    </nav>
-    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
-  </div>
-</footer>
+{% include 'observatorio/_rodape.html' %}
 
 <dialog id="sobre" aria-labelledby="titulo-sobre">
   <h2 id="titulo-sobre">Sobre os dados</h2>

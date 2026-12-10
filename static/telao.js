@@ -1,4 +1,4 @@
-// Telão 24h: vitrine do Invest POA para quem tem ou quer abrir uma empresa. Sempre em movimento; quem passa pode escolher assunto, atividade ou bairro,
+// Telão 24h: vitrine do InvestPOA para quem tem ou quer abrir uma empresa. Sempre em movimento; quem passa pode escolher assunto, atividade ou bairro,
 // e o convite para acessar (QR code e endereço) fica sempre à vista.
 // Só dados agregados por bairro (mesmas fontes das outras páginas). Dado ausente aparece como "sem informação", nunca como zero.
 // Parâmetros opcionais na URL: ?cena=<segundos por cena> ?espera=<segundos até voltar ao automático>
@@ -453,7 +453,7 @@
         var t = totAtiv[c], tam = 1 + .3 * (t / totAtiv[ATIVS[0]]);
         return '<span class="bolha" style="left:' + SLOTS[i][0] + '%;top:' + SLOTS[i][1] + '%;--tam:' + tam.toFixed(2) + ';--d:' + (i * .25).toFixed(2) + 's;--f:' + (5 + (i * 7 % 4)) + 's"><b>' + num(t) + '</b>' + esc(nomeAtiv(c)) + '</span>';
       }).join('');
-      return '<div class="cena-titulo"><div class="bolhas" aria-hidden="true">' + bolhas + '</div><small>Invest POA · Observatório Econômico</small><h1>Porto Alegre <em><span class="digita">empreende.</span><i class="cursor"></i></em></h1>' +
+      return '<div class="cena-titulo"><div class="bolhas" aria-hidden="true">' + bolhas + '</div><small>InvestPOA · Observatório Econômico</small><h1>Porto Alegre <em><span class="digita">empreende.</span><i class="cursor"></i></em></h1>' +
         '<p class="chamada">Setores que crescem, quantas empresas sobrevivem, quanto se paga e como andam os bairros: os dados públicos que investidores e empreendedores olham antes de decidir.</p>' +
         '<p class="inst">Uma iniciativa do <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong></p></div>';
     },
@@ -528,7 +528,7 @@
       var itens = [['mapa', 'Mapa dos bairros', 'Veja onde estão as empresas do seu ramo e compare bairros lado a lado.'], ['bairros', 'Retrato dos bairros', 'Moradores, renda, idade e empregos de cada bairro, sempre comparados com a cidade.'],
         ['panorama', 'Empresas', 'Empresas ativas, aberturas e porte, ano a ano.'], ['emprego', 'Emprego e renda', 'Vínculos formais, salários e contratações.'],
         ['setores', 'Setores', 'Como cada atividade da economia evoluiu e onde ela está.'], ['conjuntura', 'Conjuntura', 'O momento da economia da cidade.']];
-      return titulo('Para quem tem ou quer abrir uma empresa', 'Tudo isso, e mais, no <em>Invest POA</em>') + '<div class="recursos">' + itens.map(function (x, i) {
+      return titulo('Para quem tem ou quer abrir uma empresa', 'Tudo isso, e mais, no <em>InvestPOA</em>') + '<div class="recursos">' + itens.map(function (x, i) {
         return '<div class="recurso t' + (i % 3) + '" style="--d:' + (i * .25).toFixed(2) + 's"><div class="rec-arte">' + ARTE[x[0]] + '</div><b class="rec-n">0' + (i + 1) + '</b>' +
           '<span class="rec-icone">' + ICONES[x[0]] + '</span><h2>' + esc(x[1]) + '</h2><p>' + esc(x[2]) + '</p>' +
           (vivo[x[0]] ? '<em class="rec-vivo">' + esc(vivo[x[0]]) + '</em>' : '') +
@@ -633,7 +633,7 @@
     var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), w = 160, h = 48, pad = 5;
     var X = function (i) { return pad + (w - 2 * pad) * i / (v.length - 1); }, Y = function (x) { return h - pad - (h - 2 * pad) * (hi === lo ? .5 : (x - lo) / (hi - lo)); };
     var d = v.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); }).join('');
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path pathLength="1" d="' + d + '"/><circle cx="' + X(v.length - 1).toFixed(1) + '" cy="' + Y(v[v.length - 1]).toFixed(1) + '" r="4"/></svg>';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path pathLength="1" d="' + d + '"/><path class="ponto" d="M' + X(v.length - 1).toFixed(1) + ' ' + Y(v[v.length - 1]).toFixed(1) + 'h0"/></svg>';
   }
   var cagedMeses = ((E.caged || {}).meses || []).map(function (x) { return x[1]; });
   var contrata12 = cagedMeses.length >= 13 ? soma(cagedMeses.slice(-13, -1)) / 12 : null;

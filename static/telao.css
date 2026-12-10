@@ -173,7 +173,8 @@ svg .ponto.fim { fill: var(--ouro); stroke: #fff; animation: surge .5s forwards,
 .pulso small { display: block; font-size: .78rem; color: var(--apagado); line-height: 1.2; max-width: 11rem; }
 .pulso svg { width: 100%; height: 3.2rem; }
 .pulso svg path { fill: none; stroke: var(--azul-2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: desenha 2.2s ease-out forwards; }
-.pulso svg circle { fill: var(--ouro); animation: surge .4s 2s backwards, bate 1.8s 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.pulso svg path.ponto { stroke: var(--ouro); stroke-width: 9; vector-effect: non-scaling-stroke; stroke-dasharray: none; stroke-dashoffset: 0; animation: surge .4s 2s backwards, bate-ponto 1.8s 2.4s ease-in-out infinite; }
+@keyframes bate-ponto { 50% { stroke-width: 14; } }
 .faixa-fatos { display: flex; align-items: center; border-radius: 1rem; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 .3rem 1.1rem #1827460f; overflow: hidden; }
 .fatos { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
 .fatos-trilho { display: inline-block; padding-left: 100%; animation: corre var(--dur, 120s) linear infinite; will-change: transform; }

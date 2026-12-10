@@ -10,3 +10,9 @@ def edicoes(request):
         except Exception:
             return {}
     return {'edicoes_dados': ler}
+
+
+def assistente(request):
+    """Conversa aberta e análise da Rê (camadas 2 e 3) ficam escondidas enquanto INVESTPOA_ASSISTENTE_AVANCADO não for 1."""
+    from .roteador import AVANCADO
+    return {'assistente_avancado': AVANCADO}

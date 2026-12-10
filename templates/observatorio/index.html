@@ -1,13 +1,14 @@
-{% load static %}
+{% load static decor %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Dados públicos sobre empresas, setores, bairros, emprego e renda em Porto Alegre.">
-<title>Invest POA · Observatório Econômico de Porto Alegre</title>
+<title>InvestPOA · Observatório Econômico de Porto Alegre</title>
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
+<link rel="stylesheet" href="{% static 'boletim.css' %}">
 </head>
 <body class="pagina inicio">
 {% include 'observatorio/_topo.html' with pagina='inicio' %}
@@ -16,7 +17,7 @@
   <section class="heroi" aria-labelledby="titulo">
     <div class="heroi-miolo">
       <div class="heroi-texto">
-        <p class="sobretitulo">Invest POA · Observatório Econômico</p>
+        <p class="sobretitulo">InvestPOA · Observatório Econômico</p>
         <h1 id="titulo">Porto Alegre <em>empreende.</em></h1>
         <p class="chamada">Setores que crescem, quantas empresas sobrevivem, quanto se paga e como andam os bairros: os dados públicos que investidores e empreendedores olham antes de decidir.</p>
         <a class="botao" href="#titulo-comece">Escolher meu bairro ou ramo</a>
@@ -99,7 +100,7 @@
           <span class="porta-icone icone icone-empresas" aria-hidden="true"></span>
           <h3>Abrem mais empresas do que pedem baixa?</h3>
           <canvas class="porta-grafico" id="pulso-empresas" width="320" height="84" role="img"></canvas>
-          <p>Quantas empresas abrem, quantas encerram de fato e quantas sobrevivem desde 2019, separando, por estimativa pela atividade, o MEI em atividades típicas de serviço a empresas dos demais.</p>
+          <p>Quantas empresas abrem, quantas encerram de fato e quantas sobrevivem desde 2019.</p>
           <span class="vai">Ver a resposta</span>
         </a>
         <a class="porta" href="emprego">
@@ -126,6 +127,55 @@
       </div>
     </section>
 
+    <section class="boletim-home" id="boletim" aria-labelledby="titulo-boletim">
+      <div class="bh-capa" aria-hidden="true">
+        <div class="capa-mini fixa">
+          <span class="capa-mini-mapa">{% mapa_decorativo %}</span>
+          <span class="capa-mini-topo"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span>
+          <span class="capa-mini-meio"><small>Boletim de conjuntura</small><strong>Todo mês</strong><em>no seu e-mail</em></span>
+          <span class="capa-mini-logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" alt="" width="954" height="437"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" alt="" width="663" height="373"></span>
+          <span class="capa-mini-pe">PDF</span>
+        </div>
+      </div>
+      <div class="bh-texto">
+        <span class="bh-selo">Novo · gratuito</span>
+        <h2 id="titulo-boletim">Receba todo mês o boletim de conjuntura</h2>
+        <p>Cada vez que os dados de empregos e de empresas são atualizados, o InvestPOA monta um boletim em PDF e envia para quem tem conta e quiser receber.</p>
+        <ul>
+          <li><b>Página 1 · Porto Alegre:</b> saldo de empregos, aberturas e encerramentos de empresas e quem mais contratou.</li>
+          <li><b>Página 2 · seus bairros:</b> escolha até dois e cada um ganha metade da página, com empresas, emprego e população.</li>
+          <li><b>Você decide:</b> o envio por e-mail é opcional e dá para desligar quando quiser. O PDF fica sempre disponível na página Boletim.</li>
+        </ul>
+        <p class="bh-acoes">
+          {% if user.is_authenticated %}<a class="perfil-botao" href="{% url 'boletins' %}">Abrir meus boletins</a><a class="bh-link" href="{% url 'perfil' %}">Ajustar meu perfil</a>
+          {% else %}<a class="perfil-botao" href="{% url 'cadastrar' %}">Criar conta e receber</a><a class="bh-link" href="{% url 'entrar' %}">Já tenho conta</a>{% endif %}
+        </p>
+      </div>
+      <div class="bh-paginas" aria-hidden="true">
+        <svg class="bh-pg p1" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg"><rect width="210" height="297" fill="#fff"/>
+          <circle cx="24" cy="26" r="9" fill="#0027a2"/><rect x="38" y="19" width="70" height="9" rx="3" fill="#0027a2"/><rect x="38" y="32" width="92" height="4" rx="2" fill="#c9d5ee"/><rect x="170" y="21" width="22" height="10" rx="3" fill="#0027a2"/><rect x="14" y="44" width="182" height="1.5" fill="#0027a2"/>
+          <g><rect x="14" y="54" width="42" height="34" rx="4" fill="#e6effe"/><rect x="60" y="54" width="42" height="34" rx="4" fill="#e6effe"/><rect x="106" y="54" width="42" height="34" rx="4" fill="#fbe9ee"/><rect x="152" y="54" width="44" height="34" rx="4" fill="#e6effe"/>
+          <rect x="19" y="61" width="26" height="9" rx="2" fill="#0027a2"/><rect x="65" y="61" width="26" height="9" rx="2" fill="#3866ae"/><rect x="111" y="61" width="26" height="9" rx="2" fill="#ac304e"/><rect x="157" y="61" width="26" height="9" rx="2" fill="#0027a2"/>
+          <rect x="19" y="75" width="30" height="3" rx="1.5" fill="#9fb0d1"/><rect x="65" y="75" width="30" height="3" rx="1.5" fill="#9fb0d1"/><rect x="111" y="75" width="30" height="3" rx="1.5" fill="#d9a5b3"/><rect x="157" y="75" width="30" height="3" rx="1.5" fill="#9fb0d1"/></g>
+          <rect x="14" y="98" width="89" height="62" rx="5" fill="none" stroke="#e2e8f4"/><path d="M20 140 L36 118 L50 124 L64 112 L78 120 L96 110 L96 148 L20 148Z" fill="#0027a2" opacity=".13"/><path d="M20 140 L36 118 L50 124 L64 112 L78 120 L96 110" fill="none" stroke="#0027a2" stroke-width="2"/>
+          <rect x="107" y="98" width="89" height="62" rx="5" fill="none" stroke="#e2e8f4"/><g fill="#3866ae"><rect x="114" y="118" width="4" height="30"/><rect x="124" y="112" width="4" height="36"/><rect x="134" y="122" width="4" height="26"/><rect x="144" y="108" width="4" height="40"/><rect x="154" y="116" width="4" height="32"/><rect x="164" y="110" width="4" height="38"/><rect x="174" y="118" width="4" height="30"/><rect x="184" y="114" width="4" height="34"/></g><g fill="#ac304e"><rect x="119" y="130" width="4" height="18"/><rect x="129" y="128" width="4" height="20"/><rect x="139" y="132" width="4" height="16"/><rect x="149" y="126" width="4" height="22"/><rect x="159" y="130" width="4" height="18"/><rect x="169" y="127" width="4" height="21"/><rect x="179" y="131" width="4" height="17"/><rect x="189" y="129" width="4" height="19"/></g>
+          <rect x="14" y="168" width="182" height="74" rx="5" fill="none" stroke="#e2e8f4"/><line x1="112" y1="176" x2="112" y2="236" stroke="#9aa7bf"/>
+          <g fill="#3866ae"><rect x="112" y="178" width="70" height="6" rx="2"/><rect x="112" y="188" width="52" height="6" rx="2"/><rect x="112" y="198" width="48" height="6" rx="2"/><rect x="112" y="208" width="34" height="6" rx="2"/></g><g fill="#ac304e"><rect x="96" y="218" width="16" height="6" rx="2"/><rect x="92" y="228" width="20" height="6" rx="2"/></g>
+          <rect x="14" y="250" width="182" height="30" rx="5" fill="#f3f6fc"/><g fill="#b6c3de"><rect x="20" y="256" width="80" height="3" rx="1.5"/><rect x="20" y="263" width="72" height="3" rx="1.5"/><rect x="20" y="270" width="78" height="3" rx="1.5"/><rect x="108" y="256" width="82" height="3" rx="1.5"/><rect x="108" y="263" width="70" height="3" rx="1.5"/><rect x="108" y="270" width="76" height="3" rx="1.5"/></g></svg>
+        <svg class="bh-pg p2" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg"><rect width="210" height="297" fill="#fff"/>
+          <circle cx="24" cy="26" r="9" fill="#0027a2"/><rect x="38" y="19" width="70" height="9" rx="3" fill="#0027a2"/><rect x="38" y="32" width="92" height="4" rx="2" fill="#c9d5ee"/><rect x="170" y="21" width="22" height="10" rx="3" fill="#0027a2"/><rect x="14" y="44" width="182" height="1.5" fill="#0027a2"/>
+          <g id="meia"><path d="M20 62 l12 -8 l14 4 l4 12 l-10 10 l-16 -2z" fill="#0027a2"/><rect x="58" y="56" width="60" height="8" rx="3" fill="#0027a2"/><rect x="58" y="68" width="84" height="3.5" rx="1.7" fill="#c9d5ee"/><rect x="164" y="52" width="30" height="34" rx="4" fill="#dbe5f7"/><path d="M174 62 l6 -4 l6 6 l-3 8 l-8 0z" fill="#0027a2"/>
+          <g fill="#e6effe"><rect x="14" y="94" width="28" height="22" rx="3"/><rect x="45" y="94" width="28" height="22" rx="3"/><rect x="76" y="94" width="28" height="22" rx="3"/><rect x="107" y="94" width="28" height="22" rx="3"/><rect x="138" y="94" width="28" height="22" rx="3"/><rect x="169" y="94" width="27" height="22" rx="3"/></g>
+          <g fill="#0027a2"><rect x="18" y="99" width="16" height="6" rx="2"/><rect x="49" y="99" width="16" height="6" rx="2"/><rect x="80" y="99" width="16" height="6" rx="2"/><rect x="111" y="99" width="16" height="6" rx="2"/><rect x="142" y="99" width="16" height="6" rx="2"/><rect x="173" y="99" width="16" height="6" rx="2"/></g>
+          <path d="M16 148 L40 138 L64 140 L90 134 L98 136 L98 150 L16 150Z" fill="#0027a2" opacity=".13"/><path d="M16 148 L40 138 L64 140 L90 134 L98 136" fill="none" stroke="#0027a2" stroke-width="2"/>
+          <g fill="#3866ae"><rect x="112" y="132" width="5" height="18"/><rect x="124" y="128" width="5" height="22"/><rect x="136" y="134" width="5" height="16"/><rect x="148" y="124" width="5" height="26"/><rect x="160" y="130" width="5" height="20"/><rect x="172" y="122" width="5" height="28"/></g><g fill="#ac304e"><rect x="118" y="138" width="5" height="12"/><rect x="130" y="136" width="5" height="14"/><rect x="142" y="140" width="5" height="10"/><rect x="154" y="136" width="5" height="14"/><rect x="166" y="139" width="5" height="11"/><rect x="178" y="141" width="5" height="9"/></g>
+          <g fill="#3866ae"><rect x="14" y="158" width="150" height="5" rx="2"/><rect x="14" y="167" width="110" height="5" rx="2"/></g></g>
+          <line x1="14" y1="182" x2="196" y2="182" stroke="#b7ccfc" stroke-dasharray="4 3"/>
+          <use href="#meia" transform="translate(0 134)"/>
+          <g fill="#c9d5ee"><rect x="14" y="282" width="120" height="3" rx="1.5"/></g></svg>
+      </div>
+    </section>
+
     <section class="fontes" id="fontes" aria-labelledby="titulo-fontes">
       <div>
         <h2 class="titulo" id="titulo-fontes">Sobre os dados</h2>
@@ -142,8 +192,8 @@
 
     <section class="projeto" id="projeto" aria-labelledby="titulo-projeto">
       <div class="projeto-texto">
-        <h2 class="titulo" id="titulo-projeto">Sobre o Invest POA</h2>
-        <p>O Invest POA, Observatório Econômico de Porto Alegre, foi desenvolvido pelo <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong>.</p>
+        <h2 class="titulo" id="titulo-projeto">Sobre o InvestPOA</h2>
+        <p>O InvestPOA, Observatório Econômico de Porto Alegre, foi desenvolvido pelo <strong>Fundo Amanhã</strong> em parceria com a <strong>Prefeitura de Porto Alegre</strong>.</p>
         <p>A plataforma reúne dados públicos sobre empresas, população e trabalho formal. Quem planeja abrir ou expandir um negócio pode comparar bairros, conhecer as atividades que já estão na região e avaliar o contexto econômico antes de decidir.</p>
         <p>Os indicadores também ajudam equipes públicas e organizações de apoio ao empreendedorismo a acompanhar mudanças na economia local e entender as diferenças entre os bairros.</p>
       </div>
@@ -161,33 +211,7 @@
   </div>
 </main>
 
-<footer class="rodape-site">
-  <div class="rodape-miolo">
-    <div class="rodape-identidade">
-      <a class="marca" href="./" aria-label="Invest POA, início">
-        <img src="{% static 'marca.png' %}" alt="" width="42" height="42">
-        <span>Invest <span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
-      </a>
-      <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
-    </div>
-    <nav aria-label="Links do rodapé">
-      <ul>
-        <li><a href="mapa">Mapa dos bairros</a></li>
-        <li><a href="bairros">Retrato dos bairros</a></li>
-        <li><a href="panorama">Panorama das empresas</a></li>
-        <li><a href="emprego">Emprego e renda</a></li>
-        <li><a href="setores">Setores</a></li>
-        <li><a href="conjuntura">Conjuntura</a></li>
-        <li><a href="metodologia">Metodologia</a></li>
-        <li><a href="termos">Termos de uso</a></li>
-        <li><a href="privacidade">Política de privacidade</a></li>
-        <li><a href="./#projeto">Sobre o Invest POA</a></li>
-        <li><a href="./#fontes">Fontes dos dados</a></li>
-      </ul>
-    </nav>
-    <p class="rodape-realizacao">Desenvolvido pelo <a href="https://fundomanha.com/">Fundo Amanhã</a> em parceria com a <a href="https://prefeitura.poa.br/">Prefeitura de Porto Alegre</a>.</p>
-  </div>
-</footer>
+{% include 'observatorio/_rodape.html' %}
 
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='emprego' %}"></script>

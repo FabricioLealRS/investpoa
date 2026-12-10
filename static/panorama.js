@@ -59,7 +59,7 @@
     lista.forEach(function (b) { for (var i = 0; i < tam; i++) r[i] += b[chave][i]; });
     return r;
   }
-  var SERIES = ['est', 'ab', 'sai', 'mei', 'sn', 'mei_ab', 'mei_sai', 'mei_srv', 'mei_desenq', 'sai_enc', 'sai_adm', 'sai_reorg', 'outros'];
+  var SERIES = ['est', 'ab', 'sai', 'sai_enc', 'sai_adm', 'sai_reorg', 'outros'];
   // Junta vários bairros num só conjunto de números.
   function juntar(lista) {
     var secoes = {}, ativas = P.soma(lista.map(function (b) { return b.est[ULT]; }));
@@ -79,9 +79,7 @@
       ab: o.ab[COMPLETO], sai: o.sai[COMPLETO], saldo: o.ab[COMPLETO] - o.sai[COMPLETO],
       enc: o.sai_enc[COMPLETO], adm: o.sai_adm[COMPLETO],
       taxaEnc: pctDe(o.sai_enc[COMPLETO], est[COMPLETO - 1]),
-      mei: pctDe(o.mei[ULT], est[ULT]), meiSrv: pctDe(o.mei_srv[ULT], est[ULT]),
-      meiNeg: o.mei_srv[ULT] === null ? null : pctDe(o.mei[ULT] - o.mei_srv[ULT], est[ULT]),
-      meiAb: o.mei_ab ? o.mei_ab[COMPLETO] : null, desenq: o.mei_desenq[COMPLETO], outros: o.outros[ULT], idade: o.idade_media
+      outros: o.outros[ULT], idade: o.idade_media
     };
   }
   var metBairro = {};
@@ -101,22 +99,15 @@
       P.numero(P.num(met.ab), 'aberturas em ' + anos[COMPLETO], '', 'aberturasAno') +
       P.numero(P.num(met.enc), 'encerramentos declarados em ' + anos[COMPLETO], '', 'encerramentos') +
       P.numero(P.pct(met.cresc), 'crescimento médio por ano, ' + anos[I22] + ' a ' + anos[COMPLETO], '', 'cresc') +
-      '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: saídas administrativas, tipos de MEI e idade</h3><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
-      P.numero(P.pct(met.meiNeg), 'são MEI fora das atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiNegocio') +
-      P.numero(P.pct(met.meiSrv), 'são MEI em atividades de serviço a empresas (estimativa pela CNAE)', '', 'meiServico') +
+      '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: saídas administrativas e idade</h3><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
       P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></div>';
     var topSec = Object.keys(agg.secoes).map(function (k) { return [k, agg.secoes[k]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
-    var estNm = agg.est.map(function (v, i) { return agg.mei && agg.mei[i] !== null && agg.mei[i] !== undefined && v !== null ? v - agg.mei[i] : null; });
-    var crescNm = estNm[I22] > 0 && estNm[COMPLETO] !== null ? 100 * (Math.pow(estNm[COMPLETO] / estNm[I22], 1 / (COMPLETO - I22)) - 1) : null;
-    var avisoMei = 'MEI em atividades típicas de serviço a empresas (estimativa pela CNAE) é indício de possível pejotização, não certeza. ';
     if (P.sinais) P.sinais('sinais', 'Em resumo: como está o empreendedorismo' + (todos ? ' em Porto Alegre' : ' no recorte escolhido'), [
-      { pergunta: 'Quantas empresas abrem e quantas pedem baixa?', resposta: P.num(met.ab - (met.meiAb || 0)) + ' aberturas e ' + P.num(met.enc) + ' baixas pedidas em ' + anos[COMPLETO],
-        texto: 'Aberturas' + (met.meiAb == null ? ' (incluem MEI)' : ' sem contar ' + P.num(met.meiAb) + ' que já nasceram MEI (estimativa pela data de opção)') + '. As baixas pedidas pela própria empresa não são o total de saídas: outras ' + P.num(met.adm) + ' saíram do cadastro por ação da Receita (de ofício, inaptidão), em geral anos depois de o negócio parar. As duas contagens não são comparáveis, então não dá para concluir se abrem mais do que fecham.', tom: 'neutro', info: 'aberturasAno' },
-      met.cresc === null ? null : { pergunta: 'Como variou o número de empresas no cadastro?', resposta: (crescNm === null ? P.pct(met.cresc) : P.pct(crescNm)) + ' ao ano' + (crescNm === null ? ', contando o MEI' : ', fora do MEI'),
-        texto: 'Média anual de ' + anos[I22] + ' a ' + anos[COMPLETO] + ', com ' + P.num(met.ativas) + ' CNPJs ativos de empresas' + (crescNm === null ? '' : ' (com o MEI: ' + P.pct(met.cresc) + ' ao ano)') + '. É variação do cadastro, não da atividade econômica: empresa parada segue ativa até a Receita agir, e a Receita limpa o cadastro em lotes, o que distorce o resultado conforme o ano escolhido.',
+      { pergunta: 'Quantas empresas abrem e quantas pedem baixa?', resposta: P.num(met.ab) + ' aberturas e ' + P.num(met.enc) + ' baixas pedidas em ' + anos[COMPLETO],
+        texto: 'Aberturas incluem MEI. As baixas pedidas pela própria empresa não são o total de saídas: outras ' + P.num(met.adm) + ' saíram do cadastro por ação da Receita (de ofício, inaptidão), em geral anos depois de o negócio parar. As duas contagens não são comparáveis, então não dá para concluir se abrem mais do que fecham.', tom: 'neutro', info: 'aberturasAno' },
+      met.cresc === null ? null : { pergunta: 'Como variou o número de empresas no cadastro?', resposta: P.pct(met.cresc) + ' ao ano',
+        texto: 'Média anual de ' + anos[I22] + ' a ' + anos[COMPLETO] + ', com ' + P.num(met.ativas) + ' CNPJs ativos de empresas (inclui MEI). É variação do cadastro, não da atividade econômica: empresa parada segue ativa até a Receita agir, e a Receita limpa o cadastro em lotes, o que distorce o resultado conforme o ano escolhido.',
         tom: 'neutro', info: 'cresc' },
-      met.mei === null ? null : { pergunta: 'Qual o peso do MEI?', resposta: P.pct(met.mei) + ' das empresas do cadastro são MEI',
-        texto: (met.meiNeg === null || met.meiSrv === null ? '' : 'Pela atividade (CNAE, estimativa): ' + P.pct(met.meiNeg) + ' são MEI fora das atividades de serviço a empresas e ' + P.pct(met.meiSrv) + ' são MEI nelas. ' + avisoMei) + 'Parte do MEI é trabalho individual, não negócio com clientes próprios, e o MEI costuma registrar o endereço de casa: o número diz onde moram os microempreendedores, não onde estão os negócios.', tom: 'neutro', info: 'meiNegocio' },
       !topSec ? null : { pergunta: 'Em que setor há mais empresas?', resposta: SECOES[topSec[0]] || 'Não informado',
         texto: P.num(topSec[1]) + ' empresas ativas (' + P.pct(100 * topSec[1] / agg.est[ULT]) + ' do total). Condomínios, associações, igrejas, órgãos públicos e holdings ficam fora.', tom: 'neutro' }
     ]);
@@ -184,52 +175,10 @@
         { t: 'Variação do estoque', v: function (i) { return i && agg.est[i - 1] ? 100 * (agg.est[i] / agg.est[i - 1] - 1) : null; }, f: P.pct }
       ], linhas, { i: 0, d: -1 });
     },
-    tipos: function () {
-      var meiNeg = agg.mei.map(function (x, i) { return agg.mei_srv[i] === null ? x : x - agg.mei_srv[i]; });
-      var outros = agg.est.map(function (e, i) { return Math.max(0, e - agg.mei[i] - agg.sn[i]); });
-      var ds = [];
-      if (temNovo) ds.push({ label: 'MEI em atividades de serviço a empresas (estimativa)', data: agg.mei_srv, backgroundColor: '#e0b48b' });
-      ds.push({ label: temNovo ? 'MEI fora das atividades de serviço a empresas (estimativa)' : 'MEI', data: meiNeg, backgroundColor: '#9a561c' });
-      ds.push({ label: 'Micro e pequenas no Simples', data: agg.sn, backgroundColor: '#4675c1' });
-      ds.push({ label: 'Fora do Simples (médias e grandes, lucro presumido ou real)', data: outros, backgroundColor: '#204f9d' });
-      P.grafico('g-regime', { type: 'bar', data: { labels: rotulosAnos, datasets: ds },
-        options: { plugins: { legend: legendaBaixo() }, scales: { x: { stacked: true }, y: Object.assign(P.eixoNumero(), { stacked: true }) } } });
-      var pm = agg.est.map(function (e, i) { return e ? +(100 * meiNeg[i] / e).toFixed(1) : null; });
-      var pv = agg.est.map(function (e, i) { return e && agg.mei_srv[i] !== null ? +(100 * agg.mei_srv[i] / e).toFixed(1) : null; });
-      var pe = agg.est.map(function (e, i) { return e ? +(100 * (agg.sn[i] + outros[i]) / e).toFixed(1) : null; });
-      var lp = [{ label: 'Empresas fora do MEI (%)', data: pe, borderColor: '#204f9d', tension: .25 },
-                { label: temNovo ? 'MEI fora das atividades de serviço a empresas (estimativa) (%)' : 'MEI (%)', data: pm, borderColor: '#9a561c', tension: .25 }];
-      if (temNovo) lp.push({ label: 'MEI em atividades de serviço a empresas (estimativa) (%)', data: pv, borderColor: '#e0b48b', tension: .25 });
-      P.grafico('g-pesomei', { type: 'line', data: { labels: rotulosAnos, datasets: lp },
-        options: { plugins: { legend: legendaBaixo() }, scales: { y: { beginAtZero: true, title: { display: true, text: '% das empresas ativas' } } } } });
-      if (temNovo) {
-        var fechou = agg.mei_sai.map(function (x, i) { return x - agg.mei_desenq[i]; });
-        P.grafico('g-meifluxo', { type: 'bar', data: { labels: rotulosAnos, datasets: [
-          { label: 'Nascem MEI', data: agg.mei_ab, backgroundColor: '#237d69' },
-          { label: 'Saem do MEI e seguem ativas (mudaram de porte ou regime)', data: agg.mei_desenq, backgroundColor: '#4675c1' },
-          { label: 'Saem do MEI e fecham', data: fechou, backgroundColor: '#b83b56' }] },
-          options: { plugins: { legend: legendaBaixo() }, scales: { y: P.eixoNumero() } } });
-      } else {
-        semNovo('g-meifluxo');
-      }
-      var pn = agg.ab.map(function (a, i) { return a ? +(100 * agg.mei_ab[i] / a).toFixed(1) : null; });
-      P.grafico('g-meinasce', { type: 'line', data: { labels: rotulosAnos, datasets: [{ label: '% das aberturas que já nascem MEI', data: pn, borderColor: '#9a561c', backgroundColor: '#fae8d8', fill: true, tension: .25 }] },
-        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: '% das aberturas' } } } } });
-      P.tabela('t-mei', [
-        { t: 'Ano', esq: true, v: function (i) { return rotulosAnos[i]; } },
-        { t: 'MEI fora das atividades de serviço a empresas (estimativa)', v: function (i) { return meiNeg[i]; }, f: P.num },
-        { t: 'MEI em atividades de serviço a empresas (estimativa)', v: function (i) { return agg.mei_srv[i]; }, f: P.num },
-        { t: 'Micro e pequenas no Simples', v: function (i) { return agg.sn[i]; }, f: P.num },
-        { t: 'Fora do Simples', v: function (i) { return outros[i]; }, f: P.num },
-        { t: 'Nascem MEI', v: function (i) { return agg.mei_ab[i]; }, f: P.num },
-        { t: 'Saem do MEI e seguem ativas', v: function (i) { return agg.mei_desenq[i]; }, f: P.num },
-        { t: 'Saem do MEI (total)', v: function (i) { return agg.mei_sai[i]; }, f: P.num }
-      ], anos.map(function (a, i) { return i; }), { i: 0, d: -1 });
-    },
     sobrevivencia: function () {
       var S = T.sobrevivencia;
       if (!S || !S.linhas || !S.linhas.length) {
-        ['g-sobrev', 'g-sobrevmei'].forEach(semNovo);
+        ['g-sobrev'].forEach(semNovo);
         document.getElementById('t-sobrev').innerHTML = '<p class="dica">Sem informação nesta carga.</p>';
         return;
       }
@@ -246,10 +195,6 @@
       P.grafico('g-sobrev', { type: 'bar', data: { labels: coortes.map(String), datasets: H.map(function (k, j) {
         return { label: 'ativas após ' + k + (k > 1 ? ' anos' : ' ano'), data: coortes.map(function (c) { var t = taxa(function (l) { return l[0] === c; }, k); return t === null ? null : +t.toFixed(1); }), backgroundColor: cores[j] };
       }) }, options: { plugins: { legend: legendaBaixo() }, scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: '% das empresas abertas no ano' } } } } });
-      P.grafico('g-sobrevmei', { type: 'bar', data: { labels: H.map(function (k) { return k + (k > 1 ? ' anos' : ' ano'); }), datasets: [
-        { label: 'Abriram como MEI', data: H.map(function (k) { var t = taxa(function (l) { return l[2] === 1; }, k); return t === null ? null : +t.toFixed(1); }), backgroundColor: '#9a561c' },
-        { label: 'Abriram fora do MEI', data: H.map(function (k) { var t = taxa(function (l) { return l[2] === 0; }, k); return t === null ? null : +t.toFixed(1); }), backgroundColor: '#204f9d' }] },
-        options: { plugins: { legend: legendaBaixo() }, scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: '% ainda ativas' } } } } });
       var secoes = Object.keys(SECOES).filter(function (s) { return taxa(function (l) { return l[1] === s; }, H[0]) !== null; });
       P.tabela('t-sobrev', [{ t: 'Setor', esq: true, v: function (s) { return SECOES[s]; } }].concat(H.map(function (k) {
         return { t: 'Ativas após ' + k + (k > 1 ? ' anos' : ' ano'), v: function (s) { return taxa(function (l) { return l[1] === s; }, k); }, f: P.pct };
@@ -265,8 +210,6 @@
         { t: 'Encerramentos declarados ' + anos[COMPLETO], v: function (b) { return metBairro[b.c].enc; }, f: P.num },
         { t: 'Encerramentos (% das empresas)', v: function (b) { return metBairro[b.c].taxaEnc; }, f: P.pct },
         { t: 'Idade média', v: function (b) { return b.idade_media; }, f: function (v) { return v === null ? '–' : P.fmt1.format(v); } },
-        { t: '% MEI fora das atividades de serviço a empresas (estimativa)', v: function (b) { return metBairro[b.c].meiNeg; }, f: P.pct },
-        { t: '% MEI em atividades de serviço a empresas (estimativa)', v: function (b) { return metBairro[b.c].meiSrv; }, f: P.pct },
         { t: 'Outros CNPJs (condomínios, entidades)', v: function (b) { return metBairro[b.c].outros; }, f: P.num }
       ], sel, { i: 1, d: -1 });
       var maiores = sel.slice().sort(function (a, b) { return b.est[ULT] - a.est[ULT]; });
@@ -282,9 +225,7 @@
         ativas: { r: 'Empresas ativas', v: function (c) { return metBairro[c].ativas; }, f: P.num },
         cresc: { r: 'Crescimento médio por ano desde ' + anos[I22], v: function (c) { return metBairro[c].cresc; }, f: P.pct },
         taxaEnc: { r: 'Encerramentos declarados (% das empresas)', v: function (c) { return metBairro[c].taxaEnc; }, f: P.pct },
-        idade: { r: 'Idade média das empresas (anos)', v: function (c) { return metBairro[c].idade; }, f: P.fmt1.format.bind(P.fmt1) },
-        meiNeg: { r: '% MEI fora das atividades de serviço a empresas (estimativa)', v: function (c) { return metBairro[c].meiNeg; }, f: P.pct },
-        meiSrv: { r: '% MEI em atividades de serviço a empresas (estimativa)', v: function (c) { return metBairro[c].meiSrv; }, f: P.pct }
+        idade: { r: 'Idade média das empresas (anos)', v: function (c) { return metBairro[c].idade; }, f: P.fmt1.format.bind(P.fmt1) }
       };
       var s = document.getElementById('mapa-ind');
       if (!s.options.length) Object.keys(inds).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = inds[k].r; s.appendChild(o); });
