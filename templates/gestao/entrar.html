@@ -1,7 +1,28 @@
-{% extends 'gestao/base.html' %}
-{% block conteudo %}<section><h2>Entrar</h2>
-<form method="post">{% csrf_token %}
-{% if form.errors %}<div class="erro">Usuário ou senha incorretos.</div>{% endif %}
-<label for="id_username">Usuário</label>{{ form.username }}
-<label for="id_password">Senha</label>{{ form.password }}
-<input type="hidden" name="next" value="{{ next }}"><div><input type="submit" value="Entrar"></div></form></section>{% endblock %}
+{% extends 'observatorio/_conta_base.html' %}
+{% load static decor %}
+{% block titulo %}Gestão{% endblock %}
+{% block lado %}
+    <aside class="conta-lado">
+      <div class="conta-mapa">{% mapa_decorativo %}</div>
+      <a class="conta-marca" href="{% url 'inicio' %}"><img src="{% static 'marca.png' %}" alt="" width="46" height="46"><span>Invest<b>POA</b><small>ÁREA DE GESTÃO</small></span></a>
+      <div class="conta-frase">
+        <h2>Cuidar dos dados é cuidar do mapa.</h2>
+        <ul>
+          <li><i>1</i><span><b>Dados agregados</b>Carga e conferência das edições do cadastro, do emprego e da renda.</span></li>
+          <li><i>2</i><span><b>Usuários</b>Contas da Rê e acesso de quem gere o sistema.</span></li>
+          <li><i>3</i><span><b>Só agregados</b>Nunca CNPJ, nome, endereço ou posição de empresa.</span></li>
+        </ul>
+      </div>
+      <p class="conta-logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" alt="Fundo Amanhã" width="954" height="437"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" alt="Prefeitura de Porto Alegre" width="663" height="373"></p>
+    </aside>
+{% endblock %}
+{% block h1 %}Área de gestão{% endblock %}
+{% block intro %}Acesso restrito à equipe. Entre com o seu e-mail.{% endblock %}
+{% block campos %}
+    {% if form.errors %}<p class="entrar-erro" role="alert">{{ form.non_field_errors.0|default:"E-mail ou senha incorretos." }}</p>{% endif %}
+    <label for="{{ form.username.id_for_label }}">E-mail</label>{{ form.username }}
+    <label for="{{ form.password.id_for_label }}">Senha</label>{{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+{% endblock %}
+{% block botao %}Entrar{% endblock %}
+{% block links %}{% endblock %}

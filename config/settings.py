@@ -73,6 +73,8 @@ if not DATABASES['default']:
 DATABASES['default']['ENGINE'] = 'django.contrib.gis.db.backends.postgis'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+AUTHENTICATION_BACKENDS = ['observatorio.auth.EmailOuUsuarioBackend']
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
