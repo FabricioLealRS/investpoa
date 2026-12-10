@@ -1,0 +1,20 @@
+[Unit]
+Description=Invest POA (gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=investpoa
+Group=www-data
+WorkingDirectory=/home/investpoa/investpoa
+ExecStart=/home/investpoa/investpoa/venv/bin/gunicorn config.wsgi:application \
+  --workers 3 --timeout 120 --bind unix:/run/investpoa/gunicorn.sock \
+  --access-logfile - --error-logfile -
+RuntimeDirectory=investpoa
+RuntimeDirectoryMode=0750
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

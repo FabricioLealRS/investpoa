@@ -97,6 +97,18 @@ STORAGES = {
 # As respostas agregadas só mudam a cada carga; ficam em memória e a carga as invalida.
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'investpoa'}}
 
+# E-mail: SMTP (Brevo ou outro) lido do .env; sem senha em desenvolvimento, nada sai (o link aparece no console).
+# Com BREVO_API_KEY o envio usa a API da Brevo (ver observatorio/envio.py).
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp-relay.brevo.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
+EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False').lower() == 'true'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '')
+SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+
 # Pasta com os .js gerados pelos scripts de extração (lida por `manage.py carregar_dados`).
 DADOS_GERADOS = BASE_DIR / 'extracao' / 'saida'
 
@@ -106,3 +118,5 @@ FONTES_DIR = Path(os.environ.get('INVESTPOA_FONTES_DIR') or BASE_DIR / 'var' / '
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = os.environ.get('DJANGO_HTTPS', '1') == '1'
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '0'))  # 31536000 depois de validar o HTTPS
+    SECURE_CONTENT_TYPE_NOSNIFF = True
