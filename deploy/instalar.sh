@@ -79,6 +79,10 @@ else
   garantir DJANGO_CSRF_TRUSTED_ORIGINS "https://$DOMINIO,https://www.$DOMINIO"
   garantir INVESTPOA_GESTAO_URL "$GESTAO/"
   garantir INVESTPOA_URL_PUBLICA "https://$DOMINIO"
+  garantir EMAIL_HOST smtp-relay.brevo.com
+  garantir EMAIL_PORT 587
+  garantir EMAIL_USE_TLS True
+  garantir SECURE_HSTS_SECONDS 0
   ok ".env criado a partir de $(basename "$MODELO") (modo 600). Gestao em /$GESTAO/"
 fi
 chmod 600 "$APP/.env"
