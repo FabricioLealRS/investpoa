@@ -448,6 +448,7 @@
   var porMes12 = mensal.v.length >= 12 ? soma(mensal.v.slice(-12)) / 12 : null;
   var vinculos = E.vinculos_ativos, remun = (E.remuneracao || {}).resumo || {}, sal = E.salario_admissao || {};
 
+  var menteRe = null;
   var CENAS = {
     abertura: function () {
       var SLOTS = [[0, 2], [44, 14], [0, 27], [44, 39], [0, 52], [44, 64], [0, 77], [44, 88]];
@@ -511,7 +512,7 @@
         return '<div class="re-par" style="--d:' + (.6 + i * 1.5).toFixed(2) + 's"><p class="re-q">' + esc(x[0]) + '</p><p class="re-r"><i class="re-av" aria-hidden="true">Rê</i><span>' + x[1] + '</span></p></div>';
       }).join('');
       return titulo('Pergunte, a Rê responde', 'Conheça a <em>Rê</em>, a assistente do InvestPOA') +
-        '<div class="re-cena"><div class="re-lado"><div class="re-orbe" aria-hidden="true"><i></i><i></i><i></i></div><p>Fale com ela em linguagem do dia a dia. A Rê busca o número nos mesmos dados das telas e explica o que ele significa, sem inventar.</p>' +
+        '<div class="re-cena"><div class="re-lado"><div class="re-mente"></div><p>Fale com ela em linguagem do dia a dia. A Rê busca o número nos mesmos dados das telas e explica o que ele significa, sem inventar.</p>' +
         '<em>Toque em “Pergunte à Rê” em ' + esc(URL_EXIBIDA) + '</em></div><div class="re-conversa">' + conv + '</div></div>';
     },
     descubra: function () {
@@ -597,6 +598,13 @@
     if (chave === 'bairro') novo.insertAdjacentHTML('beforeend', '<button type="button" class="voltar" data-voltar>Voltar à exibição automática</button>');
     cenaEl.parentNode.classList.toggle('abertura', chave === 'abertura'); medirRede();
     cenaEl.parentNode.replaceChild(novo, cenaEl); cenaEl = novo;
+    var ph = novo.querySelector('.re-mente');
+    if (ph && window.IAMente) {  // a mente da Rê (a mesma da assistente do site): um só canvas, trazido para cada exibição da cena
+      if (!menteRe) { var cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); menteRe = { cv: cv, m: IAMente.criar(cv, { seed: 7741 }) }; }
+      ph.appendChild(menteRe.cv); menteRe.m.estado('pensando');
+      setTimeout(function () { if (menteRe.cv.parentNode === ph) menteRe.m.estado('falando'); }, 1400);
+      setTimeout(function () { if (menteRe.cv.parentNode === ph) menteRe.m.estado('pronta'); }, 9000);
+    }
     Array.prototype.forEach.call(novo.querySelectorAll('[data-n]'), function (el) { animarNumero(el, +el.dataset.n, FORMATOS[el.dataset.f]); });
     Array.prototype.forEach.call($('abas').children, function (a) { a.classList.toggle('ativo', a.dataset.c === chave); });
   }
