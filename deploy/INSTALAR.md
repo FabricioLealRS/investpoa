@@ -1,40 +1,45 @@
-# Instalar o Invest POA no VPS
+# Instalar e atualizar o Invest POA no VPS (pelo git)
 
-Pacote gerado por `bash deploy/empacotar.sh` (leva só o último commit: sem `.env`, sem banco, sem `var/`).
+O código vai por **commit**: o VPS faz `git pull` do GitHub com uma chave de deploy somente leitura. Dados e segredos nunca vão no git (o `.env` nasce no servidor).
 
-## Requisitos do servidor
-Ubuntu 24.04 com acesso root. O instalador cuida de: Python venv, nginx, certbot, GDAL/GEOS/PROJ (o Django GIS precisa),
-PostgreSQL e PostGIS. Cria só o que é do Invest POA: usuário `investpoa`, pasta `/home/investpoa/investpoa`, banco `investpoa_db`
-(usuário `investpoa`, senha gerada), serviço `investpoa-gunicorn` (socket `/run/investpoa/gunicorn.sock`) e vhost `investpoa` no nginx.
-Não toca nos outros sistemas, não baixa fontes públicas e não faz backup.
+## Layout no servidor
+Usuário `investpoa` · código `/home/investpoa/investpoa` (venv em `venv/`, `.env` modo 600) · banco `investpoa_db` (PostGIS, dono `investpoa`)
+· serviço `investpoa-gunicorn` (socket `/run/investpoa/gunicorn.sock`) · vhost nginx `investpoa` · backups (só sob pedido) em `/backups/investpoa`.
+Domínio principal `investpoa.com.br`; `investpoa.com` e `www` só redirecionam. Atrás do Cloudflare (SSL **Full (strict)**; trava `$cf_origin` já no vhost).
 
-## Passo a passo
-1. No seu computador: `bash deploy/empacotar.sh` (ou `bash deploy/empacotar.sh /caminho/do/.env-pronto` para levar o `.env` de produção com o e-mail dentro do pacote; nesse caso trate o `.tar.gz` como segredo).
-2. Envie: `scp dist/investpoa-*.tar.gz root@SEU_VPS:/root/`
-3. No servidor:
-   ```bash
-   cd /root && tar xzf investpoa-*.tar.gz && cd investpoa/deploy
-   bash instalar.sh
-   ```
-   Sem `.env` pronto, ele usa `env.producao.exemplo` e gera `DJANGO_SECRET_KEY`, a senha do banco e o prefixo da gestão.
-   Depois, preencha no `/home/investpoa/investpoa/.env` os campos de e-mail (`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`
-   ou `BREVO_API_KEY` + `INVESTPOA_BOLETIM_REMETENTE`) e `INVESTPOA_CONTATO_PRIVACIDADE`, e rode `systemctl restart investpoa-gunicorn`.
-4. Usuário de gestão: `cd /home/investpoa/investpoa && runuser -u investpoa -- venv/bin/python manage.py createsuperuser`
-   (endereço da gestão: `https://investpoa.com.br/<INVESTPOA_GESTAO_URL do .env>`).
-5. DNS: registros A de `investpoa.com.br`, `www`, `investpoa.com` e `www.investpoa.com` para o IP do VPS. Depois:
-   `bash instalar.sh --certificado SEU_EMAIL` (emite o certificado Let's Encrypt, ativa o vhost definitivo com o redirecionamento do `.com` para o `.br`).
-   O certificado é pedido para `--dominio` e `www.`; para cobrir o `.com`, emita-o à parte com `certbot` incluindo os 4 nomes.
-   Atrás do Cloudflare, use modo SSL *Full (strict)* e descomente as linhas `$cf_origin` em `nginx/investpoa.conf`.
-6. Teste de e-mail: `cd /home/investpoa/investpoa && runuser -u investpoa -- venv/bin/python manage.py enviar_boletim --teste SEU_EMAIL`.
-7. Com o HTTPS validado: `SECURE_HSTS_SECONDS=31536000` no `.env` e reinicie.
+## Primeira instalação (root)
+1. Commit e push na `main` (o servidor só enxerga o que está no GitHub).
+2. Envie só o instalador: `scp deploy/instalar.sh root@SEU_VPS:/root/`
+3. `bash /root/instalar.sh` — na primeira vez ele instala os pacotes (git, GDAL/GEOS, PostgreSQL+PostGIS, nginx, certbot), cria o usuário
+   e **imprime a chave pública**: cadastre em GitHub › FabricioLealRS/investpoa › Settings › Deploy keys (**sem** write access) e rode de novo.
+4. Na segunda rodada ele clona, cria o `.env` (completa chave, banco, hosts, URL pública, gestão e SMTP padrão), cria o banco com PostGIS,
+   instala dependências, migra, carrega `extracao/saida/*.js`, coleta estáticos, sobe o gunicorn e põe o nginx.
+   Para usar um `.env` seu: `bash instalar.sh --env /root/meu.env` (valores vazios são completados).
+5. Usuário de gestão: `cd /home/investpoa/investpoa && runuser -u investpoa -- venv/bin/python manage.py createsuperuser`
+   (endereço: `https://investpoa.com.br/<INVESTPOA_GESTAO_URL do .env>`).
+6. Certificado (DNS já no Cloudflare apontando para o VPS): `bash /home/investpoa/investpoa/deploy/instalar.sh --certificado SEU_EMAIL`
+   (cobre `.com.br`, `www`, `.com` e `www.com`; `--sem-com` tira os dois últimos). Se a validação falhar, desligue "Always Use HTTPS" por uns minutos.
+7. E-mail: preencha `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` e `DEFAULT_FROM_EMAIL` (ou `BREVO_API_KEY` + `INVESTPOA_BOLETIM_REMETENTE`) e
+   `INVESTPOA_CONTATO_PRIVACIDADE` no `.env`; `systemctl restart investpoa-gunicorn`; teste:
+   `runuser -u investpoa -- venv/bin/python manage.py enviar_boletim --teste SEU_EMAIL`.
+8. Com o HTTPS validado: `SECURE_HSTS_SECONDS=31536000` no `.env` e reinicie.
 
-O instalador é repetível (não recria banco nem troca `.env`).
+O instalador é repetível: não recria banco, não troca `.env`, pula a carga se o banco já tem dados.
 
-## Atualizar depois
-Gere um pacote novo, envie, extraia e, dentro de `investpoa/deploy`: `bash atualizar.sh [--dry-run] [--backup] [--dados] [--sem-deps]`.
-Mantém `.env`, `var/` e banco. Backup só com `--backup` (dump em `/backups/investpoa`). `--dados` recarrega `extracao/saida/*.js`.
-Rollback: instale o pacote anterior com `atualizar.sh --sem-deps` (migrações não são desfeitas).
+## Atualizar (sempre por commit)
+`git push origin main` e, no VPS: `bash /home/investpoa/investpoa/deploy/deploy.sh` — ou pela chave `vps-deploy`: `ssh vps-deploy atualizar investpoa`.
 
-## Logs e operação
-`journalctl -u investpoa-gunicorn -f` · `systemctl status investpoa-gunicorn` · `nginx -t`.
-Remoção do vhost: `rm /etc/nginx/sites-enabled/investpoa && systemctl reload nginx`.
+Ações: `atualizar` (padrão), `status`, `rollback`, `backup`. Opções: `--backup`, `--sem-pull`, `--sem-deps`, `--sem-migrate`, `--sem-static`,
+`--sem-restart`, `--rapido` (= sem deps, migrate e static), `--dados` (recarrega `extracao/saida/*.js`; só pelo script, não pelo despachante), `--dry-run`.
+Mudou `static/`? Não use `--sem-static` nem `--rapido`.
+**Backup só sob pedido**: nunca é feito sem `--backup` (ou a ação `backup`, dump `pg_dump -Fc` em `/backups/investpoa`, mantém 3 do pré-deploy).
+Com migração pendente o script só avisa. Rollback: `deploy.sh rollback` (migrações não são desfeitas).
+
+## Ligar à chave `vps-deploy`
+Uma entrada `investpoa` no despachante do servidor (`/usr/local/sbin/deploy-despachante`):
+`[investpoa]=/home/investpoa/investpoa/deploy/deploy.sh` e o alvo na lista `ORDEM`. O despachante é reinstalado no servidor como root
+(`install -m 755 -o root -g root .../despachante.sh /usr/local/sbin/deploy-despachante`).
+
+## Operação
+`journalctl -u investpoa-gunicorn -f` · `systemctl status investpoa-gunicorn` · log de deploys `var/logs/deploy.log`.
+Desfazer tudo: `systemctl disable --now investpoa-gunicorn; rm /etc/systemd/system/investpoa-gunicorn.service /etc/nginx/sites-*/investpoa; systemctl reload nginx; sudo -u postgres dropdb investpoa_db; sudo -u postgres dropuser investpoa; deluser --remove-home investpoa`.
