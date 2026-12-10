@@ -1,7 +1,7 @@
 {% extends 'observatorio/_conta_base.html' %}
 {% block titulo %}Entrar{% endblock %}
 {% block h1 %}Área da Rê{% endblock %}
-{% block intro %}Entre para pedir explicações e análises à Rê, o assistente do Invest POA. As consultas diretas aos indicadores continuam abertas a todos.{% endblock %}
+{% block intro %}Entre para conversar com a Rê, a assistente do Invest POA, sobre perguntas abertas e pedir análises. As consultas diretas e as explicações dos indicadores continuam abertas a todos.{% endblock %}
 {% block campos %}
     {% if form.errors %}<p class="entrar-erro" role="alert">E-mail ou senha incorretos.</p>{% endif %}
     <label for="id_username">E-mail</label>{{ form.username }}

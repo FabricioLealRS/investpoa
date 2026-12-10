@@ -9,8 +9,8 @@
   var enviar = barra.querySelector('button');
   var conteudo = raiz.querySelector('.ia-conteudo');
   var logado = !!raiz.dataset.logado;
-  var NIVEL = { 1: 'Consulta', 2: 'Explicação', 3: 'Análise' };
-  var EXEMPLOS = ['Quantas empresas ativas em Porto Alegre?', 'Renda média no Centro Histórico', 'Comércio no Bom Fim',
+  var NIVEL = { 1: 'Consulta', 2: 'Conversa', 3: 'Análise' };
+  var EXEMPLOS = ['Quantas empresas ativas em Porto Alegre?', 'Renda média no Centro Histórico', 'Comércio no Bom Fim', 'O que é MEI?',
     'Quais bairros têm mais moradores?']
     .concat(logado ? ['Qual o melhor bairro para abrir um café?'] : []);
 
