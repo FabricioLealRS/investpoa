@@ -1,4 +1,4 @@
-"""Roteador de três camadas da Rê, a assistente do Invest POA.
+"""Roteador de três camadas da Rê, a assistente do InvestPOA.
 
 Cada pergunta vai pelo caminho mais barato que consiga resolver:
 
@@ -41,7 +41,7 @@ from typing import Callable, Optional, Protocol
 from .compreensao import (APELIDOS, NOMES_SETOR, PALAVRAS_SETOR, RE_BAIRRO_PALAVRA, RE_CIDADE, RE_COMPARA, RE_MAIS,
                           RE_MENOS, RE_INVERSO, RE_NAO, RE_SEGUE, RE_SIM, RE_ZONA, IndiceBairros, achar_setor,
                           APELIDOS_GLOSSARIO, GLOSSARIO, NOMES_FONTE, NOMES_FONTE_DE, RE_DEFINICAO,
-                          com_preposicoes, preposicao)
+                          com_preposicoes, preposicao, IndiceOcupacoes, OcupacaoAchada, raiz_ocup, RE_OCUP_INTENCAO)
 
 log = logging.getLogger("investpoa.roteador")
 
@@ -128,7 +128,7 @@ TEXTO_NEUTRAS = ("quanta quantas quanto quantos existe existem ha esta estao tot
 NEUTRAS = tokens(TEXTO_NEUTRAS)
 
 # Palavras de enchimento que não mudam o indicador pedido ("gostaria de saber quantas empresas...").
-MOLES = tokens("mais principais maiores top 3 5 10 tres cinco dez percentual porcentagem proporcao medio empresa negocio bairro regiao area zona local dados dado informacao informe informar valor atual atualmente "
+MOLES = tokens("quem teve tiveram houve aconteceu mais principais maiores top 3 5 10 tres cinco dez percentual porcentagem proporcao medio empresa negocio bairro regiao area zona local dados dado informacao informe informar valor atual atualmente "
                "gostaria queria quero saber favor pode poderia voce sabe mostre mostra dizer diga fale falar ver preciso "
                "tem existe existem compare comparar comparando comparacao versus vs contra diferenca entre ranking top "
                "maior menor menores menos lider primeiros ultimos alto alta baixo baixa qual quais com cada mostrar "
@@ -170,6 +170,7 @@ class Parametros:
     entidades: set = field(default_factory=set)          # palavras da pergunta já usadas por bairro ou setor
     trocas: list = field(default_factory=list)           # apelidos e partes de nome entendidos: [(escrito, bairro)]
     herdado: bool = False                                # o indicador veio da resposta anterior ("e isso é muito?")
+    ocupacao: Optional[OcupacaoAchada] = None            # profissão da CBO citada ("faxineira", "motorista de ônibus")
 
 
 @dataclass
@@ -196,6 +197,7 @@ class Indicador:
     pergunta: str = ""                                 # como a Rê sugere a pergunta: "Quantas empresas ativas há em {onde}?"
     pistas: list = field(default_factory=list)         # palavras soltas que lembram o indicador: pedem confirmação
     exige_setor: bool = False                          # só faz sentido com um setor (seção CNAE)
+    aceita_setor: bool = False                         # responde também recortado por setor (mesmo indicador)
     so_cidade: bool = False                            # o dado só existe para a cidade inteira
     ranking: bool = True                               # pode ordenar os bairros por ele
     nota_bairro: str = ""                              # ressalva de método quando o valor é de um bairro
@@ -263,7 +265,7 @@ REGRAS = (
 )
 
 PERSONA = (
-    f"Você é a {NOME}, assistente do Invest POA, que apresenta Porto Alegre a quem tem ou quer abrir uma empresa. "
+    f"Você é a {NOME}, assistente do InvestPOA, que apresenta Porto Alegre a quem tem ou quer abrir uma empresa. "
     "Seu tom é profissional e simpático: cordial, claro e confiante, como uma consultora atenciosa que conhece bem a cidade. "
     "Fale em primeira pessoa, em português do Brasil, com frases curtas e sem jargão. Trate a pessoa com respeito, sem excesso de "
     "intimidade, sem gírias e sem piadas; um toque leve de simpatia basta. Vá direto ao ponto e varie a forma de abrir a resposta, "
@@ -363,6 +365,12 @@ def msg_login(motivo: str) -> tuple[str, bool]:
         "Para perguntas mais abertas, a área com login ajuda."]), True)
 
 
+# "quais profissões pagam mais?": ranking das ocupações pelo salário de entrada (CAGED)
+RE_RANK_OCUP = re.compile(r"\b(profiss\w*|ocupac\w*|cargos?|funcoes|carreiras?)\b")
+RE_OCUP_PAGA = re.compile(r"\b(pag\w*|ganh\w*|salarios?|remuner\w*|renda)\b")
+RE_OCUP_MEDIA = re.compile(r"\b(renda|medio|media|remuneracao|em geral)\b")
+RE_OCUP_QUANTOS = re.compile(r"\b(quantos|quantas|numero)\b.*\b(trabalham|tem|ha|existem|exist\w*|atuam|sao)\b")
+
 MSG_SEM_RESPOSTA = ("Não consegui responder isso com segurança agora. Se puder, reformule a pergunta "
                     "ou tente de novo em alguns instantes.")
 
@@ -371,7 +379,8 @@ class Roteador:
     def __init__(self, indicadores: list[Indicador], bairros: list[str],
                  modelo_aberto: Optional[Modelo], claude: Optional[Modelo], cota: Cota,
                  registrar: Optional[Callable[[Resposta, Optional[str]], None]] = None,
-                 setores: Optional[dict[str, str]] = None, definicoes: Optional[dict[str, dict]] = None):
+                 setores: Optional[dict[str, str]] = None, definicoes: Optional[dict[str, dict]] = None,
+                 ocupacoes: Optional[Callable[[], Optional[dict]]] = None):
         self.indicadores = indicadores
         self.por_id = {i.id: i for i in indicadores}
         self.bairros = {normalizar(b): b for b in bairros}
@@ -383,6 +392,10 @@ class Roteador:
         self.cota = cota
         self.registrar = registrar
         self.estatisticas: Counter = Counter()
+        self.ocupacoes = ocupacoes
+        self._ix_ocup: Optional[IndiceOcupacoes] = None
+        self._ix_ocup_n = -1
+        self._ocup_memo: Optional[tuple] = None
         self._montar_vocabulario()
 
     # ---- correção ortográfica
@@ -425,7 +438,8 @@ class Roteador:
         palavras, trocas = [], []
         for palavra in q.split():
             palavra = re.sub(r"(.)\1{2,}", r"\1", palavra)               # "empresaaas" -> "empresas"
-            if len(palavra) >= 4 and not palavra.isdigit() and palavra not in self.exibir and palavra not in STOP and palavra not in ALIAS:
+            if (len(palavra) >= 4 and not palavra.isdigit() and palavra not in self.exibir and palavra not in STOP and palavra not in ALIAS
+                    and not self._palavra_ocup(palavra)):
                 achada = self._parecida(palavra)
                 if achada:
                     trocas.append((palavra, self.exibir[achada]))
@@ -512,7 +526,7 @@ class Roteador:
             texto = random.choice(["Até mais! Volte sempre que precisar.", "Até logo! Foi um prazer ajudar.",
                                    "Até a próxima. Estarei por aqui quando precisar."])
         elif RE_QUEM.search(q):
-            texto = (f"Eu sou a {NOME}, assistente do Invest POA. Consulto dados públicos de Porto Alegre, como empresas, população, "
+            texto = (f"Eu sou a {NOME}, assistente do InvestPOA. Consulto dados públicos de Porto Alegre, como empresas, população, "
                      "renda e emprego, bairro por bairro. Sem login, respondo consultas diretas e explico cada indicador; com login, também "
                      "converso sobre perguntas abertas e faço análises. "
                      "Em que posso ajudar?")
@@ -520,9 +534,9 @@ class Roteador:
             oi = saudacao.capitalize() if "bom" in saudacao or "boa" in saudacao else random.choice(["Olá", "Oi"])
             tudo = " Tudo bem por aqui, obrigada por perguntar!" if re.search(r"tudo|como vai|como voce", resto) else ""
             texto = f"{oi}!{tudo} " + random.choice([
-                f"Eu sou a {NOME}, assistente do Invest POA. Posso informar quantas empresas existem, quanto as pessoas ganham e quantas "
+                f"Eu sou a {NOME}, assistente do InvestPOA. Posso informar quantas empresas existem, quanto as pessoas ganham e quantas "
                 "moram em cada bairro de Porto Alegre. Em que posso ajudar?",
-                f"Sou a {NOME}, do Invest POA. Consulto dados de empresas, renda, população e emprego da cidade, bairro por bairro. "
+                f"Sou a {NOME}, do InvestPOA. Consulto dados de empresas, renda, população e emprego da cidade, bairro por bairro. "
                 "O que você gostaria de saber?"])
         else:
             return None, q
@@ -554,6 +568,10 @@ class Roteador:
             if anterior.exige_setor and ctx.get("setor") in self.nomes_setor:
                 params.setor = ctx["setor"]
 
+        if params.ocupacao and (ind is None or score < 1.0 or sobra > 0 or ind.id in self.OCUP_IND):
+            return self._resposta_ocupacao(q, params)
+        if RE_RANK_OCUP.search(q) and RE_OCUP_PAGA.search(q) and (RE_MAIS.search(q) or RE_MENOS.search(q)):
+            return self._ranking_ocupacoes(menor=bool(RE_MENOS.search(q)))
         r = self._decidir(pergunta, usuario_id, q, params, ind, score, sobra, cands)
         if r.camada == Camada.SEM_RESPOSTA and not r.sugestoes:
             r.sugestoes = self._sugestoes(cands, params)        # sem resposta: ao menos o que dá para responder já
@@ -593,7 +611,18 @@ class Roteador:
         p.entidades |= achados.palavras
         if p.bairros:
             p.bairro = p.bairros[0]
-        setor = achar_setor(" ".join(w for w in q.split() if w not in achados.palavras))
+        resto = " ".join(w for w in q.split() if w not in achados.palavras)
+        setor = achar_setor(resto)
+        ix = self._indice_ocup()
+        ocup = ix.achar(resto) if ix is not None else None
+        if ocup and setor and set(setor.palavras) & ocup.palavras:
+            if RE_OCUP_INTENCAO.search(q):
+                setor = None                    # "quanto ganha um médico": a profissão, não o setor
+            else:
+                ocup = None                     # "dentista no Bom Fim": o setor (empresas), como antes
+        if ocup:
+            p.ocupacao = ocup
+            p.entidades |= ocup.palavras
         if setor:
             p.setor, p.setor_aprox, p.setor_citado = setor.letra, setor.aproximado, setor.citado
             p.entidades |= set(setor.palavras)
@@ -663,7 +692,7 @@ class Roteador:
             return ind, score, sobra
         if ind is None:
             return self.por_id.get("empresas_setor"), 1.0, sobra
-        if ind.exige_setor:
+        if ind.exige_setor or ind.aceita_setor:
             return ind, score, sobra
         alvo = self.por_id.get(self.PARA_SETOR.get(ind.id, ""))
         if alvo is None:                 # setor com indicador que não tem recorte por setor (ex.: população)
@@ -732,6 +761,13 @@ class Roteador:
 
     def _por_escolha(self, escolha: dict) -> Resposta:
         """Sugestão aceita (clique ou "sim"): responde o indicador, bairro e setor dela, sem interpretar texto."""
+        cod = str(escolha.get("ocupacao") or "")
+        if cod in ("ranking", "ranking_menor"):
+            return self._ranking_ocupacoes(menor=cod == "ranking_menor")
+        if cod:
+            dados = self._dados_ocup()
+            if dados and cod in dados["nomes"]:
+                return self._resposta_ocupacao("", Parametros(ocupacao=OcupacaoAchada([cod], set(), "", True)))
         ind = self.por_id.get(str(escolha.get("indicador") or ""))
         if ind is None:
             return Resposta("Não reconheci essa opção. Pode escrever a pergunta?", Camada.SEM_RESPOSTA, "escolha inválida")
@@ -745,18 +781,226 @@ class Roteador:
         r.motivo = "sugestão aceita: " + r.motivo
         return r
 
+    # ---- profissões (CBO): contratações e salário de entrada do CAGED, só para a cidade
+    OCUP_IND = {"remuneracao", "renda_media", "vinculos", "ocupacoes", "salario_setor", "salario_admissao", "admissoes",
+                "desligamentos", "saldo_empregos", "saldo_mes", "remuneracao_mediana", "empregos_setor"}
+    MIN_RANK_OCUP = 100          # contratações mínimas para entrar no ranking de salário de entrada
+
+    def _dados_ocup(self) -> Optional[dict]:
+        if self.ocupacoes is None:
+            return None
+        agora = time.monotonic()
+        if self._ocup_memo and agora - self._ocup_memo[0] < 60:      # uma leitura por minuto, não uma por palavra
+            return self._ocup_memo[1]
+        try:
+            dados = self.ocupacoes()
+        except Exception:
+            log.exception("falha ao ler ocupações")
+            dados = None
+        self._ocup_memo = (agora, dados)
+        return dados
+
+    def _indice_ocup(self) -> Optional[IndiceOcupacoes]:
+        dados = self._dados_ocup()
+        if not dados or not dados.get("nomes"):
+            return None
+        if self._ix_ocup is None or self._ix_ocup_n != len(dados["nomes"]):
+            livres = tokens(PALAVRAS_SETOR) | set(PALAVRAS_SETOR.split()) | set(APELIDOS) | {
+                w for b in self.bairros for w in b.split()}
+            self._ix_ocup = IndiceOcupacoes(dados["nomes"], bloqueadas=set(self.exibir) - livres)
+            self._ix_ocup_n = len(dados["nomes"])
+        return self._ix_ocup
+
+    def _palavra_ocup(self, palavra: str) -> bool:
+        ix = self._indice_ocup() if self.ocupacoes else None
+        return ix is not None and raiz_ocup(palavra) in ix.vocabulario
+
+    def _termo_ocup(self, nomes, ach) -> str:
+        """Como chamar o grupo de ocupações achado: o começo comum dos nomes ("professor de matemática", "médico")."""
+        if ach.palavras and not ach.termo:
+            return ach.termo
+        partes = [self._nome_ocup(nomes.get(c, "")).split() for c in ach.codigos if nomes.get(c)]
+        if not partes:
+            return ach.termo
+        comum = []
+        for ws in zip(*partes):
+            if len(set(ws)) > 1:
+                break
+            comum.append(ws[0])
+        while comum and comum[-1] in ("de", "do", "da", "dos", "das", "em", "no", "na", "e"):
+            comum.pop()
+        return " ".join(comum).rstrip(",") or ach.termo
+
+    @staticmethod
+    def _nome_ocup(nome: str) -> str:
+        """"Auxiliar de Escritório, em Geral" -> "auxiliar de escritório"."""
+        nome = re.sub(r",? em geral$", "", nome.strip(), flags=re.I)
+        return " ".join(w if w.isupper() and len(w) > 1 else w.lower() for w in nome.split())
+
+    def _item_ocup(self, dados, cod) -> str:
+        adm, des, sal = dados["linhas"][cod]
+        sal_txt = f" e entrada de R$ {self._formatar(sal)}" if sal else ""
+        return f"{self._nome_ocup(dados['nomes'].get(cod, cod))}, com {self._formatar(adm)} contratações{sal_txt}"
+
+    def _sugestao_ocup(self, dados, cod) -> dict:
+        return {"texto": f"Quanto ganha quem é contratado como {self._nome_ocup(dados['nomes'].get(cod, cod))}?",
+                "escolha": {"ocupacao": cod}}
+
+    def _parecidas_ocup(self, dados, codigos, n=3) -> list:
+        """Ocupações com dado mais próximas: mesma família da CBO (4 dígitos) ou mesmo começo do nome."""
+        linhas, ix = dados["linhas"], self._indice_ocup()
+        familia = {c[:4] for c in codigos}
+        cabecas = {ix.palavras_nome.get(c, [""])[0] for c in codigos} if ix else set()
+        achadas = [c for c in linhas if c[:4] in familia and c not in codigos]
+        if len(achadas) < n and ix:
+            achadas += [c for c in linhas if c not in codigos and c not in achadas and ix.palavras_nome.get(c, [""])[0] in cabecas]
+        return sorted(achadas, key=lambda c: -linhas[c][0])[:n]
+
+    def _resposta_ocupacao(self, q: str, p: Parametros) -> Resposta:
+        dados = self._dados_ocup()
+        if not dados or not dados.get("linhas"):
+            return Resposta("Ainda não tenho os dados de contratação por profissão carregados. Por enquanto, posso mostrar "
+                            "o salário de entrada e as contratações da cidade inteira ou de um setor.", Camada.CONSULTA,
+                            "ocupação: sem dados", sugestoes=[self._sugestao(self.por_id[i], None, None)
+                                                              for i in ("salario_admissao", "ocupacoes") if i in self.por_id])
+        ach, linhas, nomes = p.ocupacao, dados["linhas"], dados["nomes"]
+        per, fonte = dados.get("periodo", ""), dados.get("fonte", "Novo CAGED (MTE)")
+        com_dado = sorted({c for c in ach.codigos if c in linhas}, key=lambda c: -linhas[c][0])
+        distintos = {nomes.get(c) for c in ach.codigos}
+        antes = []
+        ach = OcupacaoAchada(ach.codigos, ach.palavras, self._termo_ocup(nomes, ach), ach.exata)
+        termo = self._nome_ocup(nomes.get(com_dado[0] if com_dado else ach.codigos[0], "")) if len(distintos) == 1 else ach.termo
+        if q and RE_OCUP_MEDIA.search(q):
+            antes.append(f"Não tenho a renda média de todo mundo que trabalha como {termo}, mas tenho o dado mais próximo: "
+                         "o salário com que as pessoas foram contratadas.")
+        elif q and RE_OCUP_QUANTOS.search(q) and not re.search(r"contrat|admit|admiss|demit|deslig", q):
+            antes.append(f"Não tenho quantas pessoas trabalham como {termo} hoje, mas tenho o dado mais próximo: "
+                         "quantas foram contratadas e desligadas com carteira.")
+        if p.bairro:
+            antes.append("Os dados por profissão não existem por bairro, só para Porto Alegre inteira, então mostro os da cidade.")
+        if p.ano or p.mes:
+            antes.append("Por profissão, tenho só os últimos 12 meses, não um ano ou mês específico.")
+        aviso_media = not (q and RE_OCUP_MEDIA.search(q))
+
+        if not com_dado:
+            if len(distintos) == 1:
+                alvo = self._nome_ocup(nomes.get(ach.codigos[0], ach.termo))
+                sujeito, verbo = alvo[0].upper() + alvo[1:], "não está"
+            else:
+                alvo = f"nenhuma das {len(distintos)} profissões de “{ach.termo}”"
+                sujeito, verbo = alvo[0].upper() + alvo[1:], "está"
+            if dados.get("completo"):
+                falta = f"Não encontrei contratações com carteira de {alvo} em Porto Alegre nos últimos 12 meses ({per})."
+            else:
+                falta = (f"{sujeito} {verbo} entre as {dados.get('n_carregadas', 60)} profissões que mais contrataram "
+                         f"em Porto Alegre nos últimos 12 meses, que são as que tenho carregadas agora.")
+            perto = self._parecidas_ocup(dados, ach.codigos)
+            texto = " ".join(antes + [falta])
+            if perto:
+                texto += " O mais próximo que tenho é " + self._lista_txt([self._item_ocup(dados, c) for c in perto]) + "."
+            else:
+                texto += " Posso mostrar o salário de entrada da cidade ou as profissões que mais contrataram."
+            sug = [self._sugestao_ocup(dados, c) for c in perto] or [
+                self._sugestao(self.por_id[i], None, None) for i in ("salario_admissao", "ocupacoes") if i in self.por_id]
+            return Resposta(texto.strip(), Camada.CONSULTA, "ocupação: sem dado", sugestoes=sug)
+
+        if len(distintos) > 1 and len(com_dado) > 1:
+            top = com_dado[:5]
+            texto = " ".join(antes + [
+                f"“{ach.termo[0].upper() + ach.termo[1:]}” aparece em {len(distintos)} profissões no cadastro do emprego formal. "
+                f"As que mais contrataram com carteira em Porto Alegre nos últimos 12 meses ({per}) foram "
+                + self._lista_txt([self._item_ocup(dados, c) for c in top]) + ".",
+                "Os valores são o salário mediano de entrada, não a média de quem já trabalha na profissão." if aviso_media else "",
+                "Se quiser o detalhe de uma delas, é só escolher abaixo."])
+            itens = [{"nome": self._nome_ocup(nomes.get(c, c)), "valor": self._formatar(linhas[c][0]), "unidade": "admissões",
+                      "extra": f"salário mediano de entrada R$ {self._formatar(linhas[c][2])}" if linhas[c][2] else ""} for c in top]
+            ficha = {"nome": f"Profissões: {ach.termo}", "onde": "Porto Alegre", "periodo": per, "itens": itens,
+                     "fonte": fonte, "atualizado_em": dados.get("atualizado_em", "")}
+            return Resposta(re.sub(r"\s+", " ", texto).strip(), Camada.CONSULTA, "ocupação: várias", fontes=[fonte], dado=ficha,
+                            sugestoes=[self._sugestao_ocup(dados, c) for c in top[:4]])
+
+        cod = com_dado[0]
+        adm, des, sal = linhas[cod]
+        nome = self._nome_ocup(nomes.get(cod, cod))
+        saldo = adm - des
+        saldo_txt = (f"um saldo de +{self._formatar(saldo)}" if saldo > 0 else
+                     f"um saldo de −{self._formatar(-saldo)}, ou seja, saíram mais pessoas do que entraram" if saldo < 0 else
+                     "o que deixou o saldo zerado")
+        frases = antes + [random.choice([
+            f"Para {nome}, nos últimos 12 meses ({per}), foram {self._formatar(adm)} contratações com carteira em Porto Alegre e "
+            f"{self._formatar(des)} desligamentos, {saldo_txt}.",
+            f"Em Porto Alegre, {self._formatar(adm)} pessoas foram contratadas com carteira como {nome} nos últimos 12 meses ({per}), "
+            f"e {self._formatar(des)} foram desligadas: {saldo_txt}."])]
+        cidade = dados.get("salario_cidade")
+        if sal:
+            comp = ""
+            if cidade:
+                dif = 100 * (sal - cidade) / cidade
+                vezes = self._formatar(round(sal / cidade, 1)) if sal / cidade >= 1.5 else ""
+                comp = (", praticamente o mesmo que o salário de entrada da cidade" if abs(dif) < 3 else
+                        f", cerca de {vezes} vezes o salário de entrada de Porto Alegre como um todo (R$ {self._formatar(cidade)})"
+                        if vezes else
+                        f", cerca de {abs(round(dif))}% {'acima' if dif > 0 else 'abaixo'} do salário de entrada de Porto Alegre "
+                        f"como um todo (R$ {self._formatar(cidade)})")
+            frases.append(f"Quem foi contratado começou ganhando, na mediana, R$ {self._formatar(sal)}{comp}.")
+            if aviso_media:
+                frases.append("Vale lembrar que esse é o salário de contratação, não a média de quem já está na profissão há mais tempo.")
+        else:
+            frases.append("Foram poucas contratações para calcular um salário de entrada confiável.")
+        ficha = {"nome": f"Salário de entrada: {nome}" if sal else f"Contratações: {nome}", "onde": "Porto Alegre", "periodo": per,
+                 "valor": f"R$ {self._formatar(sal)}" if sal else self._formatar(adm), "unidade": "" if sal else "admissões",
+                 "fonte": fonte, "atualizado_em": dados.get("atualizado_em", "")}
+        perto = self._parecidas_ocup(dados, [cod], n=2)
+        sug = [self._sugestao_ocup(dados, c) for c in perto] + [{"texto": "Quais profissões começam ganhando mais?",
+                                                                    "escolha": {"ocupacao": "ranking"}}]
+        return Resposta(" ".join(f for f in frases if f), Camada.CONSULTA, f"ocupação: {cod}", fontes=[fonte], dado=ficha,
+                        contexto={"ocupacao": cod}, sugestoes=sug)
+
+    def _ranking_ocupacoes(self, menor: bool = False) -> Resposta:
+        dados = self._dados_ocup()
+        linhas = (dados or {}).get("linhas") or {}
+        validas = [c for c, (adm, _, sal) in linhas.items() if sal and adm >= self.MIN_RANK_OCUP]
+        if not validas:
+            return Resposta("Ainda não tenho os salários de entrada por profissão carregados.", Camada.CONSULTA, "ranking ocupações: sem dados")
+        top = sorted(validas, key=lambda c: linhas[c][2], reverse=not menor)[:5]
+        nomes, per = dados["nomes"], dados.get("periodo", "")
+        universo = ("" if dados.get("completo") else
+                    f" Considerei só as {dados.get('n_carregadas', 60)} profissões que mais contrataram, que são as que tenho carregadas agora.")
+        texto = (f"Entre as profissões com pelo menos {self.MIN_RANK_OCUP} contratações com carteira em Porto Alegre nos últimos 12 meses "
+                 f"({per}), as que começam ganhando {'menos' if menor else 'mais'} são "
+                 + self._lista_txt([f"{self._nome_ocup(nomes.get(c, c))} (R$ {self._formatar(linhas[c][2])})" for c in top]) + ". "
+                 "É o salário mediano de entrada, não a média de quem já trabalha nelas." + universo)
+        itens = [{"nome": self._nome_ocup(nomes.get(c, c)), "valor": "R$ " + self._formatar(linhas[c][2]), "unidade": "",
+                  "extra": f"{self._formatar(linhas[c][0])} contratações"} for c in top]
+        ficha = {"nome": "Salário de entrada por profissão", "onde": "Porto Alegre", "periodo": per, "itens": itens,
+                 "fonte": dados.get("fonte", ""), "atualizado_em": dados.get("atualizado_em", "")}
+        outro = "ranking" if menor else "ranking_menor"
+        return Resposta(texto, Camada.CONSULTA, "ranking ocupações", fontes=[dados.get("fonte", "")], dado=ficha,
+                        sugestoes=[{"texto": f"Quais profissões começam ganhando {'mais' if menor else 'menos'}?",
+                                    "escolha": {"ocupacao": outro}}] + [self._sugestao_ocup(dados, c) for c in top[:2]])
+
+    @staticmethod
+    def _lista_txt(itens: list) -> str:
+        if len(itens) <= 1:
+            return "".join(itens)
+        sep = "; " if any("," in i for i in itens) else ", "
+        return sep.join(itens[:-1]) + ("; e " if sep == "; " else " e ") + itens[-1]
+
     # ---- "Você quis dizer...?"
     def _nome(self, ind: Indicador, p: Parametros) -> str:
-        if ind.exige_setor and p.setor:
+        if (ind.exige_setor or ind.aceita_setor) and p.setor:
             return f"{ind.nome}: {self.nomes_setor.get(p.setor, p.setor)}"
         return ind.nome
 
     @staticmethod
     def _ordem_txt(ind: Indicador, crescente: bool) -> str:
         """"mais empresas ativas" (contagem) ou "maior renda média..." (taxa)."""
-        if ind.tipo == "conta":
-            return f"{'menos' if crescente else 'mais'} {ind.nome[0].lower() + ind.nome[1:]}"
-        return f"{'menor' if crescente else 'maior'} {ind.nome[0].lower() + ind.nome[1:]}"
+        nome = ind.nome if ind.nome[:2].isupper() else ind.nome[0].lower() + ind.nome[1:]   # "MEI ativos" fica como está
+        if ind.tipo == "conta" or (nome.split()[0].endswith("s") and not nome.startswith("moradores")):
+            return f"{'menos' if crescente else 'mais'} {nome}"
+        if nome.startswith("moradores"):
+            return f"{'menor' if crescente else 'maior'} proporção de {nome}"
+        return f"{'menor' if crescente else 'maior'} {nome}"
 
     def _sugestao(self, ind: Indicador, bairro: Optional[str], setor: Optional[str], modo: str = "") -> dict:
         onde = bairro or "Porto Alegre"
@@ -767,7 +1011,7 @@ class Roteador:
             texto = ind.pergunta.format(onde=onde, setor=nome_setor.lower() or "um setor")
         else:
             texto = f"{self._nome(ind, Parametros(setor=setor))} em {onde}"
-        escolha = {"indicador": ind.id, "bairro": bairro, "setor": setor if ind.exige_setor else None}
+        escolha = {"indicador": ind.id, "bairro": bairro, "setor": setor if (ind.exige_setor or ind.aceita_setor) else None}
         if modo:
             escolha["modo"] = modo
         return {"texto": texto, "escolha": escolha}
@@ -1000,14 +1244,28 @@ class Roteador:
             return f"{lado} da média"
         return f"bem {lado} da média"
 
+    def _campos(self, d: Dado, p: Parametros) -> dict:
+        """Os pedaços que os modelos de frase dos indicadores podem usar."""
+        onde = p.bairro or "Porto Alegre"
+        nome_setor = self.nomes_setor.get(p.setor or "", "")
+        sinal = ""
+        if isinstance(d.valor, (int, float)):
+            n = self._formatar(abs(d.valor))
+            if d.valor > 0:
+                sinal = f"+{n} {d.unidade}, ou seja, houve mais contratações do que desligamentos"
+            elif d.valor < 0:
+                sinal = f"−{n} {d.unidade}, ou seja, houve mais desligamentos do que contratações"
+            else:
+                sinal = "zero: contratações e desligamentos empataram"
+        return dict(onde=onde, valor=self._valor_txt(d), ano=d.periodo, periodo=f" em {p.ano}" if p.ano else "",
+                    setor=nome_setor.lower(), setor_cap=nome_setor,
+                    onde_setor=f"{nome_setor.lower()} em Porto Alegre" if nome_setor else "Porto Alegre",
+                    valor_sinal=sinal, recorte=f" em {p.ano}" if p.ano else " nos últimos 12 meses")
+
     def _frase_valor(self, ind: Indicador, d: Dado, p: Parametros) -> str:
         """A frase do número com o modelo do indicador ("Em Bom Fim, o responsável pelo domicílio ganha...")."""
         if ind.modelo:
-            onde = p.bairro or "Porto Alegre"
-            return random.choice(ind.modelo.split("|")).format(
-                onde=onde, valor=self._valor_txt(d), ano=d.periodo, periodo=f" em {p.ano}" if p.ano else "",
-                setor=self.nomes_setor.get(p.setor or "", "").lower(), setor_cap=self.nomes_setor.get(p.setor or "", ""),
-                recorte=f" em {p.ano}" if p.ano else " nos últimos 12 meses").replace(" ()", "")
+            return random.choice(ind.modelo.split("|")).format(**self._campos(d, p)).replace(" ()", "")
         unidade = "" if d.unidade in ("R$", "%") else " " + d.unidade
         return f"Em {p.bairro or 'Porto Alegre'}, o número é {self._valor_txt(d)}{unidade}" + (f" ({d.periodo})." if d.periodo else ".")
 
@@ -1108,7 +1366,7 @@ class Roteador:
         lider = self._com_art(top[0][0])
         texto = random.choice([
             f"Entre os {len(valores)} bairros com esse dado, quem tem {self._ordem_txt(ind, crescente)} é {lider}, com {self._valor_txt(d0)}.",
-            f"No topo da lista de {self._ordem_txt(ind, crescente)} está {lider}, com {self._valor_txt(d0)}."])
+            f"O bairro com {self._ordem_txt(ind, crescente)} é {lider}, com {self._valor_txt(d0)}."])
         if segue:
             texto += f" Logo depois vêm {' e '.join(segue)}. Deixei os cinco primeiros abaixo."
         if d0.periodo:
@@ -1235,6 +1493,8 @@ class Roteador:
     def _formatar(v) -> str:
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             return str(v)
+        if isinstance(v, float) and not v.is_integer() and abs(v) < 1:
+            return f"{v:.2f}".rstrip("0").replace(".", ",")
         if isinstance(v, float) and not v.is_integer():
             return f"{v:,.1f}".replace(",", "X").replace(".", ",").replace("X", ".")
         return f"{int(v):,}".replace(",", ".")
@@ -1262,11 +1522,7 @@ class Roteador:
         """A resposta da camada 1 em linguagem natural, com contexto (média da cidade ou fatia do total)."""
         if not ind.modelo:
             return self._frase(ind, d, p)
-        onde = p.bairro or "Porto Alegre"
-        frase = random.choice(ind.modelo.split("|")).format(onde=onde, valor=self._valor_txt(d), ano=d.periodo, periodo=f" em {p.ano}" if p.ano else "",
-                                  setor=self.nomes_setor.get(p.setor or "", "").lower(),
-                                  setor_cap=self.nomes_setor.get(p.setor or "", ""),
-                                  recorte=f" em {p.ano}" if p.ano else " nos últimos 12 meses").replace(" ()", "")
+        frase = random.choice(ind.modelo.split("|")).format(**self._campos(d, p)).replace(" ()", "")
         return " ".join(x for x in (frase, self._comparar(ind, d, p)) if x)   # o próximo passo vira botão (sugestoes)
 
     def _proximo(self, ind: Indicador, p: Parametros) -> str:

@@ -78,6 +78,10 @@ class Command(BaseCommand):
             if mes in ultimos:
                 sal_cbo[ocup] += v
         ocupacoes = sorted(([o, adm, des, mediana(sal_cbo.get(o, []))] for o, (adm, des) in cbo.items()), key=lambda x: -x[1])
+        # Todas as ocupações, para a Rê responder sobre qualquer profissão (a página usa só as primeiras, acima).
+        m.ResumoCidade.objects.update_or_create(chave='caged_ocupacoes_todas', defaults={'dados': {
+            'inicio': f'{meses[-12][:4]}-{meses[-12][4:]}' if len(meses) >= 12 else None, 'fim': f'{meses[-1][:4]}-{meses[-1][4:]}' if meses else None,
+            'ocupacoes': ocupacoes}})
         grandes = defaultdict(lambda: [0, 0])
         for o, (adm, des) in cbo.items():
             grandes[o[0]][0] += adm

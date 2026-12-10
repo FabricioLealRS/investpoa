@@ -1,4 +1,4 @@
-"""Rê, a assistente do Invest POA. Liga o roteador ao Django: indicadores lidos do banco, cota diária e registro de uso em UsoAssistente.
+"""Rê, a assistente do InvestPOA. Liga o roteador ao Django: indicadores lidos do banco, cota diária e registro de uso em UsoAssistente.
 
 Variáveis do .env (todas opcionais):
   ANTHROPIC_API_KEY                 sem ela, a camada 3 fica desligada
@@ -213,6 +213,29 @@ def _ocupacoes(p):
     return Dado(itens, 'admissões', nome, gerada, periodo)
 
 
+def dados_ocupacoes():
+    """Para a Rê: contratações, desligamentos e salário mediano de entrada (CAGED, 12 meses) por ocupação da CBO,
+    só para a cidade inteira. Usa a lista completa quando carregada; senão, as ocupações que mais contrataram."""
+    chave = 'assistente:' + hashlib.md5(f'{_versao()}|ocupacoes'.encode()).hexdigest()
+    achado = cache.get(chave)
+    if achado is not None:
+        return achado[0]
+    todas = _resumo('caged_ocupacoes_todas')
+    completo = bool(todas.get('ocupacoes'))
+    base = todas if completo else _resumo('caged_ocupacoes')
+    nomes = _resumo('cbo_nomes').get('nomes') or {}
+    dados = None
+    if base.get('ocupacoes') and nomes:
+        nome_fonte, _, gerada = _edicao('caged')
+        dados = {'nomes': nomes, 'linhas': {o[0]: [o[1], o[2], o[3]] for o in base['ocupacoes']},
+                 'periodo': f"{_mes_txt(base.get('inicio'))} a {_mes_txt(base.get('fim'))}", 'completo': completo,
+                 'n_carregadas': len(base['ocupacoes']),
+                 'salario_cidade': _resumo('caged_setores').get('salario_admissao_cidade'),
+                 'fonte': nome_fonte, 'atualizado_em': gerada}
+    cache.set(chave, (dados,), 3600)
+    return dados
+
+
 def _empresas_setor(p):
     """Empresas ativas de uma seção da CNAE. Seção ausente num bairro com seções gravadas é zero; sem seções, sem informação."""
     if not p.setor:
@@ -245,6 +268,303 @@ def _salario_setor(p):
         return None
     s = m.SetorEmprego.objects.filter(secao_id=p.setor).first()
     return _dado(s.rem_media if s else None, 'R$', 'rais', periodo=str(_resumo('emprego').get('ano_rais') or ''))
+
+
+
+# --------------------------------------------------------------------------- mais indicadores das telas
+
+def _ultimo_ano_completo():
+    """Último ano fechado da série do cadastro (o ano da edição ainda está em curso)."""
+    comp = str(_resumo('panorama').get('competencia') or '')
+    anos = sorted(set(m.SerieEmpresasAno.objects.values_list('ano', flat=True)))
+    if not anos:
+        return None
+    corrente = int(comp[:4]) if comp[:4].isdigit() else anos[-1]
+    fechados = [a for a in anos if a < corrente]
+    return fechados[-1] if fechados else anos[-1]
+
+
+def _serie_campo(campo, unidade, sempre_serie=False):
+    """Campo de SerieEmpresasAno no ano pedido (ou no último ano completo); na cidade, soma dos bairros."""
+    def consulta(p):
+        ano = p.ano or _ultimo_ano_completo()
+        if ano is None:
+            return None
+        qs = m.SerieEmpresasAno.objects.filter(ano=ano)
+        if p.bairro:
+            qs = qs.filter(bairro__nome=p.bairro)
+        valor = qs.exclude(**{campo: None}).aggregate(s=Sum(campo))['s']
+        return _dado(valor, unidade, 'cnpj', periodo=str(ano), nota='' if p.bairro else ' (soma dos bairros)')
+    return consulta
+
+
+def _mei(p):
+    """MEI ativos: no ano pedido pela série; senão, a edição atual (MEI de negócio próprio + de serviço a empresas)."""
+    if p.ano:
+        return _serie_campo('mei', 'MEI ativos')(p)
+    if p.bairro:
+        b = _bairro(p)
+        if not b or b.mei_negocio is None or b.mei_servico is None:
+            return None
+        return _dado(b.mei_negocio + b.mei_servico, 'MEI ativos', 'cnpj')
+    qs = m.Bairro.objects.exclude(mei_negocio=None).exclude(mei_servico=None)
+    s = qs.aggregate(a=Sum('mei_negocio'), b=Sum('mei_servico'))
+    return _dado((s['a'] or 0) + (s['b'] or 0) if s['a'] is not None else None, 'MEI ativos', 'cnpj', nota=' (soma dos bairros)')
+
+
+def _pct_mei(p):
+    mei, ativas = _mei(Parametros(bairro=p.bairro)), _empresas_ativas(Parametros(bairro=p.bairro))
+    if not mei or not ativas or not ativas.valor:
+        return None
+    return _dado(round(100 * mei.valor / ativas.valor, 1), '%', 'cnpj')
+
+
+def _porte(codigo, unidade):
+    def consulta(p):
+        if p.bairro:
+            b = _bairro(p)
+            return _dado((b.portes or {}).get(codigo, 0) if b and b.portes else None, unidade, 'cnpj')
+        total, algum = 0, False
+        for portes in m.Bairro.objects.values_list('portes', flat=True):
+            if portes:
+                algum, total = True, total + (portes.get(codigo) or 0)
+        return _dado(total if algum else None, unidade, 'cnpj', nota=' (soma dos bairros)')
+    return consulta
+
+
+def _ultimos_12_caged():
+    meses = list(m.MovimentoCaged.objects.order_by('-mes')[:12])
+    if len(meses) < 12:
+        return None
+    return meses, f'{_mes_txt(meses[-1].mes)} a {_mes_txt(meses[0].mes)}'
+
+
+def _caged_12m(tipo):
+    def consulta(p):
+        if p.setor:
+            s = m.SetorEmprego.objects.filter(secao_id=p.setor).first()
+            if not s or s.caged_admissoes_12m is None:
+                return None
+            adm, des = s.caged_admissoes_12m, s.caged_desligamentos_12m or 0
+            cs = _resumo('caged_setores')
+            periodo = f"{_mes_txt(cs.get('inicio'))} a {_mes_txt(cs.get('fim'))}" if cs.get('inicio') else ''
+        else:
+            u = _ultimos_12_caged()
+            if not u:
+                return None
+            adm, des, periodo = sum(x.admissoes for x in u[0]), sum(x.desligamentos for x in u[0]), u[1]
+        valor = {'saldo': adm - des, 'admissoes': adm, 'desligamentos': des}[tipo]
+        unidade = {'saldo': 'empregos', 'admissoes': 'admissões', 'desligamentos': 'desligamentos'}[tipo]
+        return _dado(valor, unidade, 'caged', periodo=periodo)
+    return consulta
+
+
+def _saldo_mes(p):
+    ultimo = m.MovimentoCaged.objects.order_by('-mes').first()
+    if not ultimo:
+        return None
+    return _dado(ultimo.admissoes - ultimo.desligamentos, 'empregos', 'caged', periodo=_mes_txt(ultimo.mes))
+
+
+def _salario_admissao(p):
+    cs = _resumo('caged_setores')
+    valor = (cs.get('salario_admissao_secao') or {}).get(p.setor) if p.setor else cs.get('salario_admissao_cidade')
+    periodo = f"{_mes_txt(cs.get('inicio'))} a {_mes_txt(cs.get('fim'))}" if cs.get('inicio') else ''
+    return _dado(valor, 'R$', 'caged', periodo=periodo)
+
+
+def _rem_cidade(chave, unidade='R$'):
+    def consulta(p):
+        return _dado(_resumo('remuneracao').get(chave), unidade, 'rais', periodo=str(_resumo('emprego').get('ano_rais') or ''))
+    return consulta
+
+
+def _empregadores(p):
+    if p.bairro:
+        return _emprego_bairro('estabelecimentos', 'empregadores')(p)
+    e = _resumo('emprego')
+    return _dado(e.get('empregadores'), 'empregadores', 'rais', periodo=str(e.get('ano_rais') or ''))
+
+
+def _pct_publico(p):
+    e = _resumo('emprego')
+    if not e.get('vinculos_ativos') or e.get('vinculos_publicos') is None:
+        return None
+    return _dado(round(100 * e['vinculos_publicos'] / e['vinculos_ativos'], 1), '%', 'rais', periodo=str(e.get('ano_rais') or ''))
+
+
+def _empregos_por_morador(p):
+    def taxa(bairro):
+        if bairro:
+            b = m.Bairro.objects.filter(nome=bairro).first()
+            e = m.EmpregoBairro.objects.filter(bairro__nome=bairro).exclude(vinculos=None).order_by('-ano').first()
+            if not b or not e or not b.populacao or b.populacao < 500:
+                return None, None
+            return round(100 * e.vinculos / b.populacao, 1), str(e.ano)
+        e, pop = _resumo('emprego'), _resumo('mapa').get('populacao')
+        if not e.get('vinculos_ativos') or not pop:
+            return None, None
+        return round(100 * e['vinculos_ativos'] / pop, 1), str(e.get('ano_rais') or '')
+    v, ano = taxa(p.bairro)
+    return _dado(v, 'empregos por 100 moradores', 'rais', periodo=ano)
+
+
+def _faixa_idade(indice, total_indices=(0, 1, 2, 3)):
+    """Parte dos moradores numa faixa de idade (Censo), pelo bloco do retrato dos bairros."""
+    def consulta(p):
+        pot = _resumo('potencial').get('bairros') or {}
+        if p.bairro:
+            b = _bairro(p)
+            linhas = [pot.get(b.codigo)] if b else []
+        else:
+            linhas = list(pot.values())
+        soma = [0, 0, 0, 0]
+        algum = False
+        for x in linhas:
+            if x and x.get('idade'):
+                algum = True
+                soma = [a + b for a, b in zip(soma, x['idade'])]
+        tot = sum(soma[i] for i in total_indices)
+        if not algum or not tot:
+            return None
+        return _dado(round(100 * soma[indice] / tot, 1), '%', 'censo')
+    return consulta
+
+
+def _enderecos(chave, unidade):
+    def consulta(p):
+        pot = _resumo('potencial').get('bairros') or {}
+        if p.bairro:
+            b = _bairro(p)
+            x = pot.get(b.codigo) if b else None
+            return _dado((x or {}).get('enderecos', {}).get(chave) if x else None, unidade, 'censo')
+        vals = [x['enderecos'].get(chave) for x in pot.values() if x and x.get('enderecos')]
+        return _dado(sum(v for v in vals if v) if vals else None, unidade, 'censo', nota=' (soma dos bairros)')
+    return consulta
+
+
+def _capital(p):
+    if p.bairro:
+        b = _bairro(p)
+        return _dado(b.capital_mediano if b else None, 'R$', 'cnpj')
+    return None
+
+
+def indicadores_extras():
+    I = Indicador
+    MEI = 'É uma estimativa pela atividade registrada; parte dos MEI presta serviço contínuo a uma empresa.'
+    return [
+        I('mei', 'MEI ativos', ['mei', 'meis', 'empresas mei', 'microempreendedor', 'microempreendedores', 'microempreendedor individual',
+                                'quantos mei', 'numero de mei'],
+          _mei, aceita_ano=True, tipo='conta', proximo='pct_mei', definicao='tipos',
+          modelo='Em {onde}, há {valor} MEI ativos{periodo}.|{onde} tem {valor} MEI ativos{periodo}.',
+          pergunta='Quantos MEI ativos há em {onde}?', nota_bairro='O bairro é o do endereço do cadastro, e muitos MEI registram a casa do dono.'),
+        I('pct_mei', 'Parte das empresas que são MEI', ['percentual de mei', 'proporcao de mei', 'parte de mei', 'mei em relacao as empresas'],
+          _pct_mei, tipo='taxa', proximo='mei_servico', definicao='mei',
+          modelo='Em {onde}, {valor} das empresas ativas são MEI.|{valor} das empresas ativas de {onde} são MEI.',
+          pergunta='Que parte das empresas de {onde} é MEI?'),
+        I('mei_servico', 'MEI em atividades típicas de serviço a empresas (estimativa)',
+          ['mei de servico', 'mei servico a empresas', 'pejotizacao', 'pejotizados', 'mei prestando servico'],
+          _campo_bairro('mei_servico', 'MEI', 'cnpj', soma_cidade=True), tipo='conta', definicao='meiServico',
+          modelo='Em {onde}, {valor} MEI estão em atividades típicas de quem presta serviço contínuo a uma empresa. ' + MEI,
+          pergunta='Quantos MEI de {onde} estão em atividades típicas de serviço a empresas?'),
+        I('mei_negocio', 'MEI fora das atividades de serviço a empresas (estimativa)',
+          ['mei negocio proprio', 'mei de negocio', 'mei com negocio proprio'],
+          _campo_bairro('mei_negocio', 'MEI', 'cnpj', soma_cidade=True), tipo='conta', definicao='meiNegocio',
+          modelo='Em {onde}, {valor} MEI estão fora das atividades típicas de serviço a empresas. ' + MEI,
+          pergunta='Quantos MEI de {onde} estão fora das atividades de serviço a empresas?'),
+        I('microempresas', 'Microempresas', ['microempresa', 'microempresas', 'micro empresas', 'me'],
+          _porte('2', 'microempresas'), tipo='conta', definicao='portes',
+          modelo='Em {onde}, há {valor} microempresas ativas.|{onde} tem {valor} microempresas ativas.',
+          pergunta='Quantas microempresas há em {onde}?'),
+        I('pequeno_porte', 'Empresas de pequeno porte', ['pequeno porte', 'pequenas empresas', 'epp', 'empresas pequenas'],
+          _porte('3', 'empresas de pequeno porte'), tipo='conta', definicao='portes',
+          modelo='Em {onde}, há {valor} empresas de pequeno porte ativas.', pergunta='Quantas empresas de pequeno porte há em {onde}?'),
+        I('demais_portes', 'Empresas de médio e grande porte', ['medio porte', 'grande porte', 'grandes empresas', 'medias empresas',
+                                                                 'empresas grandes', 'demais portes'],
+          _porte('4', 'empresas'), tipo='conta', definicao='portes',
+          modelo='Em {onde}, há {valor} empresas fora dos portes MEI, micro e pequeno (as médias e grandes).',
+          pergunta='Quantas empresas médias e grandes há em {onde}?'),
+        I('encerramentos', 'Encerramentos declarados', ['encerramentos', 'empresas fecharam', 'fecharam', 'empresas fechadas', 'fechamentos',
+                                                        'baixas', 'empresas que fecharam', 'quantas fecharam', 'encerradas'],
+          _serie_campo('saidas_encerramento', 'encerramentos'), aceita_ano=True, tipo='conta', definicao='encerramentos',
+          modelo='Em {onde}, {valor} empresas pediram o encerramento em {ano}. Esse número conta só quem deu baixa por conta própria: '
+                 'parte dos negócios fecha sem avisar a Receita, e as saídas feitas pela própria Receita ficam fora.|'
+                 '{onde} teve {valor} encerramentos declarados em {ano}. Vale lembrar que nem todo negócio que fecha dá baixa no cadastro, '
+                 'então o fechamento real pode ser maior.',
+          pergunta='Quantas empresas encerraram em {onde} no último ano?'),
+        I('saidas_adm', 'Saídas administrativas', ['saidas administrativas', 'baixa de oficio', 'baixas de oficio', 'inaptas', 'empresas inaptas'],
+          _serie_campo('saidas_administrativas', 'saídas'), aceita_ano=True, tipo='conta', definicao='saidasAdm',
+          modelo='Em {onde}, a Receita tirou {valor} empresas do cadastro em {ano} (baixas de ofício, inaptidões e suspensões), em geral empresas já paradas.',
+          pergunta='Quantas saídas administrativas houve em {onde} no último ano?'),
+        I('filiais', 'Empresas que são filiais', ['filiais', 'filial'], _campo_bairro('filiais', 'filiais', 'cnpj', soma_cidade=True),
+          tipo='conta', pergunta='Quantas filiais há em {onde}?', modelo='Em {onde}, {valor} das empresas ativas são filiais.'),
+        I('capital_mediano', 'Capital social mediano', ['capital social', 'capital mediano', 'capital das empresas'], _capital,
+          tipo='taxa', exige_bairro=True, definicao='setorCapital', pergunta='Qual o capital social mediano das empresas de {onde}?',
+          modelo='Em {onde}, metade das empresas declara capital social abaixo de {valor} e metade acima.'),
+        I('saldo_empregos', 'Saldo de empregos em 12 meses',
+          ['saldo de empregos', 'saldo', 'saldo do caged', 'empregos criados', 'vagas criadas', 'geracao de empregos', 'criou empregos',
+           'gerou empregos', 'admissoes menos desligamentos', 'empregos gerados'],
+          _caged_12m('saldo'), so_cidade=True, aceita_setor=True, ranking=False, tipo='', definicao='saldo12', proximo='admissoes',
+          modelo='Nos últimos 12 meses ({ano}), o saldo de empregos com carteira em {onde_setor} foi de {valor_sinal}.',
+          pergunta='Qual o saldo de empregos em Porto Alegre nos últimos 12 meses?'),
+        I('saldo_mes', 'Saldo de empregos no último mês', ['saldo do mes', 'saldo do ultimo mes', 'saldo mensal', 'ultimo mes do caged'],
+          _saldo_mes, so_cidade=True, ranking=False, definicao='saldoMes',
+          modelo='Em {ano}, o saldo de empregos com carteira em Porto Alegre foi de {valor_sinal}.',
+          pergunta='Qual o saldo de empregos do último mês em Porto Alegre?'),
+        I('admissoes', 'Admissões em 12 meses', ['admissoes', 'contratacoes', 'contratados', 'pessoas contratadas', 'quantos foram contratados',
+                                                 'contratos'],
+          _caged_12m('admissoes'), so_cidade=True, aceita_setor=True, ranking=False, definicao='admDeslig', proximo='desligamentos',
+          modelo='Nos últimos 12 meses ({ano}), foram {valor} admissões com carteira em {onde_setor}.',
+          pergunta='Quantas admissões com carteira houve em Porto Alegre em 12 meses?'),
+        I('desligamentos', 'Desligamentos em 12 meses', ['desligamentos', 'demissoes', 'demitidos', 'pessoas demitidas', 'quantos foram demitidos'],
+          _caged_12m('desligamentos'), so_cidade=True, aceita_setor=True, ranking=False, definicao='admDeslig', proximo='saldo_empregos',
+          modelo='Nos últimos 12 meses ({ano}), foram {valor} desligamentos de empregos com carteira em {onde_setor}.',
+          pergunta='Quantos desligamentos houve em Porto Alegre em 12 meses?'),
+        I('salario_admissao', 'Salário mediano de admissão',
+          ['salario de admissao', 'salario de entrada', 'salario inicial', 'quanto ganha quem e contratado', 'salario dos contratados',
+           'salario de contratacao'],
+          _salario_admissao, so_cidade=True, aceita_setor=True, ranking=False, tipo='', definicao='salarioAdmissao',
+          modelo='Quem foi contratado com carteira em {onde_setor} nos últimos 12 meses ({ano}) começou ganhando, na mediana, {valor}.',
+          pergunta='Qual o salário de entrada em Porto Alegre?'),
+        I('remuneracao_mediana', 'Remuneração mediana', ['salario mediano', 'remuneracao mediana', 'mediana dos salarios', 'mediana salarial'],
+          _rem_cidade('p50'), so_cidade=True, ranking=False, definicao='remMediana',
+          modelo='Em Porto Alegre, metade dos empregos formais paga menos de {valor} por mês e metade paga mais ({ano}).',
+          pergunta='Qual a remuneração mediana em Porto Alegre?'),
+        I('gini', 'Desigualdade dos salários (Gini)', ['gini', 'indice de gini', 'desigualdade', 'desigualdade salarial', 'desigualdade dos salarios'],
+          _rem_cidade('gini', ''), so_cidade=True, ranking=False, definicao='gini',
+          modelo='O índice de Gini dos salários formais de Porto Alegre é {valor} ({ano}), numa escala de 0 (todos iguais) a 1 (máxima desigualdade).',
+          pergunta='Qual a desigualdade dos salários em Porto Alegre?'),
+        I('empregadores', 'Empregadores', ['empregadores', 'empresas que empregam', 'empresas com empregados', 'estabelecimentos empregadores'],
+          _empregadores, tipo='conta', definicao='empregadores',
+          modelo='Em {onde}, {valor} estabelecimentos tinham pelo menos um empregado com carteira ({ano}).',
+          pergunta='Quantos empregadores há em {onde}?'),
+        I('pct_publico', 'Empregos na administração pública', ['servidores', 'servidores publicos', 'emprego publico', 'empregos publicos',
+                                                                'setor publico', 'funcionalismo'],
+          _pct_publico, so_cidade=True, ranking=False, definicao='vinculosPublicos',
+          modelo='Em Porto Alegre, {valor} dos empregos formais estão na administração pública ({ano}).',
+          pergunta='Que parte dos empregos de Porto Alegre é pública?'),
+        I('empregos_morador', 'Empregos formais por 100 moradores', ['empregos por morador', 'empregos por 100 moradores', 'polo de trabalho',
+                                                                      'bairro dormitorio', 'movimento de pessoas', 'fluxo de pessoas',
+                                                                      'gente de fora', 'movimentado'],
+          _empregos_por_morador, tipo='taxa', definicao='empregosMorador',
+          modelo='Em {onde}, há {valor} empregos formais para cada 100 moradores ({ano}).',
+          pergunta='Quantos empregos há para cada 100 moradores em {onde}?'),
+        I('idosos', 'Moradores com 60 anos ou mais', ['idosos', 'terceira idade', '60 anos ou mais', 'mais de 60 anos', 'populacao idosa'],
+          _faixa_idade(3), tipo='taxa', definicao='idosos',
+          modelo='Em {onde}, {valor} dos moradores têm 60 anos ou mais ({ano}).', pergunta='Que parte dos moradores de {onde} tem 60 anos ou mais?'),
+        I('jovens', 'Moradores de 15 a 29 anos', ['jovens', 'populacao jovem', '15 a 29 anos', 'juventude'],
+          _faixa_idade(1), tipo='taxa', definicao='bairroIdade',
+          modelo='Em {onde}, {valor} dos moradores têm de 15 a 29 anos ({ano}).', pergunta='Que parte dos moradores de {onde} tem de 15 a 29 anos?'),
+        I('criancas', 'Moradores de 0 a 14 anos', ['criancas', '0 a 14 anos', 'menores de 15'],
+          _faixa_idade(0), tipo='taxa', definicao='bairroIdade',
+          modelo='Em {onde}, {valor} dos moradores têm até 14 anos ({ano}).', pergunta='Que parte dos moradores de {onde} tem até 14 anos?'),
+        I('enderecos_comercio', 'Endereços de comércio e serviços', ['enderecos comerciais', 'enderecos de comercio', 'pontos comerciais',
+                                                                       'estabelecimentos comerciais', 'lojas de rua'],
+          _enderecos('comercio', 'endereços'), tipo='conta', definicao='enderecosComercio',
+          modelo='O Censo registrou {valor} endereços de comércio e serviços em {onde}.',
+          pergunta='Quantos endereços de comércio e serviços há em {onde}?'),
+    ]
 
 
 def indicadores():
@@ -324,7 +644,7 @@ def indicadores():
           nota_bairro='Por bairro, o emprego é contado no endereço de quem emprega, e o setor público pesa muito em bairros com órgãos de governo, como o Centro Histórico.'),
         I('remuneracao', 'Remuneração média dos vínculos',
           ['salario', 'salarios', 'salario medio', 'remuneracao media', 'remuneracao', 'ganho medio', 'ganham', 'pagam',
-           'ganha', 'ganho', 'ganhos', 'quanto ganha', 'quanto ganha um trabalhador', 'quanto ganham as pessoas',
+           'ganha', 'ganho', 'ganhos', 'quanto ganha', 'quanto ganha um trabalhador', 'quanto ganha quem trabalha', 'quem trabalha', 'quem tem carteira', 'carteira assinada', 'com carteira', 'quanto ganham as pessoas',
            'quanto as pessoas ganham', 'quanto pagam'],
           _remuneracao,
           modelo='Quem tem carteira assinada em {onde} ganha, em média, {valor} ({ano}).|A remuneração média dos empregos formais em {onde} é de {valor} ({ano}).', proximo='vinculos', tipo='taxa',
@@ -336,8 +656,9 @@ def indicadores():
                   'empresas_ativas': 'empresas', 'aberturas': 'aberturas', 'empresas_por_mil': 'empresasMil', 'idade_empresas': 'idadeMedia',
                   'populacao': 'pop', 'domicilios': 'dom', 'renda_media': 'renda', 'pct_20a59': 'bairroIdade', 'vinculos': 'vinculos',
                   'remuneracao': 'remMediaCidade'}
+    lista += indicadores_extras()
     for ind in lista:
-        ind.definicao = definicoes.get(ind.id, '')
+        ind.definicao = definicoes.get(ind.id, ind.definicao)
         if ind.id == 'remuneracao':
             ind.definicao_bairro = 'remMedia'
     return lista
@@ -356,7 +677,7 @@ def _com_cache(ind):
     original = ind.consulta
 
     def consulta(p):
-        chave = 'assistente:' + hashlib.md5(f'{_versao()}|{ind.id}|{p.bairro}|{p.ano}'.encode()).hexdigest()   # sem acento nem espaço
+        chave = 'assistente:' + hashlib.md5(f'{_versao()}|{ind.id}|{p.bairro}|{p.ano}|{p.mes}|{p.setor}'.encode()).hexdigest()   # sem acento nem espaço
         achado = cache.get(chave)
         if achado is not None:
             return achado[0]
@@ -383,7 +704,8 @@ def _construir(com_claude=True):
     return Roteador([_com_cache(i) for i in indicadores()],
                     list(m.Bairro.objects.values_list('nome', flat=True)),
                     aberto, claude, CotaBanco(), registrar_uso,
-                    setores=dict(m.Secao.objects.values_list('letra', 'nome')) or None, definicoes=_definicoes())
+                    setores=dict(m.Secao.objects.values_list('letra', 'nome')) or None, definicoes=_definicoes(),
+                    ocupacoes=dados_ocupacoes)
 
 
 def obter_roteador():

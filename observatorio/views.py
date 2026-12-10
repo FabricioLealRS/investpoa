@@ -185,7 +185,7 @@ def _curto(d):
     """Só as chaves conhecidas, com texto curto; o resto é descartado."""
     if not isinstance(d, dict):
         return None
-    return {k: d[k][:120] for k in ('indicador', 'bairro', 'setor', 'modo') if isinstance(d.get(k), str)} or None
+    return {k: d[k][:120] for k in ('indicador', 'bairro', 'setor', 'modo', 'ocupacao') if isinstance(d.get(k), str)} or None
 
 
 def cadastrar(request):

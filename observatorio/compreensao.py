@@ -338,6 +338,112 @@ def com_preposicoes(texto: str, bairros) -> str:
         texto = re.sub(rf"\bde {re.escape(b)}\b", f"{de} {b}", texto)
         texto = re.sub(rf"(^|[.!?] |, )({re.escape(b)}) (tem|conta|registrou|reúne|concentra|aparece|fica|soma)\b",
                        lambda m: f"{m.group(1)}{_art(prep, m.group(1) != ', ')} {m.group(2)} {m.group(3)}", texto)
-        texto = re.sub(rf"\bsobre {re.escape(b)}\b", f"sobre {'o' if prep == 'no' else 'a'} {b}", texto)
+        texto = re.sub(rf"\b([Ss])obre {re.escape(b)}\b", lambda m: f"{m.group(1)}obre {'o' if prep == 'no' else 'a'} {b}", texto)
         texto = re.sub(rf", então {re.escape(b)} fica", f", então {'o' if prep == 'no' else 'a'} {b} fica", texto)
     return texto
+
+
+# --------------------------------------------------------------------------- ocupações (CBO 2002)
+
+_OCUP_STOP = {"de", "do", "da", "dos", "das", "em", "e", "a", "o", "no", "na", "nos", "nas", "geral", "exceto", "para",
+              "com", "ou", "por", "um", "uma", "as", "os", "ao", "aos"}
+# Cabeças que sozinhas não dizem a profissão ("operador", "técnico"): precisam de mais uma palavra do nome.
+GENERICAS_OCUP = set("operador tecnico trabalhador auxiliar assistente agente supervisor gerente diretor chefe analista oficial "
+                     "mestre produtor empregado inspetor preparador encarregado ajudante coordenador especialista consultor "
+                     "tecnologo profissional criador condutor cortador montador instalador confeccionador membro "
+                     "dirigente administrador pesquisador".split())
+# Como as pessoas chamam a profissão -> palavras do nome na CBO.
+APELIDOS_OCUP = {
+    "motoboy": "motociclista transporte documento", "motoboys": "motociclista transporte documento",
+    "entregador": "motociclista transporte documento", "garconete": "garcom", "garconetes": "garcom",
+    "diarista": "empregado domestico diarista", "diaristas": "empregado domestico diarista",
+    "domestica": "empregado domestico servico", "domesticas": "empregado domestico servico",
+    "doceira": "doceiro", "faxina": "faxineiro", "limpeza": "faxineiro", "caixa": "operador caixa",
+    "caixas": "operador caixa", "desenvolvedor": "programador", "dev": "programador", "porteira": "porteiro",
+    "baba": "baba", "babas": "baba", "telemarketing": "operador telemarketing", "frentista": "frentista",
+    "atendente": "atendente", "dentista": "cirurgiao dentista clinico", "dentistas": "cirurgiao dentista clinico",
+    "medica": "medico", "medicas": "medico", "uber": "motorista carro passeio", "taxista": "motorista taxi", "repositor": "repositor mercadoria", "estoquista": "estoquista",
+    "jardineira": "jardineiro", "pintora": "pintor", "contadora": "contador",
+}
+RE_OCUP_INTENCAO = re.compile(r"\b(salario|salarios|ganha|ganham|ganhar|ganho|paga|pagam|pago|remuneracao|renda|contrat\w*|admiss\w*|"
+                              r"admitid\w*|vaga|vagas|emprego|empregos|profiss\w*|ocupac\w*|cargo|cargos|funcao|trabalh\w*|demit\w*|"
+                              r"deslig\w*|saldo)\b")
+
+
+def raiz_ocup(t: str) -> str:
+    """Forma única de uma palavra de profissão: sem plural e no masculino da CBO ("vendedoras" -> "vendedor")."""
+    if len(t) <= 3:
+        return t
+    for suf, rep in (("oras", "or"), ("ores", "or"), ("ora", "or"), ("eiras", "eiro"), ("eiros", "eiro"), ("eira", "eiro"),
+                     ("oes", "ao"), ("aes", "ao"), ("ns", "m"), ("istas", "ista")):
+        if t.endswith(suf):
+            return t[: -len(suf)] + rep
+    if t.endswith("s") and len(t) > 4:
+        t = t[:-1]
+    if t.endswith("a") and len(t) > 4 and not t.endswith("ista"):
+        t = t[:-1] + "o"
+    return t
+
+
+@dataclass
+class OcupacaoAchada:
+    codigos: list            # do mais provável ao menos; mais de um = o nome serve a várias ocupações
+    palavras: set            # palavras da pergunta usadas pela profissão
+    termo: str               # como a pessoa escreveu ("faxineira")
+    exata: bool              # o nome inteiro da ocupação bateu
+
+
+class IndiceOcupacoes:
+    """Acha uma profissão da CBO na pergunta já normalizada: cabeça do nome ("vendedor") e, se houver, o resto
+    ("de comércio varejista"). Cabeças genéricas ("operador") só valem com mais uma palavra do nome."""
+
+    def __init__(self, nomes: dict, bloqueadas: set = frozenset()):
+        import unicodedata
+
+        def normalizar(t):
+            t = "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c)).lower()
+            return re.sub(r"[^a-z0-9]+", " ", t).strip()
+        self.nomes = nomes
+        self.palavras_nome: dict[str, list[str]] = {}
+        self.por_cabeca: dict[str, list[str]] = {}
+        for cod, nome in nomes.items():
+            ws = [raiz_ocup(w) for w in normalizar(nome).split() if w not in _OCUP_STOP]
+            if not ws:
+                continue
+            self.palavras_nome[cod] = ws
+            self.por_cabeca.setdefault(ws[0], []).append(cod)
+        self.vocabulario = {w for ws in self.palavras_nome.values() for w in ws}
+        self.bloqueadas = {raiz_ocup(w) for w in bloqueadas}      # palavras de indicador ("empregados"): pedem 2ª palavra
+
+    def achar(self, q: str) -> Optional[OcupacaoAchada]:
+        ws = q.split()
+        expandidas: list[tuple[str, str]] = []      # (palavra escrita, raiz)
+        for w in ws:
+            if w in APELIDOS_OCUP:
+                expandidas += [(w, raiz_ocup(x)) for x in APELIDOS_OCUP[w].split()]
+            elif w not in _OCUP_STOP:
+                expandidas.append((w, raiz_ocup(w)))
+        intencao = bool(RE_OCUP_INTENCAO.search(q))
+        melhor = None
+        for i, (escrita, r) in enumerate(expandidas):
+            codigos = self.por_cabeca.get(r)
+            if not codigos:
+                continue
+            resto = {x for j, (_, x) in enumerate(expandidas) if j != i}
+            notas = {c: len(set(self.palavras_nome[c][1:]) & resto) for c in codigos}
+            topo = max(notas.values())
+            if (r in GENERICAS_OCUP or r in self.bloqueadas) and topo == 0:
+                continue                                 # "auxiliar" ou "empregados" sozinhos não dizem a profissão
+            escolhidos = [c for c in codigos if notas[c] == topo]
+            exatos = [c for c in escolhidos if len(self.palavras_nome[c]) == topo + 1]
+            if not exatos and topo == 0 and len(codigos) > 1 and not intencao:
+                continue                                 # "professor" solto, sem falar de salário ou contratação
+            if exatos:
+                escolhidos = exatos
+            usadas = {escrita} | {e for e, x in expandidas if any(x in self.palavras_nome[c][1:] for c in escolhidos)}
+            achado = OcupacaoAchada(escolhidos, usadas, escrita, bool(exatos) and len(set(
+                self.nomes[c] for c in escolhidos)) == 1)
+            chave = (topo, achado.exata, -len(escolhidos))
+            if melhor is None or chave > melhor[0]:
+                melhor = (chave, achado)
+        return melhor[1] if melhor else None
