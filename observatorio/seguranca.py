@@ -85,7 +85,7 @@ def ip_isento(ip):
 _SENSIVEIS = re.compile('|'.join((
     r'(^|/)\.(env|git|aws|ssh|svn|hg|htaccess|htpasswd|vscode|idea|ds_store|npmrc|bash_history)',
     r'(^|/)id_rsa', r'\.php(/|$)', r'wp-admin', r'wp-login', r'wp-content', r'wp-includes', r'xmlrpc',
-    r'phpmyadmin', r'(^|/)pma(/|$)', r'adminer', r'(^|/)vendor/', r'(^|/)cgi-bin/', r'(^|/)actuator(/|$)',
+    r'phpmyadmin', r'(^|/)pma(/|$)', r'adminer', r'^/vendor/', r'(^|/)cgi-bin/', r'(^|/)actuator(/|$)',
     r'(^|/)(backup|dump)\.(sql|zip|tar|gz)',
 )), re.I)
 
