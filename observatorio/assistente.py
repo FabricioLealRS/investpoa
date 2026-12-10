@@ -212,61 +212,123 @@ def _ocupacoes(p):
     return Dado(itens, 'admissões', nome, gerada, periodo)
 
 
+def _empresas_setor(p):
+    """Empresas ativas de uma seção da CNAE. Seção ausente num bairro com seções gravadas é zero; sem seções, sem informação."""
+    if not p.setor:
+        return None
+    if p.bairro:
+        b = _bairro(p)
+        secoes = (b.secoes if b else None) or {}
+        return _dado(secoes.get(p.setor, 0) if secoes else None, 'empresas ativas', 'cnpj')
+    total, algum = 0, False
+    for secoes in m.Bairro.objects.values_list('secoes', flat=True):
+        if secoes:
+            algum, total = True, total + (secoes.get(p.setor) or 0)
+    return _dado(total if algum else None, 'empresas ativas', 'cnpj', nota=' (soma dos bairros)')
+
+
+def _empregos_setor(p):
+    if not p.setor:
+        return None
+    if p.bairro:
+        e = m.EmpregoBairro.objects.filter(bairro__nome=p.bairro).exclude(secoes={}).order_by('-ano').first()
+        if not e or not e.secoes:
+            return None
+        return _dado(e.secoes.get(p.setor, 0), 'vínculos', 'rais', periodo=str(e.ano))
+    s = m.SetorEmprego.objects.filter(secao_id=p.setor).first()
+    return _dado(s.vinculos if s else None, 'vínculos formais', 'rais', periodo=str(_resumo('emprego').get('ano_rais') or ''))
+
+
+def _salario_setor(p):
+    if not p.setor:
+        return None
+    s = m.SetorEmprego.objects.filter(secao_id=p.setor).first()
+    return _dado(s.rem_media if s else None, 'R$', 'rais', periodo=str(_resumo('emprego').get('ano_rais') or ''))
+
+
 def indicadores():
     I = Indicador
     return [
+        I('empresas_setor', 'Empresas ativas do setor', ['empresas do setor', 'empresas de setor'], _empresas_setor,
+          exige_setor=True, ranking=False, tipo='conta', proximo='empregos_setor',
+          modelo='Em {onde}, há {valor} empresas ativas no setor de {setor}. A conta inclui MEI, e parte deles presta serviço a outra empresa.'
+                 '|{onde} tem {valor} empresas ativas em {setor}, contando também os MEI (parte deles presta serviço a outra empresa).',
+          pergunta='Quantas empresas de {setor} há em {onde}?'),
+        I('empregos_setor', 'Empregos formais do setor', ['empregos do setor', 'vinculos do setor'], _empregos_setor,
+          exige_setor=True, ranking=False, tipo='conta', proximo='salario_setor',
+          modelo='Em {onde}, o setor de {setor} tem {valor} empregos formais ({ano}).|{setor_cap} soma {valor} empregos formais em {onde} ({ano}).',
+          pergunta='Quantos empregos formais em {setor} há em {onde}?',
+          nota_bairro='Por bairro, o emprego é contado no endereço de quem emprega.'),
+        I('salario_setor', 'Remuneração média do setor', ['salario do setor', 'remuneracao do setor'], _salario_setor,
+          exige_setor=True, so_cidade=True, ranking=False, tipo='taxa', proximo='empregos_setor',
+          modelo='Em Porto Alegre, quem tem carteira assinada em {setor} ganha, em média, {valor} ({ano}).',
+          pergunta='Quanto ganha, em média, quem trabalha em {setor} em Porto Alegre?'),
         I('ocupacoes', 'Ocupações que mais contrataram',
           ['profissao', 'profissoes', 'ocupacao', 'ocupacoes', 'cargo', 'cargos', 'funcao', 'funcoes', 'profissoes mais contratadas',
            'profissoes que mais contratam', 'ocupacoes que mais contratam', 'cargos que mais contratam', 'profissoes com mais vagas',
            'profissoes que mais empregam', 'principais profissoes', 'profissoes mais comuns', 'cargos mais comuns',
            'o que mais contrata', 'quais profissoes mais contratam', 'quais ocupacoes mais contratam'],
-          _ocupacoes),
+          _ocupacoes, so_cidade=True, ranking=False, pergunta='Quais profissões mais contrataram em Porto Alegre?',
+          pistas=['contratando', 'contratacao', 'contratacoes', 'admissoes', 'contrata']),
         I('empresas_ativas', 'Empresas ativas',
           ['empresas', 'quantas empresas', 'numero de empresas', 'total de empresas', 'negocios', 'quantos negocios',
            'empresas existentes', 'empresas funcionando', 'empresas registradas', 'cnpjs ativos', 'estabelecimentos'],
           _empresas_ativas, aceita_ano=True,
-          modelo='Em {onde}, há {valor} empresas ativas{periodo}.|{onde} conta com {valor} empresas ativas{periodo}.', proximo='aberturas', tipo='conta'),
+          modelo='Em {onde}, há {valor} empresas ativas{periodo}.|{onde} conta com {valor} empresas ativas{periodo}.', proximo='aberturas', tipo='conta',
+          pergunta='Quantas empresas ativas há em {onde}?', pistas=['firma', 'firmas', 'cnpj', 'cnpjs', 'empreendimentos', 'empreendedores']),
         I('aberturas', 'Aberturas de empresas em 12 meses',
           ['aberturas', 'abertura', 'empresas abertas', 'novas empresas', 'empresas novas', 'aberturas em 12 meses',
            'abriram', 'empresas abriram', 'novos negocios', 'negocios abertos', 'empresas criadas', 'empresas abertas no ano'],
           _aberturas, aceita_ano=True,
-          modelo='Em {onde}, foram abertas {valor} empresas{recorte}.|{onde} registrou {valor} aberturas de empresas{recorte}.', proximo='empresas_ativas', tipo='conta'),
+          modelo='Em {onde}, foram abertas {valor} empresas{recorte}.|{onde} registrou {valor} aberturas de empresas{recorte}.', proximo='empresas_ativas', tipo='conta',
+          pergunta='Quantas empresas abriram em {onde} nos últimos 12 meses?', pistas=['crescendo', 'crescimento', 'abrindo', 'surgindo']),
         I('empresas_por_mil', 'Empresas por mil moradores',
           ['densidade empresarial', 'empresas por habitante', 'empresas por mil habitantes', 'densidade de empresas'],
           _por_mil,
-          modelo='Em {onde}, são cerca de {valor} empresas para cada mil moradores.|A densidade empresarial de {onde} é de cerca de {valor} empresas por mil moradores.', proximo='empresas_ativas', tipo='taxa'),
+          modelo='Em {onde}, são cerca de {valor} empresas para cada mil moradores.|A densidade empresarial de {onde} é de cerca de {valor} empresas por mil moradores.', proximo='empresas_ativas', tipo='taxa',
+          pergunta='Quantas empresas há por mil moradores em {onde}?', pistas=['densidade', 'proporcao']),
         I('idade_empresas', 'Idade média das empresas',
           ['idade das empresas', 'idade media', 'empresas antigas', 'tempo de existencia das empresas', 'ha quanto tempo existem'],
           _campo_bairro('idade_media_empresas', 'anos', 'cnpj', chave_cidade=('mapa', 'idade_media_empresas_cidade')),
-          modelo='As empresas de {onde} têm, em média, {valor} anos de existência.|A idade média das empresas de {onde} é de {valor} anos.', proximo='aberturas', tipo='taxa'),
+          modelo='As empresas de {onde} têm, em média, {valor} anos de existência.|A idade média das empresas de {onde} é de {valor} anos.', proximo='aberturas', tipo='taxa',
+          pergunta='Qual a idade média das empresas em {onde}?', pistas=['antigas', 'tradicionais', 'velhas', 'longevidade']),
         I('populacao', 'População',
           ['habitantes', 'moradores', 'quantas pessoas', 'moram', 'quantas pessoas moram', 'pessoas moram', 'residentes',
            'tamanho da populacao', 'quantos habitantes', 'numero de habitantes'],
           _campo_bairro('populacao', 'habitantes', 'censo', chave_cidade=('mapa', 'populacao')),
-          modelo='{onde} tem {valor} habitantes ({ano}).|Segundo o Censo ({ano}), {onde} tem {valor} habitantes.', proximo='renda_media', tipo='conta'),
+          modelo='{onde} tem {valor} habitantes ({ano}).|Segundo o Censo ({ano}), {onde} tem {valor} habitantes.', proximo='renda_media', tipo='conta',
+          pergunta='Quantas pessoas moram em {onde}?', pistas=['gente', 'povo', 'populoso', 'populosos', 'pessoas', 'cheio']),
         I('domicilios', 'Domicílios',
           ['casas', 'residencias', 'moradias', 'domicilio', 'quantas casas', 'quantos domicilios', 'numero de domicilios'],
           _campo_bairro('domicilios', 'domicílios', 'censo', soma_cidade=True),
-          modelo='Em {onde}, são {valor} domicílios ({ano}).|{onde} reúne {valor} domicílios ({ano}).', proximo='renda_media', tipo='conta'),
+          modelo='Em {onde}, são {valor} domicílios ({ano}).|{onde} reúne {valor} domicílios ({ano}).', proximo='renda_media', tipo='conta',
+          pergunta='Quantos domicílios há em {onde}?', pistas=['apartamentos', 'familias', 'lares']),
         I('renda_media', 'Renda média do responsável pelo domicílio',
           ['renda media', 'renda', 'rendimento', 'rendimento medio', 'renda do responsavel', 'renda das familias', 'renda familiar'],
           _campo_bairro('renda_media', 'R$', 'censo', chave_cidade=('mapa', 'renda_media_cidade')),
-          modelo='Em {onde}, o responsável pelo domicílio ganha, em média, {valor} ({ano}).|A renda média do responsável pelo domicílio em {onde} é de {valor} ({ano}).', proximo='remuneracao', tipo='taxa'),
+          modelo='Em {onde}, o responsável pelo domicílio ganha, em média, {valor} ({ano}).|A renda média do responsável pelo domicílio em {onde} é de {valor} ({ano}).', proximo='remuneracao', tipo='taxa',
+          pergunta='Qual a renda média do responsável pelo domicílio em {onde}?',
+          pistas=['rico', 'ricos', 'pobre', 'pobres', 'poder aquisitivo', 'classe', 'nobre', 'nobres', 'dinheiro', 'poder de compra']),
         I('pct_20a59', 'População de 20 a 59 anos',
           ['20 a 59 anos', 'populacao em idade ativa', 'idade ativa', 'adultos', 'pessoas em idade de trabalhar'],
           _campo_bairro('pct_20a59', '%', 'censo', chave_cidade=('mapa', 'pct_20a59_cidade')),
-          modelo='Em {onde}, {valor} das pessoas têm entre 20 e 59 anos ({ano}).|{valor} da população de {onde} está na faixa de 20 a 59 anos ({ano}).', proximo='populacao', tipo='taxa'),
+          modelo='Em {onde}, {valor} das pessoas têm entre 20 e 59 anos ({ano}).|{valor} da população de {onde} está na faixa de 20 a 59 anos ({ano}).', proximo='populacao', tipo='taxa',
+          pergunta='Quantos moradores de {onde} têm de 20 a 59 anos?', pistas=['jovens', 'idosos', 'idade', 'faixa etaria', 'envelhecido']),
         I('vinculos', 'Empregos formais',
           ['vinculos', 'vinculos de emprego', 'empregos', 'emprego', 'vagas', 'postos de trabalho', 'trabalhadores',
            'carteira assinada', 'quantos empregos', 'pessoas empregadas', 'mercado de trabalho'],
           _vinculos,
-          modelo='Em {onde}, há {valor} empregos formais ({ano}).|{onde} concentra {valor} empregos formais ({ano}).', proximo='remuneracao', tipo='conta'),
+          modelo='Em {onde}, há {valor} empregos formais ({ano}).|{onde} concentra {valor} empregos formais ({ano}).', proximo='remuneracao', tipo='conta',
+          pergunta='Quantos empregos formais há em {onde}?', pistas=['trabalho', 'trabalha', 'trabalham', 'emprega', 'empregados', 'funcionarios', 'desemprego'],
+          nota_bairro='Por bairro, o emprego é contado no endereço de quem emprega, e o setor público pesa muito em bairros com órgãos de governo, como o Centro Histórico.'),
         I('remuneracao', 'Remuneração média dos vínculos',
           ['salario', 'salarios', 'salario medio', 'remuneracao media', 'remuneracao', 'ganho medio', 'ganham', 'pagam',
            'ganha', 'ganho', 'ganhos', 'quanto ganha', 'quanto ganha um trabalhador', 'quanto ganham as pessoas',
            'quanto as pessoas ganham', 'quanto pagam'],
           _remuneracao,
-          modelo='Quem tem carteira assinada em {onde} ganha, em média, {valor} ({ano}).|A remuneração média dos empregos formais em {onde} é de {valor} ({ano}).', proximo='vinculos', tipo='taxa'),
+          modelo='Quem tem carteira assinada em {onde} ganha, em média, {valor} ({ano}).|A remuneração média dos empregos formais em {onde} é de {valor} ({ano}).', proximo='vinculos', tipo='taxa',
+          pergunta='Quanto ganha, em média, quem tem carteira assinada em {onde}?', pistas=['paga', 'pagamento', 'remunera', 'ordenado', 'contracheque'],
+          nota_bairro='No bairro, esse valor é uma estimativa feita a partir das atividades que existem ali, não a média medida dos salários.'),
     ]
 
 
@@ -300,7 +362,8 @@ def _construir(com_claude=True):
                               api_key=os.environ.get('INVESTPOA_MODELO_ABERTO_KEY')) if url else None
     return Roteador([_com_cache(i) for i in indicadores()],
                     list(m.Bairro.objects.values_list('nome', flat=True)),
-                    aberto, claude, CotaBanco(), registrar_uso)
+                    aberto, claude, CotaBanco(), registrar_uso,
+                    setores=dict(m.Secao.objects.values_list('letra', 'nome')) or None)
 
 
 def obter_roteador():

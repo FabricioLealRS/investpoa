@@ -166,14 +166,26 @@ def api_assistente(request):
     if not _limite_ritmo(request):
         return JsonResponse({'erro': 'Muitas perguntas seguidas. Aguarde um minuto.'}, status=429)
     try:
-        pergunta = json.loads(request.body or b'{}').get('pergunta', '')
+        corpo = json.loads(request.body or b'{}')
+        pergunta = corpo.get('pergunta', '')
     except (ValueError, AttributeError):
         return JsonResponse({'erro': 'envie JSON {"pergunta": "..."}'}, status=400)
     if not isinstance(pergunta, str):
         return JsonResponse({'erro': 'pergunta deve ser texto'}, status=400)
-    r = assistente.obter_roteador().responder(pergunta, f'u{request.user.pk}' if logado else None)
+    # contexto (última resposta) e escolha (sugestão clicada) vêm do navegador: só textos curtos, o roteador confere cada valor.
+    contexto, escolha = _curto(corpo.get('contexto')) or {}, _curto(corpo.get('escolha'))
+    if isinstance(corpo.get('contexto'), dict) and _curto(corpo['contexto'].get('pendente')):
+        contexto['pendente'] = _curto(corpo['contexto']['pendente'])
+    r = assistente.obter_roteador().responder(pergunta, f'u{request.user.pk}' if logado else None, contexto, escolha)
     return JsonResponse({'texto': r.texto, 'camada': int(r.camada), 'fontes': r.fontes, 'exige_login': r.exige_login, 'conversa': r.conversa, 'dado': r.dado,
-                         'corrigidas': [list(t) for t in r.corrigidas]})
+                         'corrigidas': [list(t) for t in r.corrigidas], 'sugestoes': r.sugestoes, 'contexto': r.contexto})
+
+
+def _curto(d):
+    """Só as chaves conhecidas, com texto curto; o resto é descartado."""
+    if not isinstance(d, dict):
+        return None
+    return {k: d[k][:120] for k in ('indicador', 'bairro', 'setor', 'modo') if isinstance(d.get(k), str)} or None
 
 
 def cadastrar(request):

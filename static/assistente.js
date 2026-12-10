@@ -10,8 +10,12 @@
   var conteudo = raiz.querySelector('.ia-conteudo');
   var logado = !!raiz.dataset.logado;
   var NIVEL = { 1: 'Consulta', 2: 'Explicação', 3: 'Análise' };
-  var EXEMPLOS = ['Quantas empresas ativas em Porto Alegre?', 'Renda média no Centro Histórico', 'Aberturas de empresas em 12 meses']
+  var EXEMPLOS = ['Quantas empresas ativas em Porto Alegre?', 'Renda média no Centro Histórico', 'Comércio no Bom Fim',
+    'Quais bairros têm mais moradores?']
     .concat(logado ? ['Qual o melhor bairro para abrir um café?'] : []);
+
+  // O que a Rê respondeu por último: permite "e no Bom Fim?" e responder "sim" a uma sugestão.
+  var contexto = null;
 
   var ESPERAS = ['Consultando os dados…', 'Um instante, por favor…', 'Já trago a resposta…', 'Verificando as informações…'];
   var disco = window.IAMente && IAMente.criar(raiz.querySelector('.ia-esfera-mini'), { mini: true, seed: 7741 });
@@ -74,6 +78,18 @@
     if (d) f.appendChild(el('div', 'ia-fonte', 'Fonte: ' + d.fonte + (d.atualizado_em ? ', atualizado em ' + d.atualizado_em : '')));
     else if (j.fontes && j.fontes.length) f.appendChild(el('div', 'ia-fonte', 'Fonte: ' + j.fontes.join('; ')));
     if (j.exige_login) { var a = el('a', '', 'Entrar na área da Rê →'); a.href = raiz.dataset.entrar; t.appendChild(a); }
+    if (j.sugestoes && j.sugestoes.length) {
+      var duvida = !j.dado;
+      var s = el('div', 'ia-lista ia-sugestoes');
+      s.appendChild(el('h3', '', duvida ? (j.camada ? 'Escolha uma opção' : 'Posso responder agora') : 'Ver em seguida'));
+      var ul = el('ul');
+      j.sugestoes.forEach(function (sg) {
+        var li = el('li'), b = el('button', '', sg.texto); b.type = 'button';
+        b.addEventListener('click', function () { perguntar(sg.texto, sg.escolha); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+      s.appendChild(ul); f.appendChild(s);
+    }
     return f;
   }
 
@@ -81,7 +97,13 @@
     e.preventDefault();
     var texto = campo.value.trim();
     if (!texto) return;
-    campo.value = ''; enviar.disabled = true;
+    campo.value = '';
+    perguntar(texto, null);
+  });
+
+  // escolha: sugestão clicada ({indicador, bairro, setor}); a Rê responde sem precisar interpretar o texto.
+  function perguntar(texto, escolha) {
+    enviar.disabled = true;
     var espera = el('div', 'ia-espera'); espera.append(el('p', 'ia-espera-texto', ESPERAS[Math.floor(Math.random() * ESPERAS.length)]), el('i'), el('i'), el('i'));
     conteudo.replaceChildren(espera);
     var n1 = no(1); if (n1) n1.classList.add('pulsa');
@@ -91,12 +113,13 @@
 
     function exibir(j) { conteudo.replaceChildren(ficha(texto, j)); conteudo.scrollTop = 0; }
     function terminou() { if (n1) n1.classList.remove('pulsa'); enviar.disabled = false; campo.focus(); }
-    fetch(raiz.dataset.url, { method: 'POST', headers: cab, credentials: 'same-origin', body: JSON.stringify({ pergunta: texto }) })
+    fetch(raiz.dataset.url, { method: 'POST', headers: cab, credentials: 'same-origin', body: JSON.stringify({ pergunta: texto, contexto: contexto, escolha: escolha }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         terminou();
         if (!x.ok) { exibir({ camada: 0, texto: x.j.erro || 'Não consegui responder agora.' }); pose('pronta'); return; }
         var j = x.j;
+        contexto = j.contexto || null;
         [1, 2, 3].forEach(function (c) { var m = no(c); if (m) m.classList.remove('acesa'); });
         if (j.camada && !j.conversa) { var m = no(j.camada); if (m) { m.classList.add('acesa'); setTimeout(function () { m.classList.remove('acesa'); }, 6000); } }
         else if (j.exige_login) [2, 3].forEach(function (c) { var mm = no(c); if (mm) { mm.classList.add('pulsa'); setTimeout(function () { mm.classList.remove('pulsa'); }, 2400); } });
@@ -105,5 +128,5 @@
         setTimeout(function () { pose('pronta'); }, 1400 + Math.min(String(j.texto || '').length * 10, 3500));
       })
       .catch(function () { terminou(); exibir({ camada: 0, texto: 'Não consegui falar com o servidor. Tente de novo.' }); pose('pronta'); });
-  });
+  }
 })();

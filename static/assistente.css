@@ -128,3 +128,7 @@
 .tabela-legal { width: 100%; border-collapse: collapse; font-size: .9rem; margin: .6rem 0; }
 .tabela-legal th, .tabela-legal td { text-align: left; vertical-align: top; padding: .5rem .6rem; border-bottom: 1px solid var(--linha, #d8e0ef); }
 .tabela-legal th { background: var(--marca-clara, #e6effe); }
+
+/* "Você quis dizer...?" e próximo passo: perguntas prontas que a Rê responde na hora */
+.ia-sugestoes { margin-top: 12px; }
+.ia-sugestoes button { font-size: .82rem; }
