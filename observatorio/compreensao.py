@@ -229,6 +229,13 @@ NOMES_FONTE = {
     "malha": "limites oficiais dos bairros de Porto Alegre", "cnefe": "Cadastro de Endereços do Censo (IBGE)",
 }
 
+# A fonte dita numa frase ("Os dados vêm do Censo do IBGE").
+NOMES_FONTE_DE = {
+    "cnpj": "do cadastro de CNPJ da Receita Federal", "rais": "da RAIS, do Ministério do Trabalho",
+    "caged": "do Novo CAGED, do Ministério do Trabalho", "censo": "do Censo do IBGE",
+    "malha": "dos limites oficiais dos bairros", "cnefe": "do cadastro de endereços do Censo, do IBGE",
+}
+
 # Termos que aparecem nas telas e não são um indicador só. Texto curto, no mesmo espírito dos botões "i".
 GLOSSARIO = {
     "mei": ("MEI (microempreendedor individual)",
@@ -295,3 +302,42 @@ def carregar_definicoes(caminho: str) -> dict[str, dict]:
         if campos.get("t") and campos.get("m"):
             saida[linha.group(1)] = campos
     return saida
+
+
+# --------------------------------------------------------------------------- "no Bom Fim", "na Restinga", "em Petrópolis"
+
+_EM = {"Petrópolis", "Higienópolis", "Teresópolis", "Ipanema", "Três Figueiras", "São Caetano", "Santa Cecília"}
+_FEMININOS = {"Vila", "Cidade", "Lomba", "Restinga", "Azenha", "Tristeza", "Glória", "Floresta", "Auxiliadora", "Medianeira",
+              "Serraria", "Cavalhada", "Bela", "Boa", "Ponta", "Pedra", "Hípica", "Agronomia", "Independência", "Praia",
+              "Chácara", "Aberta", "Cascata", "Extrema", "Farroupilha", "Santa", "Pitinga"}
+
+
+def preposicao(bairro: str) -> str:
+    """Como se diz "em" antes do nome do bairro: "no", "na" ou "em"."""
+    if bairro in _EM:
+        return "em"
+    return "na" if bairro.split()[0] in _FEMININOS else "no"
+
+
+def _art(prep: str, maiuscula: bool) -> str:
+    a = "o" if prep == "no" else "a"
+    return a.upper() if maiuscula else a
+
+
+def com_preposicoes(texto: str, bairros) -> str:
+    """Troca "em Bom Fim"/"de Bom Fim" por "no Bom Fim"/"do Bom Fim" nos textos montados por modelo."""
+    for b in bairros:
+        if b not in texto:
+            continue
+        prep = preposicao(b)
+        if prep == "em":
+            continue
+        de = "do" if prep == "no" else "da"
+        texto = re.sub(rf"\bEm {re.escape(b)}\b", f"{prep.capitalize()} {b}", texto)
+        texto = re.sub(rf"\bem {re.escape(b)}\b", f"{prep} {b}", texto)
+        texto = re.sub(rf"\bde {re.escape(b)}\b", f"{de} {b}", texto)
+        texto = re.sub(rf"(^|[.!?] |, )({re.escape(b)}) (tem|conta|registrou|reúne|concentra|aparece|fica|soma)\b",
+                       lambda m: f"{m.group(1)}{_art(prep, m.group(1) != ', ')} {m.group(2)} {m.group(3)}", texto)
+        texto = re.sub(rf"\bsobre {re.escape(b)}\b", f"sobre {'o' if prep == 'no' else 'a'} {b}", texto)
+        texto = re.sub(rf", então {re.escape(b)} fica", f", então {'o' if prep == 'no' else 'a'} {b} fica", texto)
+    return texto
