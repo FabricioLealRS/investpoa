@@ -33,7 +33,9 @@
   var empB = E.bairros || {}, potB = PT.bairros || {}, faixas = PT.faixas_idade || [];
   var anos = T.anos || [], nAnos = anos.length, iFim = nAnos - 2, iIni = Math.max(0, iFim - 5);
   var terr = {};
-  (T.bairros || []).forEach(function (b) { terr[b.c] = b; });
+  // O telão não conta MEI: as séries por bairro saem já sem MEI (sem a série de MEI, o bairro fica sem informação).
+  var sem = function (a, m) { return a.map(function (v, i) { return ok(v) && m && ok(m[i]) ? v - m[i] : null; }); };
+  (T.bairros || []).forEach(function (b) { b.est = sem(b.est || [], b.mei); b.ab = sem(b.ab || [], b.mei_ab); terr[b.c] = b; });
   var competencia = T.competencia || '';
   var rotuloComp = competencia ? MESES[+competencia.split('-')[1] - 1] + '/' + competencia.split('-')[0] : '';
 
@@ -41,10 +43,10 @@
     var p = f.properties, e = empB[p.codigo], x = potB[p.codigo] || {}, t = terr[p.codigo] || null, pop = p.populacao, area = p.area_km2;
     var emp = e ? (e.privados !== undefined ? e.privados : (e.vinculos !== undefined ? e.vinculos : null)) : null;
     var popOk = pop >= MIN_MORADORES;
-    var b = { c: p.codigo, n: p.nome, f: f, p: p, pop: pop, area: area, renda: p.renda_media, ativas: p.ativas, ab12: p.aberturas_12m, idade: x.idade || null, emp: emp, t: t };
+    var b = { c: p.codigo, n: p.nome, f: f, p: p, pop: pop, area: area, renda: p.renda_media, ativas: ok(p.ativas) && ok(p.mei) ? p.ativas - p.mei : null, ab12: t && t.ab ? t.ab[iFim] : null, idade: x.idade || null, emp: emp, t: t };
     b.empPor100 = popOk && ok(emp) ? 100 * emp / pop : null;
-    b.empresasMil = popOk && ok(p.ativas) ? 1000 * p.ativas / pop : null;
-    b.abMil = popOk && ok(p.aberturas_12m) ? 1000 * p.aberturas_12m / pop : null;
+    b.empresasMil = popOk && ok(b.ativas) ? 1000 * b.ativas / pop : null;
+    b.abMil = popOk && ok(b.ab12) ? 1000 * b.ab12 / pop : null;
     b.cresc = t && t.est && t.est[iIni] >= 30 ? 100 * (Math.pow(t.est[iFim] / t.est[iIni], 1 / (iFim - iIni)) - 1) : null;
     return b;
   });
@@ -60,7 +62,7 @@
   var cidade = {
     pop: soma(bairros.map(function (b) { return b.pop; })),
     renda: D.resumo.renda_media_cidade || null,
-    ativas: D.resumo.total_ativas, semBairro: D.resumo.ativas_sem_bairro,
+    ativas: soma(bairros.map(function (b) { return ok(b.ativas) ? b.ativas : 0; })),
     ab12: soma(bairros.map(function (b) { return ok(b.ab12) ? b.ab12 : 0; })),
     empresasMil: razao(function (b) { return ok(b.ativas) ? 1000 * b.ativas : null; }, function (b) { return b.pop; }),
     abMil: razao(function (b) { return ok(b.ab12) ? 1000 * b.ab12 : null; }, function (b) { return b.pop; }),
@@ -82,7 +84,7 @@
   function nomeAtiv(c) { var n = NOME_CURTO[c] || (D.cnaes || {})[c] || c; return n.length > 34 ? n.slice(0, 33) + '…' : n; }
   var ATIVS = Object.keys(totAtiv).sort(function (x, y) { return totAtiv[y] - totAtiv[x]; }).filter(function (c) { return NOME_CURTO[c]; }).slice(0, 8);
   var CAMADAS = { todas: { id: 'todas', t: 'Empresas ativas por bairro', c: 'Empresas', f: num, v: function (b) { return b.ativas; } },
-    ab12: { id: 'ab12', t: 'Empresas abertas em 12 meses (inclui MEI)', c: 'Abertas em 12 meses', f: num, v: function (b) { return b.ab12; } },
+    ab12: { id: 'ab12', t: 'Empresas abertas em ' + anos[iFim] + ' (sem MEI)', c: 'Abertas em ' + anos[iFim], f: num, v: function (b) { return b.ab12; } },
     renda: { id: 'renda', t: 'Renda média do responsável pelo domicílio', c: 'Renda', f: reais, v: function (b) { return b.renda; } } };
   ATIVS.forEach(function (c) {
     CAMADAS[c] = { id: c, t: 'Empresas ativas: ' + nomeAtiv(c), c: nomeAtiv(c), f: num, v: function (b) { return ab[b.c] ? (ab[b.c][c] || 0) : null; } };
@@ -439,7 +441,7 @@
   }
   var abAno = porAno('ab');
   var mensal = (function () {
-    var m = T.mensal || {}, v = (m.ab || []).slice(), meses = (m.meses || []).slice();
+    var m = T.mensal || {}, v = sem(m.ab || [], m.mei_ab).map(function (x) { return x === null ? 0 : x; }), meses = (m.meses || []).slice();
     if (meses.length && meses[meses.length - 1] === competencia) { v.pop(); meses.pop(); }  // mês da edição ainda incompleto
     return { v: v, meses: meses };
   })();
@@ -461,10 +463,10 @@
       var est = tEst.map(function (v, i) { return { r: rotuloAno(i), v: v, mostrar: true }; });
       var cols = abAno.map(function (v, i) { return { r: rotuloAno(i), v: v, parcial: i === nAnos - 1 }; });
       return titulo('Porto Alegre empreende', 'Uma cidade com <em>' + num(cidade.ativas) + '</em> empresas ativas') +
-        faixa([contador(cidade.ativas, 'num', 'empresas ativas hoje', 0), contador(cidade.ab12, 'num', 'abertas em 12 meses (inclui MEI)', 1),
+        faixa([contador(cidade.ativas, 'num', 'empresas ativas hoje', 0), contador(cidade.ab12, 'num', 'abertas em ' + anos[iFim] + ' (sem MEI)', 1),
           contador(vinculos, 'num', 'empregos formais (RAIS ' + (E.ano_rais || '') + ')', 2), contador(cidade.renda, 'reais', 'renda média do responsável', 3)]) +
         '<div class="grade g2">' + cartao('Empresas ativas no fim de cada ano', 'Todos os bairros somados', graficoLinha(est), notaParcial) +
-        cartao('Empresas abertas por ano', 'Inclui MEI', colunas(cols), notaParcial) + '</div>';
+        cartao('Empresas abertas por ano', 'Sem MEI', colunas(cols), notaParcial) + '</div>';
     },
     nascem: function () {
       var cols = abAno.map(function (v, i) { return { r: rotuloAno(i), v: v, parcial: i === nAnos - 1 }; });
@@ -474,7 +476,7 @@
         return { r: mes[1] === '01' ? mes[0] : '', v: v, mostrar: ini + i === mensal.v.length - 1 };
       });
       return titulo('Quem está começando', ok(porMes12) ? 'Cerca de <em>' + num(porMes12) + '</em> empresas abrem por mês' : 'Empresas que abrem na cidade') + '<div class="grade g2">' +
-        cartao('Abertas por ano', 'Inclui MEI. Só aberturas: as saídas do cadastro não são comparáveis.', colunas(cols), notaParcial) +
+        cartao('Abertas por ano', 'Sem MEI. Só aberturas: as saídas do cadastro não são comparáveis.', colunas(cols), notaParcial) +
         cartao('Abertas por mês', 'Últimos 4 anos completos', graficoLinha(pts), 'Média dos últimos 12 meses completos. O mês da edição mais recente ainda está incompleto.') + '</div>';
     },
     atividade: function () {
@@ -536,7 +538,7 @@
         panorama: ok(cidade.ativas) ? num(cidade.ativas) + ' empresas ativas' : '',
         emprego: ok(vinculos) ? num(vinculos) + ' vínculos formais' : '',
         setores: Object.keys(D.secoes || {}).length ? Object.keys(D.secoes).length + ' setores' : '',
-        conjuntura: ok(cidade.ab12) ? num(cidade.ab12) + ' aberturas em 12 meses' : ''
+        conjuntura: ok(cidade.ab12) ? num(cidade.ab12) + ' aberturas em ' + anos[iFim] : ''
       };
       var itens = [['mapa', 'Mapa dos bairros', 'Veja onde estão as empresas do seu ramo e compare bairros lado a lado.'], ['bairros', 'Retrato dos bairros', 'Moradores, renda, idade e empregos de cada bairro, sempre comparados com a cidade.'],
         ['panorama', 'Empresas', 'Empresas ativas, aberturas e porte, ano a ano.'], ['emprego', 'Emprego e renda', 'Vínculos formais, salários e contratações.'],
@@ -552,7 +554,7 @@
       var b = bairroEscolhido, v = valor(b), est = b.t ? b.t.est.map(function (x, i) { return { r: rotuloAno(i), v: x, mostrar: true }; }) : [];
       var pa = ranking('todas').indexOf(b) + 1;
       return titulo('Bairro escolhido', esc(b.n) + ' <em>· ' + (ok(v) ? camada.f(v) : SEM) + '</em>') + faixa([contador(b.pop, 'num', 'moradores (Censo 2022)', 0), contador(b.ativas, 'num', 'empresas ativas' + (pa ? ' · ' + pa + 'º entre ' + ranking('todas').length : ''), 1),
-          contador(b.ab12, 'num', 'abertas em 12 meses (inclui MEI)', 2), contador(b.renda, 'reais', 'renda média do responsável', 3)]) + '<div class="grade">' +
+          contador(b.ab12, 'num', 'abertas em ' + anos[iFim] + ' (sem MEI)', 2), contador(b.renda, 'reais', 'renda média do responsável', 3)]) + '<div class="grade">' +
         cartao('Empresas ativas no fim de cada ano', 'Mapa: ' + camada.t, est.length ? graficoLinha(est) : '<p class="vazio">Série ' + SEM + '</p>', notaParcial) + '</div>';
     }
   };
@@ -565,7 +567,7 @@
       return ranking(id).slice(0, n).reverse().map(function (b) { var v = CAMADAS[id].v(b); return { b: b, valor: v, fmt: function (x) { return fmt(x) + sufixo; } }; });
     }
     if (chave === 'cidade') return topo('todas', 3, num, ' empresas');
-    if (chave === 'nascem') return topo('ab12', 3, num, ' abertas em 12 meses');
+    if (chave === 'nascem') return topo('ab12', 3, num, ' abertas em ' + anos[iFim]);
     if (chave === 'atividade') return topo(ATIVS[iAtv], 5, num, ' empresas');
     if (chave === 'emprego') return topo('renda', 3, reais, '');
     if (chave === 'bairro' && bairroEscolhido) { var v = valor(bairroEscolhido); return ok(v) ? [{ b: bairroEscolhido, valor: v, fmt: function (x) { return camada.f(x); } }] : []; }
@@ -629,7 +631,7 @@
   function fatos() {
     var f = [];
     f.push('Porto Alegre tem <b>' + num(cidade.ativas) + '</b> empresas ativas em <b>' + bairros.length + '</b> bairros');
-    if (ok(porMes12)) f.push('Cerca de <b>' + num(porMes12) + '</b> empresas abrem por mês na cidade (média dos últimos 12 meses completos, inclui MEI)');
+    if (ok(porMes12)) f.push('Cerca de <b>' + num(porMes12) + '</b> empresas abrem por mês na cidade (média dos últimos 12 meses completos, sem MEI)');
     ATIVS.slice(0, 4).forEach(function (c) { var t = ranking(c)[0]; if (t) f.push('<b>' + num(totAtiv[c]) + '</b> empresas ativas de ' + esc(nomeAtiv(c).toLowerCase()) + '; o bairro com mais é <b>' + esc(t.n) + '</b>'); });
     if (vinculos) f.push('<b>' + num(vinculos) + '</b> empregos formais na cidade (RAIS ' + (E.ano_rais || '') + ')');
     if (ok(cidade.cresc)) f.push('O número de empresas ativas cresceu <b>' + dec(cidade.cresc) + '%</b> ao ano entre ' + anos[iIni] + ' e ' + anos[iFim]);
@@ -655,7 +657,7 @@
   var contrata12 = cagedMeses.length >= 13 ? soma(cagedMeses.slice(-13, -1)) / 12 : null;
   var PULSOS = [
     { n: cidade.ativas, f: 'num', t: 'empresas ativas na cidade', s: tEst },
-    { n: porMes12, f: 'num', t: 'empresas abrem por mês (média de 12 meses, inclui MEI)', s: mensal.v.slice(-36) },
+    { n: porMes12, f: 'num', t: 'empresas abrem por mês (média de 12 meses, sem MEI)', s: mensal.v.slice(-36) },
     { n: contrata12, f: 'num', t: 'contratações formais por mês (média de 12 meses)', s: cagedMeses }
   ];
   function pulsos() {

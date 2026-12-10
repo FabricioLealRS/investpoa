@@ -26,7 +26,9 @@ def dados_mapa():
             'domicilios': b.domicilios, 'renda_media': b.renda_media, 'pct_20a59': b.pct_20a59, 'ativas': b.ativas,
             'aberturas_12m': b.aberturas_12m, 'portes': b.portes, 'secoes': b.secoes, 'atividades': b.atividades_top,
             'idade_media_empresas': b.idade_media_empresas,
-            'outros_cadastros': b.outros_cadastros, 'filiais': b.filiais}})
+            'outros_cadastros': b.outros_cadastros, 'filiais': b.filiais,
+            # Só para o telão descontar o MEI das contagens (soma dos dois tipos de MEI ativos; nulo se faltar algum).
+            'mei': b.mei_negocio + b.mei_servico if b.mei_negocio is not None and b.mei_servico is not None else None}})
     por_bairro = {}
     for cod, cnae, n in m.EmpresasBairroAtividade.objects.values_list('bairro__codigo', 'atividade__codigo', 'ativas').iterator():
         por_bairro.setdefault(cod, {})[cnae] = n
@@ -51,7 +53,7 @@ def dados_territorial():
         ss = series.get(b.id, [])
         bairros.append({
             'c': b.codigo, 'n': b.nome, 'est': [s.ativas for s in ss], 'ab': [s.aberturas for s in ss],
-            'sai': [s.saidas for s in ss], 'sn': [s.simples for s in ss],
+            'sai': [s.saidas for s in ss], 'mei': [s.mei for s in ss], 'mei_ab': [s.mei_aberturas for s in ss], 'sn': [s.simples for s in ss],
             'sai_enc': [s.saidas_encerramento for s in ss], 'sai_adm': [s.saidas_administrativas for s in ss],
             'sai_reorg': [s.saidas_reorganizacao for s in ss], 'outros': [s.outros_cadastros for s in ss], 'idade': b.pan_idade,
             'portes': b.pan_portes, 'secoes': b.pan_secoes, 'idade_media': b.pan_idade_media,
