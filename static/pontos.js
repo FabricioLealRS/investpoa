@@ -3,7 +3,7 @@
   var mapa = window.mapaInvestPOA, tag = document.querySelector('script[data-url]');
   if (!mapa || !tag) return;
   var camadas = {}, dados = null, fmt = new Intl.NumberFormat('pt-BR');
-  mapa.createPane('pontos').style.zIndex = 650;
+  mapa.createPane('pontos').style.zIndex = 640; // abaixo dos balões (650): a bolinha nunca cobre o nome
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -12,7 +12,7 @@
     var g = L.layerGroup();
     (dados.pontos[cat.id] || []).forEach(function (p) {
       L.circleMarker([p[0], p[1]], { pane: 'pontos', radius: 6, weight: 2, color: '#fff', fillColor: cat.cor, fillOpacity: 0.95 })
-        .bindTooltip(esc(p[2] || 'Sem informação do nome') + '<br><small>' + esc(cat.nome) + '</small>').addTo(g);
+        .bindTooltip('<span class="ponto-nome">' + esc(p[2] || 'Sem informação do nome') + '</span><small>' + esc(cat.nome) + '</small>', { className: 'ponto-dica', direction: 'top', offset: [0, -8], opacity: 1 }).addTo(g);
     });
     return (camadas[cat.id] = g);
   }
