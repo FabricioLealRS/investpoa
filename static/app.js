@@ -1,6 +1,11 @@
 (function () {
   'use strict';
   var D = window.DADOS, T = window.TERRITORIAL, E = window.EMPREGO;
+  var dadosIss = document.getElementById('dados-iss-mapa');
+  var iss = dadosIss ? JSON.parse(dadosIss.textContent) : null;
+  var filtroIss = document.getElementById('filtro-iss');
+  var seletorIss = document.getElementById('servico-iss');
+  var gruposIss = new Map(iss ? iss.servicos.map(function (g) { return [g.codigo, g]; }) : []);
   var R = D.resumo;
   var fmt = new Intl.NumberFormat('pt-BR');
   var fmt1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -137,7 +142,13 @@
     campoAtividade.value = '';
     limparAtividade.hidden = true;
     avisoAtividade.textContent = 'CNAE ' + codigoFmt(codigo) + ' incluído. ' + restantesTexto();
-    colorirPor = 'atvIgual_' + codigo;
+    if (colorirPor === 'iss' || colorirPor.indexOf('iss_') === 0) {
+      var relacionado = grupoIssRelacionado(codigo);
+      colorirPor = relacionado ? 'iss_' + codigo : 'iss';
+      if (!relacionado && seletorIss) seletorIss.value = '';
+    } else {
+      colorirPor = 'atvIgual_' + codigo;
+    }
     aoMudarAtividades();
   }
   function removerAtividade(codigo) {
@@ -330,16 +341,39 @@
     nenhum: { rotulo: 'Sem cores', valor: function () { return null; } }
   };
   var seletorCor = document.getElementById('colorir');
+  function camadaIss(grupo) {
+    var dados = grupo || iss;
+    return {
+      rotulo: grupo ? 'ISS · ' + grupo.codigo + ' · ' + grupo.nome : 'Arrecadação de ISS',
+      periodo: competenciaTexto(iss.inicio) + ' a ' + competenciaTexto(iss.competencia),
+      valor: function (p) { return dados.valores[p.codigo] ?? null; },
+      fmt: function (v) { return reais.format(v); }
+    };
+  }
+  function grupoIssRelacionado(cnae) {
+    if (!iss) return null;
+    for (var tamanho = 4; tamanho >= 2; tamanho--) {
+      var grupo = gruposIss.get(iss.grupos_relacionados[cnae.slice(0, tamanho)]);
+      if (grupo) return grupo;
+    }
+    return null;
+  }
   [['empresasMil', 'Empresas por mil moradores'], ['densidade', 'Moradores por km²'],
    ['ativas', 'Empresas ativas'], ['idadeMedia', 'Idade média das empresas'], ['cresc', 'Crescimento médio por ano'],
    ['taxaEnc', 'Encerramentos declarados (% das empresas)'], ['simples', '% micro e pequenas no Simples'],
    ['empregosMorador', 'Empregos formais por 100 moradores'], ['remMedia', 'Remuneração esperada dos empregos'], ['nenhum', 'Sem cores']].forEach(function (o) {
     var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; seletorCor.appendChild(op);
   });
+  if (iss) {
+    DADOS_COR.iss = camadaIss();
+    seletorCor.add(new Option('Arrecadação de ISS', 'iss'), seletorCor.options[seletorCor.options.length - 1]);
+  }
   // Com atividades escolhidas, o seletor ganha, para cada uma, as empresas com a mesma atividade e as parecidas em cada bairro;
   // o mapa passa a ser pintado pela última atividade incluída.
   function sincronizarAtividadeNoMapa() {
-    Object.keys(DADOS_COR).forEach(function (k) { if (k.indexOf('atv') === 0) delete DADOS_COR[k]; });
+    Object.keys(DADOS_COR).forEach(function (k) {
+      if (k.indexOf('atv') === 0 || k.indexOf('iss_') === 0) delete DADOS_COR[k];
+    });
     var grupo = seletorCor.querySelector('optgroup[data-atv]');
     if (grupo) grupo.remove();
     if (escolhidas.length) {
@@ -354,10 +388,22 @@
           valor: function (p) { return contagemAtividade(p.codigo, c).parecida; }, fmt: function (v) { return fmt.format(v); } };
         grupo.appendChild(new Option(nome + ': mesma atividade', 'atvIgual_' + c));
         grupo.appendChild(new Option(nome + ': parecidas', 'atvParecida_' + c));
+        var relacionado = grupoIssRelacionado(c);
+        if (relacionado) {
+          DADOS_COR['iss_' + c] = camadaIss(relacionado);
+          grupo.appendChild(new Option(nome + ': ISS do grupo relacionado', 'iss_' + c));
+        }
       });
       seletorCor.insertBefore(grupo, seletorCor.firstChild);
     }
-    if (!DADOS_COR[colorirPor]) colorirPor = escolhidas.length ? 'atvIgual_' + escolhidas[escolhidas.length - 1] : 'empresasMil';
+    if (!DADOS_COR[colorirPor]) {
+      if (colorirPor.indexOf('iss_') === 0) {
+        colorirPor = 'iss';
+        if (seletorIss) seletorIss.value = '';
+      } else {
+        colorirPor = escolhidas.length ? 'atvIgual_' + escolhidas[escolhidas.length - 1] : 'empresasMil';
+      }
+    }
     seletorCor.value = colorirPor;
     recolorir();
   }
@@ -385,7 +431,9 @@
       l.on('mouseout', function () { camadaBairros.resetStyle(l); });
       l.bindTooltip(function () {
         var p = f.properties, def = DADOS_COR[colorirPor], v = def.valor(p);
-        return '<strong>' + esc(p.nome) + '</strong>' + (v !== null && def.fmt ? '<br>' + esc(def.rotulo) + ': ' + def.fmt(v) : '');
+        var valor = v !== null && def.fmt ? def.fmt(v) : (def.periodo ? 'Sem informação' : '');
+        return '<strong>' + esc(p.nome) + '</strong>' + (valor ? '<br>' + esc(def.rotulo) + ': ' + valor : '') +
+          (def.periodo ? '<br>' + esc(def.periodo) : '');
       }, { sticky: true, direction: 'top' });
     }
   }).addTo(mapa);
@@ -413,14 +461,41 @@
     div.style.display = '';
     var f = def.fmt;
     var h = '<strong>' + (def.cor ? '<span class="bolinha" style="background:' + def.cor + '"></span>' : '') + esc(def.rotulo) + '</strong>';
+    if (def.periodo) h += '<div>' + esc(def.periodo) + '</div>';
+    if (!cortes.length) { div.innerHTML = h + '<div>Sem informação</div>'; return; }
     ESCALA_COR.forEach(function (c, i) {
       var txt = i === 0 ? 'até ' + f(cortes[0]) : (i < cortes.length ? 'até ' + f(cortes[i]) : 'acima de ' + f(cortes[cortes.length - 1]));
       h += '<div><i style="background:' + c + '"></i>' + txt + '</div>';
     });
     div.innerHTML = h;
   }
-  function recolorir() { calcularCortes(); camadaBairros.setStyle(estiloBairro); desenharLegenda(); }
-  seletorCor.addEventListener('change', function () { colorirPor = seletorCor.value; recolorir(); });
+  function recolorir() {
+    if (filtroIss) {
+      var relacionado = colorirPor.indexOf('iss_') === 0 ? grupoIssRelacionado(colorirPor.slice(4)) : null;
+      filtroIss.hidden = colorirPor !== 'iss' && !relacionado;
+      if (relacionado) seletorIss.value = relacionado.codigo;
+      if (!filtroIss.hidden) {
+        DADOS_COR.iss = camadaIss(gruposIss.get(seletorIss.value));
+        document.getElementById('nota-filtro-iss').textContent =
+          'Valor acumulado de ' + DADOS_COR.iss.periodo + '. ' +
+          (relacionado ? 'Grupo de serviços sugerido pela atividade escolhida. O valor corresponde ao grupo inteiro.' : 'Localização pelo bairro do prestador.');
+      }
+    }
+    calcularCortes(); camadaBairros.setStyle(estiloBairro); desenharLegenda();
+  }
+  seletorCor.addEventListener('change', function () {
+    colorirPor = seletorCor.value;
+    if (colorirPor === 'iss' && seletorIss) seletorIss.value = '';
+    recolorir();
+    cartaoDoMapa(atual);
+    if (podeGravarUrl) gravarUrl();
+  });
+  if (seletorIss) seletorIss.addEventListener('change', function () {
+    colorirPor = seletorCor.value = 'iss';
+    recolorir();
+    cartaoDoMapa(atual);
+    if (podeGravarUrl) gravarUrl();
+  });
   recolorir();
 
   var camadaSelecao = L.featureGroup().addTo(mapa);
@@ -636,8 +711,15 @@
   function cartaoDoMapa(m) {
     if (!m) { cartaoMapa.hidden = true; cartaoMapa.innerHTML = ''; return; }
     function kpi(id) { var v = valorInd(m, id); var i = indicadorPor(id); return '<div><b>' + (v === null ? '–' : i.fmt(v)) + '</b><span>' + esc(i.rotulo.replace(/ \(.*\)$/, '')) + '</span></div>'; }
+    var def = DADOS_COR[colorirPor];
+    var terceiro = kpi('empresasMil');
+    if (def.periodo && selecao && selecao.bairro) {
+      var valor = def.valor(selecao.bairro.properties);
+      terceiro = '<div><b>' + (valor === null ? '–' : def.fmt(valor)) + '</b><span>ISS' +
+        (seletorIss && seletorIss.value ? ' · grupo ' + esc(seletorIss.value) : '') + '</span></div>';
+    }
     cartaoMapa.innerHTML = '<button type="button" class="cm-fechar" data-acao="fechar" aria-label="Fechar">×</button><h3>' + esc(m.titulo) + '</h3><div class="cm-kpis">' +
-      kpi('pop') + kpi('empresas') + kpi('empresasMil') + '</div><button type="button" class="cm-ver" data-acao="ficha">Ver detalhes do bairro ↓</button>';
+      kpi('pop') + kpi('empresas') + terceiro + '</div><button type="button" class="cm-ver" data-acao="ficha">Ver detalhes do bairro ↓</button>';
     cartaoMapa.hidden = false;
   }
   function irParaFicha() { document.getElementById('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -899,6 +981,11 @@
     var p = new URLSearchParams(location.search);
     p.delete('atividade');
     if (escolhidas.length) p.set('atividades', escolhidas.join(',')); else p.delete('atividades');
+    if (colorirPor === 'iss' || colorirPor.indexOf('iss_') === 0) {
+      p.set('iss', (seletorIss && seletorIss.value) || 'todos');
+    } else {
+      p.delete('iss');
+    }
     var b = selecao && selecao.bairro ? String(selecao.bairro.properties.codigo) : '';
     if (b) p.set('bairro', b); else p.delete('bairro');
     if (comparacao.length) p.set('comparar', comparacao.map(function (c) { return c.codigo; }).join(',')); else p.delete('comparar');
@@ -926,6 +1013,12 @@
     desenharChipsAtividades();
     sincronizarAtividadeNoMapa();
     carregarSetores();
+  }
+  var issInicial = params.get('iss');
+  if (iss && (issInicial === 'todos' || gruposIss.has(issInicial))) {
+    colorirPor = seletorCor.value = 'iss';
+    if (seletorIss) seletorIss.value = gruposIss.has(issInicial) ? issInicial : '';
+    recolorir();
   }
   (params.get('comparar') || '').split(',').forEach(function (c) {
     var f = bairrosPorCodigo.get(c.trim());

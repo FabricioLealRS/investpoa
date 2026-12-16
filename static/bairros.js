@@ -4,6 +4,8 @@
   'use strict';
   var D = window.DADOS, E = window.EMPREGO || {}, T = window.TERRITORIAL || {}, PT = window.POTENCIAL || {}, P = window.Painel;
   if (!D || !P) return;
+  var dadosIss = document.getElementById('dados-iss');
+  var iss = dadosIss ? JSON.parse(dadosIss.textContent) : null;
   P.sobre();
   var MIN_MORADORES = 500;  // abaixo disso as taxas por morador ficam instáveis
   var empB = E.bairros || {}, potB = PT.bairros || {}, faixas = PT.faixas_idade || [];
@@ -26,6 +28,7 @@
       c: p.codigo, n: p.nome, p: p, pop: pop, area: area, renda: p.renda_media, massa: x.massa_renda || null, idade: x.idade || null,
       emp: emp, empSecoes: e ? e.secoes : null, end: end, ativas: p.ativas, ab12: p.aberturas_12m, t: t
     };
+    r.iss = iss && Object.hasOwn(iss.valores, r.c) ? iss.valores[r.c] : null;
     var popOk = pop >= MIN_MORADORES;
     r.dens = pop && area ? pop / area : null;
     r.empPor100 = popOk && emp !== null ? 100 * emp / pop : null;
@@ -134,7 +137,9 @@
       P.numero(P.num(b.ativas), 'empresas ativas', '', 'empresas') +
       P.numero(P.num(b.ab12), 'empresas abertas nos últimos 12 meses', '', 'aberturas') +
       P.numero(ok(b.cresc) ? (b.cresc >= 0 ? '+' : '−') + P.fmt1.format(Math.abs(b.cresc)) + '%' : '–',
-        'crescimento das empresas por ano, ' + (anos[iIni] || '') + ' a ' + (anos[iFim] || '') + ' (cidade: ' + P.pct(cidade.cresc) + ')', '', 'cresc');
+        'crescimento das empresas por ano, ' + (anos[iIni] || '') + ' a ' + (anos[iFim] || '') + ' (cidade: ' + P.pct(cidade.cresc) + ')', '', 'cresc') +
+      (iss ? P.numero(reais(b.iss), 'ISS de ' + rotuloMes(iss.inicio) + ' a ' + rotuloMes(iss.competencia) +
+        (b.iss === null ? ' · sem informação' : (iss.total ? ' · ' + P.pct(100 * b.iss / iss.total) + ' do total da cidade' : ''))) : '');
 
     // Leitura automática: só descreve e compara com a cidade.
     var f = [];
@@ -304,7 +309,7 @@
   selInd.addEventListener('change', desenharMapa);
 
   // ------------------------------------------------------------------ tabela
-  P.tabela('t-bairros', [
+  var colunasBairros = [
     { t: 'Bairro', v: function (b) { return b.n; }, f: function (x, b) { return '<a href="#' + b.c + '" data-bairro="' + b.c + '">' + P.esc(x) + '</a>'; }, esq: true },
     { t: 'Moradores', v: function (b) { return b.pop; }, f: P.num },
     { t: 'Moradores/km²', v: function (b) { return b.dens; }, f: P.num },
@@ -314,7 +319,12 @@
     { t: 'Empresas ativas', v: function (b) { return b.ativas; }, f: P.num },
     { t: 'Abertas em 12 meses', v: function (b) { return b.ab12; }, f: P.num },
     { t: 'Cresc./ano ' + (anos[iIni] || '') + '–' + (anos[iFim] || ''), v: function (b) { return b.cresc; }, f: function (x) { return ok(x) ? (x >= 0 ? '+' : '−') + P.fmt1.format(Math.abs(x)) + '%' : '–'; } }
-  ], bairros, { i: 1, d: -1 });
+  ];
+  if (iss) colunasBairros.push({
+    t: 'ISS acumulado em R$ (' + rotuloMes(iss.inicio) + ' a ' + rotuloMes(iss.competencia) + ')',
+    v: function (b) { return b.iss; }, f: reais
+  });
+  P.tabela('t-bairros', colunasBairros, bairros, { i: 1, d: -1 });
   document.getElementById('t-bairros').addEventListener('click', function (e) {
     var a = e.target.closest('a[data-bairro]'); if (!a) return;
     e.preventDefault(); escolher(a.getAttribute('data-bairro'), true);

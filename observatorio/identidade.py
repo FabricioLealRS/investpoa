@@ -6,7 +6,7 @@ legais, que leem daqui, acompanham. Os dados do controlador vêm do cadastro pú
 
 Variáveis do .env:
   INVESTPOA_NOME_PRODUTO          nome exibido do produto (padrão InvestPOA)
-  INVESTPOA_NOME_ASSISTENTE       nome da assistente (padrão Rê)
+  INVESTPOA_NOME_ASSISTENTE       nome da assistente (padrão IA Rê)
   INVESTPOA_ENCARREGADO_NOME      nome do encarregado pelo tratamento de dados pessoais (art. 41 da LGPD)
   INVESTPOA_CONTATO_PRIVACIDADE   e-mail do encarregado / canal de privacidade (já existia)
 """
@@ -16,7 +16,7 @@ from django.conf import settings
 
 PRODUTO = {
     'nome': os.environ.get('INVESTPOA_NOME_PRODUTO', '').strip() or 'InvestPOA',
-    'assistente': os.environ.get('INVESTPOA_NOME_ASSISTENTE', '').strip() or 'Rê',
+    'assistente': os.environ.get('INVESTPOA_NOME_ASSISTENTE', '').strip() or 'IA Rê',
 }
 
 CONTROLADOR = {

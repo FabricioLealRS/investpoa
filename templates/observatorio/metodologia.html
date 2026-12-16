@@ -72,9 +72,10 @@
       <li><a href="#aberturas-saidas">Aberturas e saídas</a></li>
       <li><a href="#emprego-renda">Emprego e salários</a></li>
       <li><a href="#conjuntura">Conjuntura</a></li>
+      <li><a href="#iss">Arrecadação de ISS</a></li>
       <li><a href="#setores">Setores e mapa</a></li>
       <li><a href="#moradores-renda">Moradores e bairros</a></li>
-      <li><a href="#re">A Rê</a></li>
+      <li><a href="#re">A {{ produto.assistente }}</a></li>
       <li><a href="#datas-fontes">Fontes e datas</a></li>
       <li><a href="#motivos">Motivos da Receita</a></li>
       <li><a href="#limites">O que não fazemos</a></li>
@@ -157,8 +158,27 @@
       <li><strong>Aberturas por mês:</strong> pela data de início de atividade, com MEI; a linha é a média de 12 meses. O mês da edição do cadastro ainda pode estar incompleto.</li>
       <li><strong>Saídas por mês e motivo:</strong> encerramentos pedidos, saídas administrativas e reorganizações separados. Picos de saída administrativa, como os de 2026, são limpeza do cadastro, não crise.</li>
       <li><strong>Empregos por setor:</strong> saldo de 12 meses pela seção da CNAE do estabelecimento.</li>
-      <li><strong>Boletim de conjuntura:</strong> usa os mesmos números e as mesmas regras desta página.</li>
+      <li><strong>Boletim de conjuntura:</strong> acompanha emprego e empresas com as regras desta página.</li>
     </ul>
+  </section>
+
+  <section class="cartao met-secao" id="iss">
+    <h2>Arrecadação de ISS</h2>
+    <p class="resposta">O ISS mostra quanto o município arrecadou em imposto sobre serviços. A série começa em 2015, em reais nominais, e exclui o ISS arrecadado em dívida ativa.</p>
+    <ul class="metodo">
+      <li><strong>Conjuntura.</strong> A variação nominal compara os 12 meses até a competência mais recente com os 12 meses imediatamente anteriores.</li>
+      <li><strong>Setores.</strong> A tabela compara a arrecadação de janeiro até a última competência com os mesmos meses do ano anterior. Os subitens classificam o serviço tributado. Os demais indicadores dessa página usam a CNAE da atividade principal do estabelecimento.</li>
+      <li><strong>Bairros.</strong> O acumulado cobre todo o período disponível e usa a localização do prestador no painel da Prefeitura. A participação usa a arrecadação total de Porto Alegre como referência, incluindo valores publicados sem correspondência com um bairro do InvestPOA.</li>
+      <li><strong>Mapa.</strong> As cores mostram o ISS observado pelo bairro do prestador, no total ou por grupo da lista municipal de serviços. Ao escolher certas atividades CNAE, o mapa sugere um grupo de serviços relacionado. O valor exibido corresponde ao grupo de serviços inteiro.</li>
+      <li><strong>Fonte.</strong> <a href="https://transparencia.portoalegre.rs.gov.br/receitas/transparencia-ativa-iss">Painel de Transparência Ativa de ISS da Secretaria Municipal da Fazenda</a>.</li>
+    </ul>
+    <h3>Referências para estimar ISS por setor e bairro</h3>
+    <ul class="metodo">
+      <li><strong>Atividade econômica.</strong> Um estudo com municípios brasileiros encontrou relação positiva entre a arrecadação de ISS e o dinamismo da economia local. Os resultados são municipais, em escala diferente da dos bairros. <a href="https://seer.ufu.br/index.php/revistaeconomiaensaios/article/view/60716">Matos, Lima e Santos (2022)</a></li>
+      <li><strong>Tamanho do negócio.</strong> Receita, emprego e folha ajudam a distinguir empresas de uma mesma atividade. A Pesquisa Anual de Serviços reúne essas variáveis para serviços empresariais não financeiros. O Censo dos EUA também usa dados auxiliares ao estimar indicadores empresariais para áreas menores. <a href="https://www.ibge.gov.br/estatisticas/economicas/servicos/9028-pesquisa-anual-de-servicos.html">Pesquisa Anual de Serviços (IBGE)</a> · <a href="https://www2.census.gov/data/experimental-data-products/aies-small-area-state-estimates/aies-sae-technical-documentation.pdf">Metodologia do U.S. Census Bureau</a></li>
+      <li><strong>Regime tributário.</strong> Porte cadastral, faturamento e regime descrevem coisas diferentes. Para o MEI contribuinte de ISS, o DAS inclui um valor fixo de ISS. No Simples fora do MEI, o componente de ISS depende das regras do serviço e da faixa de receita. <a href="https://www.gov.br/pt-br/servicos/emitir-das-para-pagamento-de-tributos-do-mei">DAS do MEI</a> · <a href="https://legis.senado.gov.br/norma/572878/publicacao/34621013">Lei Complementar nº 123</a></li>
+    </ul>
+    <p class="resposta">Para testar uma estimativa, a rotina do CNPJ gera contagens por bairro, grupo CNAE, porte e regime. O método a avaliar é um rateio ponderado. Cada faixa recebe um peso de ISS médio apoiado em dados, e o total municipal de cada serviço é distribuído na proporção desses pesos. A validação compara as estimativas com valores observados no mesmo período e mede se a ponderação melhora o resultado em relação à contagem simples de CNPJs. Os gráficos e tabelas de ISS mostram a arrecadação observada.</p>
   </section>
 
   <section class="cartao met-secao" id="setores">
@@ -194,8 +214,8 @@
   </section>
 
   <section class="cartao met-secao" id="re">
-    <h2>A Rê, assistente do InvestPOA</h2>
-    <p class="resposta">A Rê responde perguntas sobre os dados das telas. A parte aberta a todos não usa inteligência artificial: ela entende a pergunta por regras, busca o número no mesmo banco que alimenta as páginas e explica com as mesmas definições dos botões "i" desta metodologia.</p>
+    <h2>A {{ produto.assistente }}, assistente do InvestPOA</h2>
+    <p class="resposta">A {{ produto.assistente }} responde perguntas sobre os dados das telas. A parte aberta a todos não usa inteligência artificial: ela entende a pergunta por regras, busca o número no mesmo banco que alimenta as páginas e explica com as mesmas definições dos botões "i" desta metodologia.</p>
     <ul class="metodo">
       <li><strong>Consulta e explicação (aberta, sem IA):</strong> reconhece bairros (inclusive apelidos e partes do nome), setores, profissões e indicadores por regras e por comparação aproximada de palavras, o que tolera erros de digitação. Quando a pergunta pode ter mais de um sentido, ela pergunta "Você quis dizer...?" em vez de adivinhar. Os números vêm prontos do banco; o texto é montado a partir deles e das definições, e não é gerado por um modelo de linguagem.</li>
       <li><strong>Quando o número não existe:</strong> ela diz qual é o dado mais próximo que o site tem e avisa a diferença. Exemplo: não há salário médio por profissão; para "quanto ganha um faxineiro" ela mostra o salário de entrada do CAGED, só para a cidade, e explica que é salário de admissão.</li>
@@ -203,7 +223,7 @@
       {% if assistente_avancado %}
       <li><strong>Conversa aberta e respostas detalhadas (com login):</strong> perguntas abertas, que cruzam vários dados, vão para um modelo de inteligência artificial, que recebe os números do banco como contexto. Respostas de IA podem conter erros: confira os números nas páginas. As respostas detalhadas têm cota diária por pessoa.</li>
       {% else %}
-      <li><strong>Perguntas abertas:</strong> o que precisa cruzar vários dados e ponderar com calma fica para uma área com login, que usará inteligência artificial e ainda não está liberada. Hoje, todas as respostas da Rê vêm da parte sem IA.</li>
+      <li><strong>Perguntas abertas:</strong> o que precisa cruzar vários dados e ponderar com calma fica para uma área com login, que usará inteligência artificial e ainda não está liberada. Hoje, todas as respostas da {{ produto.assistente }} vêm da parte sem IA.</li>
       {% endif %}
       <li><strong>Seus dados:</strong> como as perguntas e as contas são tratadas está na página de <a href="{% url 'privacidade' %}">Privacidade</a>.</li>
     </ul>

@@ -63,10 +63,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ------------------------------------------------------------ painel da direita */
 .lado-ficha { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .7rem; }
 .topo-ficha { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.controles { display: flex; gap: .4rem; }
+.controles { display: flex; flex-shrink: 0; gap: .4rem; }
 .controles button, .abas button { padding: .4rem .75rem; border-radius: .6rem; border: 1px solid var(--linha-forte); background: var(--superficie); color: var(--tinta-2); font-size: .85rem; transition: background .2s, border-color .2s, color .2s; }
 .controles button:hover, .abas button:hover { border-color: var(--marca); color: var(--marca); }
-.abas { display: flex; gap: .35rem; flex-wrap: nowrap; }
+.abas { display: flex; gap: .35rem; flex-wrap: wrap; }
 .abas button, .controles button { white-space: nowrap; }
 .abas button.ativo { background: var(--marca); color: #fff; border-color: var(--marca); font-weight: 700; }
 .cena-moldura { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .7rem; }

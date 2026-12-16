@@ -682,6 +682,8 @@ table.comp td.ref { color: var(--apagado); }
 .bloco h2 { margin-bottom: 8px; font-size: 1.025rem; }
 .bloco .nota { margin: 5px 0; }
 .bloco label + select, .bloco label + input { font-size: .95rem; }
+#filtro-iss { margin-top: .65rem; }
+#servico-iss { max-width: 100%; }
 .busca-campo { position: relative; }
 .busca-campo::before, .busca-campo::after { content: ""; position: absolute; z-index: 1; pointer-events: none; }
 .busca-campo::before {

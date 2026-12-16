@@ -1,10 +1,11 @@
 """Atualização automática dos dados (Celery). O agendador chama `verificar_atualizacoes` todo dia às 5h; para cada fonte ligada na gestão,
 uma execução vai para a fila e o worker a roda. Cada execução confere se há edição nova antes de baixar: sem novidade, termina na hora.
-Também pode ser pedida na gestão (botão "Atualizar agora"). Uma execução por vez. Fontes: URLs fixas de observatorio/extracao/fontes.py.
+Também pode ser pedida na gestão (botão "Atualizar agora"). Uma execução por vez. As URLs das fontes ficam em observatorio/extracao/.
 
   caged  baixa os meses novos do Novo CAGED (MTE) e recarrega o emprego.
   cnpj   se a Receita publicou edição mais nova que a carregada: base geográfica (se faltar), download, carga, geocodificação local e agregação.
   rais   no ano em que a RAIS do ano anterior ficar disponível: baixa e recarrega.
+  iss    consulta o painel da Receita Municipal e carrega os agregados quando há uma nova edição.
 Os arquivos baixados ficam em var/fontes (fora do Git) e são apagados depois da carga (CNPJ e RAIS); o CAGED fica, pois a carga relê a janela de 21 meses. Nada disto grava CNPJ, nome ou endereço em tabela pública: só agregados."""
 import io
 import shutil
@@ -25,6 +26,7 @@ FONTES = {
     'caged': ('CAGED', 'Admissões, desligamentos e salários de admissão (MTE). Mensal.'),
     'cnpj': ('Cadastro CNPJ', 'Empresas ativas, aberturas e saídas por bairro (Receita Federal). Mensal; baixa ~9 GB.'),
     'rais': ('RAIS', 'Vínculos formais e remuneração por setor e bairro (MTE). Anual.'),
+    'iss': ('ISS', 'Arrecadação por período, subitem de serviço, bairro e tipo de recolhimento (Receita Municipal). Mensal.'),
 }
 ESPACO_MINIMO_CNPJ = 30 * 1024 ** 3
 
@@ -118,7 +120,18 @@ def _rais(out):
     return 'ok', f'RAIS {ano} carregada; arquivos baixados apagados.'
 
 
-EXECUTORES = {'caged': _caged, 'cnpj': _cnpj, 'rais': _rais}
+def _iss(out):
+    edicao_anterior = m.EdicaoDados.objects.filter(fonte='iss').first()
+    kw = {'stdout': out, 'stderr': out}
+    call_command('baixar_fontes', 'iss', **kw)
+    call_command('carregar_iss', **kw)
+    edicao = m.EdicaoDados.objects.get(fonte='iss')
+    if edicao_anterior and edicao_anterior.carregada_em == edicao.carregada_em:
+        return 'sem_novidade', f'ISS já está na edição disponível ({edicao.referencia}).'
+    return 'ok', f'ISS atualizado até {edicao.referencia}.'
+
+
+EXECUTORES = {'caged': _caged, 'cnpj': _cnpj, 'rais': _rais, 'iss': _iss}
 
 
 def enfileirar(fonte, origem):

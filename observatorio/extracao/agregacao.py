@@ -75,7 +75,7 @@ def simples_em(s, t):
 
 
 def agregar_mapa(competencia):
-    """Empresas ativas por bairro (porte, tipo, seção, atividade, aberturas em 12 meses, idade). Devolve (por_bairro, resumo_da_cidade, por_bairro_cnae)."""
+    """Empresas ativas por bairro, resumo municipal, contagens por CNAE e perfil por setor, regime e porte."""
     empresas, simples = _carregar_apoio()
     hoje = _fim_competencia(competencia)
     ref_mes = _mes(hoje)
@@ -84,6 +84,7 @@ def agregar_mapa(competencia):
                     'atividades': Counter(), 'mei_negocio': 0, 'mei_servico': 0, 'outros': 0, 'filiais': 0}
     por_bairro = defaultdict(novo)
     por_bairro_cnae = defaultdict(Counter)
+    perfil_setorial = Counter()
     total = sem_bairro = cadastros = 0
     outros_cidade = Counter()
     for chave, bairro, cnae, inicio, matriz in (m.EstabelecimentoTrabalho.objects.filter(situacao=ATIVA)
@@ -96,8 +97,11 @@ def agregar_mapa(competencia):
             if bairro:
                 por_bairro[bairro]['outros'] += 1
             continue
-        mei = mei_em(simples.get(chave), hoje)
+        opcao = simples.get(chave)
+        mei = mei_em(opcao, hoje)
         p = 1 if mei else PORTE.get(porte, 0)
+        regime = 'mei' if mei else ('simples' if simples_em(opcao, hoje) else 'fora_simples')
+        perfil_setorial[bairro, cnae[:3], regime, PORTE.get(porte, 0)] += 1
         total += 1
         if not bairro:
             sem_bairro += 1
@@ -122,7 +126,7 @@ def agregar_mapa(competencia):
     com = sum(b['com_inicio'] for b in por_bairro.values())
     resumo = {'competencia_cnpj': competencia, 'total_ativas': total, 'ativas_sem_bairro': sem_bairro, 'total_cadastros': cadastros,
               'outros_cadastros': dict(outros_cidade), 'idade_media_empresas_cidade': round(soma / max(1, com), 1), 'mes_referencia': ref_mes}
-    return por_bairro, resumo, por_bairro_cnae
+    return por_bairro, resumo, por_bairro_cnae, perfil_setorial
 
 
 def agregar_panorama(competencia):

@@ -255,7 +255,7 @@ def contexto(c, codigos):
     """Tudo que a página da edição precisa: gráficos da cidade (página 1) e dos bairros escolhidos (página 2)."""
     from . import boletim_visual as v
     cid = c.get('cidade') or {}
-    ctx = {'c': c, 'g_saldo': '', 'g_empresas': '', 'g_setores': '', 'mapa_capa': v.mapa(cor_base='#ffffff2e', contorno='#ffffff40')}
+    ctx = {'c': c, 'g_saldo': '', 'g_empresas': '', 'g_setores': '', 'mapa_capa': v.capa()}
     cg = cid.get('caged') or []
     if cg:
         saldo = [a - d for _, a, d in cg]

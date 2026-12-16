@@ -34,6 +34,18 @@
     <div class="aprofundar-cab"><h2>Números, gráficos e tabelas</h2><span>Para quem quer se aprofundar: séries, comparações e tabelas para baixar</span></div>
   <div class="kpis" id="kpis"></div>
 
+  {% if iss %}
+  <div class="cartao">
+    <h3>Arrecadação de ISS em Porto Alegre</h3>
+    <p class="nota">Valores nominais, sem arrecadação em dívida ativa. <a href="{% url 'metodologia' %}#iss">Fonte e metodologia</a></p>
+    <div class="filtro-tabela">
+      <label for="serie-iss">Período de arrecadação</label>
+      <select id="serie-iss"><option value="1">Mensal</option><option value="2">Acumulado em 12 meses</option></select>
+    </div>
+    <div class="g"><canvas id="g-iss" role="img" aria-label="Série histórica da arrecadação de ISS em Porto Alegre"></canvas></div>
+  </div>
+  {{ iss|json_script:"dados-iss" }}
+  {% endif %}
 
   <div class="grade2">
     <div class="cartao"><h3 data-info="saldo12">Empregos com carteira: saldo acumulado em 12 meses</h3><p class="nota">Admissões menos desligamentos nos 12 meses até cada mês (CAGED). Somar 12 meses tira o efeito de dezembro e das safras.</p><div class="g"><canvas id="g-caged12"></canvas></div></div>

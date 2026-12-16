@@ -186,6 +186,24 @@ def mapa(destaques=(), cor_base='#dbe5f7', cor_dest=AZUL, classe='mapa', so_dest
     return f'<svg class="{classe}" viewBox="0 0 {W:.0f} {H:.0f}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">{"" if so_destaque else base}{dest}</svg>'
 
 
+def capa():
+    """Arte vetorial da capa, impressa como conteúdo mesmo sem fundos de página."""
+    caminhos, (largura, altura) = _contornos()
+    altura_mapa = 190 * altura / largura
+    bairros = ''.join(f'<path d="{d}"/>' for d in caminhos.values())
+    return (
+        '<svg class="capa-mapa" width="210mm" height="297mm" viewBox="0 0 210 297" '
+        'preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'
+        '<defs><linearGradient id="gradiente-capa" x1="0%" y1="0%" x2="65%" y2="100%">'
+        '<stop offset="0%" stop-color="#001670"/><stop offset="48%" stop-color="#0027a2"/>'
+        '<stop offset="100%" stop-color="#3866ae"/></linearGradient></defs>'
+        '<rect width="210" height="297" fill="url(#gradiente-capa)"/>'
+        f'<g transform="translate(48 {307 - altura_mapa:.3f}) scale({190 / largura:.6f})" '
+        f'fill="#fff" fill-opacity=".18" stroke="#fff" stroke-opacity=".25" stroke-width="1.2">{bairros}</g>'
+        '</svg>'
+    )
+
+
 def forma(codigo, cor=AZUL, classe='forma'):
     """O contorno de um bairro sozinho, enquadrado nele mesmo."""
     caminhos, _ = _contornos()

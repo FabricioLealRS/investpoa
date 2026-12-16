@@ -75,7 +75,7 @@ foram copiados de outra plataforma (só o código) e leem as fontes públicas di
 Fluxo, cada passo é um comando (`observatorio/management/commands/`, código em `observatorio/extracao/`):
 
 ```bash
-manage.py baixar_fontes cnpj malha cnefe eixos censo rais caged   # --listar mostra o que baixaria; nada baixa sozinho
+manage.py baixar_fontes cnpj malha cnefe eixos censo rais caged iss   # --listar mostra o que baixaria
 manage.py carregar_malha                                    # limite e bairros (IBGE), recortados ao limite
 manage.py carregar_enderecos                                # CNEFE e eixos de logradouros, base da geocodificação local
 manage.py carregar_cnpj                                     # CNPJ da Receita, só Porto Alegre, em fluxo, sem nome/CNPJ/contato
@@ -86,6 +86,7 @@ manage.py carregar_censo                                    # Censo 2022 por set
 manage.py carregar_potencial                                # página Bairros: faixas de idade e renda somada (Censo) e endereços por tipo (CNEFE), por bairro
 manage.py carregar_rais                                     # RAIS: perfil, remuneração, massa salarial, vínculos por setor e por bairro (via CEP); vínculos CLT de POA, RS e Brasil
 manage.py carregar_caged                                    # CAGED: admissões e desligamentos por mês, setor e ocupação (CBO); salário de admissão; saldo do RS e do Brasil
+manage.py carregar_iss                                      # ISS: séries anual e mensal, subitens por mês e totais por bairro e tipo de recolhimento
 manage.py carregar_cbo --baixar                                # nomes das ocupações (CBO 2002, dicionário do MTE no layout do Novo CAGED); sem --baixar usa var/fontes/cbo
 manage.py exportar_dados                                    # grava extracao/saida/*.js a partir do banco (cópia do que o site mostra)
 manage.py limpar_trabalho                                   # esvazia as tabelas de trabalho
@@ -94,6 +95,8 @@ manage.py limpar_trabalho                                   # esvazia as tabelas
 Arquivos baixados ficam em `var/fontes/` (fora do Git). A estimativa da RAIS por bairro simplifica o método original: o rateio dos CEPs
 ambíguos usa o CNPJ da edição mais recente carregada e só o nível de mesma atividade, e as médias por porte usam CNAE × tamanho. O CAGED só fica
 completo com os arquivos `FOR` e `EXC` além do `MOV` (o `baixar_fontes caged` baixa os três).
+O ISS vem do painel público da Receita Municipal. A carga guarda valores em centavos no resumo `iss` do banco.
+Os valores são nominais e excluem a arrecadação em dívida ativa.
 
 ### Atualização mensal do CAGED
 
@@ -109,7 +112,7 @@ manage.py atualizar_caged --baixar        # baixa antes os meses que faltam (bai
 ## Gestão
 
 `/<INVESTPOA_GESTAO_URL>`: visão geral, uso do site (visitas, páginas, bairros, atividades e setores mais consultados; só contadores por dia, sem IP nem cookies de rastreio),
-uso da Rê, usuários, boletim e atualização dos dados. As fontes (CAGED, CNPJ, RAIS) são atualizadas sozinhas por Celery (verificação diária às 5h; Redis local);
+uso da IA Rê, usuários, boletim e atualização dos dados. As fontes (CAGED, CNPJ, RAIS, ISS) são atualizadas sozinhas por Celery (verificação diária às 5h; Redis local);
 a gestão mostra o andamento e tem o botão "Atualizar agora". O gestor entra com o e-mail e pode trocá-lo em "Minha conta", com um código enviado ao e-mail antigo.
 
 ## Domínios
@@ -126,12 +129,12 @@ server {
 }
 ```
 
-## Rê, a assistente
+## IA Rê, a assistente
 
-A Rê é um círculo no canto das páginas (menos o telão) com a mensagem "Pergunte à Rê"; ao clicar, abre um cartão azul escuro que ocupa a nona parte inferior direita da tela (grade 3x3). Tem três camadas (`observatorio/roteador.py`):
+A IA Rê é um círculo no canto das páginas (menos o telão) com a mensagem "Pergunte à IA Rê"; ao clicar, abre um cartão azul escuro que ocupa a nona parte inferior direita da tela (grade 3x3). Tem três camadas (`observatorio/roteador.py`):
 
 1. **Consulta aos indicadores**: aberta a todos, sem IA e sem custo.
 2. **Explicações**: modelo aberto (`INVESTPOA_MODELO_ABERTO_URL`), só com login.
 3. **Análises e planejamento**: Claude (`ANTHROPIC_API_KEY`), só com login e com cota diária.
 
-Sem login, o que a camada 1 não resolve recebe o convite para entrar (`/entrar`). As contas são criadas na gestão (seção "Usuários da Rê") e não têm acesso à gestão.
+Sem login, o que a camada 1 não resolve recebe o convite para entrar (`/entrar`). As contas são criadas na gestão (seção "Usuários da IA Rê") e não têm acesso à gestão.

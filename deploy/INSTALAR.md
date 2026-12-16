@@ -36,7 +36,7 @@ Mudou `static/`? Não use `--sem-static` nem `--rapido`.
 Com migração pendente o script só avisa. Rollback: `deploy.sh rollback` (migrações não são desfeitas).
 
 ## Atualização automática dos dados
-Não há envio manual de arquivos. Todo dia às 5h o agendador pede ao worker que confira cada fonte (CAGED, Cadastro CNPJ, RAIS); só baixa e carrega se houver edição nova.
+Não há envio manual de arquivos. Todo dia às 5h o agendador pede ao worker que confira CAGED, Cadastro CNPJ, RAIS e ISS; só baixa e carrega se houver edição nova.
 Na gestão › Dados dá para ver o andamento e o registro de cada execução, ligar ou desligar cada fonte e usar "Atualizar agora".
 Arquivos baixados ficam em `var/fontes` (a edição do CNPJ pede ~30 GB livres; sem espaço, a execução termina em erro e avisa). Depois de carregar com sucesso, os do CNPJ e da RAIS são **apagados** e as tabelas de trabalho do CNPJ (estabelecimentos, empresas, Simples) são esvaziadas; se der erro, nada é apagado e o download retoma. O CAGED fica (a carga relê 21 meses, ~1 GB). Uma execução por vez.
 Estado: `systemctl status investpoa-celery investpoa-celerybeat` · `journalctl -u investpoa-celery -f`.

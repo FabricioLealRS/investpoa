@@ -1,17 +1,17 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'assistente.css' %}">
-<div id="ia" class="ia" data-url="{% url 'api_assistente' %}" data-entrar="{% url 'entrar' %}"
+<div id="ia" class="ia" data-nome="{{ produto.assistente }}" data-url="{% url 'api_assistente' %}" data-entrar="{% url 'entrar' %}"
      data-logado="{% if user.is_authenticated %}1{% endif %}"{% if user.is_authenticated %} data-csrf="{{ csrf_token }}"{% endif %}>
 
-  <button type="button" class="ia-orbe" aria-expanded="false" aria-controls="ia-card">
-    <span class="ia-balao">Pergunte à Rê</span>
+  <button type="button" class="ia-orbe" aria-label="Pergunte à {{ produto.assistente }}" aria-expanded="false" aria-controls="ia-card">
+    <span class="ia-balao">Pergunte à {{ produto.assistente }}</span>
     <span class="ia-disco"><canvas class="ia-esfera-mini" aria-hidden="true"></canvas></span>
   </button>
 
-  <section id="ia-card" class="ia-card" role="dialog" aria-label="Rê, assistente do InvestPOA" aria-hidden="true">
+  <section id="ia-card" class="ia-card" role="dialog" aria-label="{{ produto.assistente }}, assistente do InvestPOA" aria-hidden="true">
     <aside class="ia-lado">
       <canvas class="ia-esfera" aria-hidden="true"></canvas>
-      <strong>Rê</strong>
+      <strong>{{ produto.assistente }}</strong>
       <span class="ia-sub">assistente do InvestPOA</span>
       {% if assistente_avancado %}<ol class="ia-camadas" aria-label="Camadas de resposta">
         <li class="ia-no" data-c="1"><i></i><span>Consulta e explicação</span><em>aberta</em></li>
@@ -29,9 +29,9 @@
 
     <div class="ia-miolo">
       <button type="button" class="ia-x" aria-label="Fechar">×</button>
-      <div class="ia-conteudo" role="region" aria-live="polite" aria-label="Resposta da Rê"></div>
+      <div class="ia-conteudo" role="region" aria-live="polite" aria-label="Resposta da {{ produto.assistente }}"></div>
       <form class="ia-form" autocomplete="off">
-        <input id="ia-campo" type="text" maxlength="1000" placeholder="Pergunte à Rê…" aria-label="Pergunte à Rê" required>
+        <input id="ia-campo" type="text" maxlength="1000" placeholder="Pergunte à {{ produto.assistente }}…" aria-label="Pergunte à {{ produto.assistente }}" required>
         <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </form>
       <footer class="ia-rodape">

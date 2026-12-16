@@ -70,6 +70,31 @@
     </div>
   </section>
 
+  {% if iss %}
+  <section class="cartao" aria-labelledby="titulo-iss-servicos">
+    <h3 id="titulo-iss-servicos">Arrecadação de ISS por serviço em Porto Alegre</h3>
+    <p class="nota">Até {{ iss.fim|date:"F" }} de {{ iss.fim|date:"Y" }}, em comparação com o mesmo período de {{ iss.ano_anterior }}. Os subitens descrevem serviços tributados no município. O seletor acima usa a atividade principal do estabelecimento (CNAE). <a href="{% url 'metodologia' %}#iss">Fonte e metodologia</a></p>
+    {% if iss.linhas %}
+    <div class="tabela-rolagem">
+      <table class="comp">
+        <caption>Maiores altas e quedas em reais, em valores nominais</caption>
+        <thead><tr><th scope="col">Subitem de serviço</th><th scope="col">{{ iss.ano_anterior }}</th><th scope="col">{{ iss.fim|date:"Y" }}</th><th scope="col">Variação em reais</th></tr></thead>
+        <tbody>
+          {% for linha in iss.linhas %}
+          <tr>
+            <th scope="row">{{ linha.codigo }} {{ linha.descricao }}</th>
+            <td>R$&nbsp;{{ linha.anterior|floatformat:"2g" }}</td>
+            <td>R$&nbsp;{{ linha.atual|floatformat:"2g" }}</td>
+            <td>{% if linha.diferenca > 0 %}+{% endif %}{{ linha.diferenca|floatformat:"2g" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="nota">Os totais por subitem foram iguais nos dois períodos.</p>{% endif %}
+  </section>
+  {% endif %}
+
   </section>
 
   <p class="rodape">Fontes: Cadastro Nacional da Pessoa Jurídica (Receita Federal), edição de <span id="comp"></span>; RAIS <span id="ano-rais"></span> e Novo CAGED (Ministério do Trabalho e Emprego); Censo 2022 (IBGE); classificação de atividades CNAE 2.0 (IBGE). Dados gerados em <span id="gerado"></span>.</p>

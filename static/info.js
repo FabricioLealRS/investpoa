@@ -30,6 +30,7 @@
     cnpj: { nome: 'Cadastro Nacional da Pessoa Jurídica (Receita Federal)', ref: function () { var r = mesAno(refCnpj()); return r ? 'edição de ' + r : null; } },
     rais: { nome: 'RAIS (Ministério do Trabalho e Emprego)', ref: function () { var r = refRais(); return r ? 'vínculos ativos em 31/12/' + r : null; } },
     caged: { nome: 'Novo CAGED (Ministério do Trabalho e Emprego)', ref: function () { var r = mesAno(refCaged()); return r ? 'movimento até ' + r : null; } },
+    iss: { nome: 'Transparência Ativa de ISS (Receita Municipal)', ref: function () { return edicoes.iss ? 'até ' + mesAno(edicoes.iss) : null; } },
     censo: { nome: 'Censo Demográfico (IBGE)', ref: function () { return edicoes.censo ? 'Censo ' + edicoes.censo : null; } },
     malha: { nome: 'Limites oficiais dos bairros de Porto Alegre', ref: function () { return edicoes.malha ? 'malha de ' + edicoes.malha : null; } },
     cnefe: { nome: 'Cadastro Nacional de Endereços para Fins Estatísticos (IBGE)', ref: function () { return 'endereços do Censo ' + (edicoes.censo || '2022'); } }
@@ -41,6 +42,7 @@
   var ATIVO = 'Um CNPJ ativo não garante que o negócio esteja funcionando: empresas paradas seguem ativas até a Receita agir.';
   var BAIRRO_RAIS = 'O bairro do emprego vem do CEP do estabelecimento; só entram CEPs inteiros num bairro, então parte dos vínculos da cidade fica sem bairro.';
   var DEF = {
+    iss: { t: 'Arrecadação de ISS', f: ['iss'], m: 'ISS acumulado pelo bairro do prestador, em valores nominais.', c: 'Soma dos valores publicados no período, para todos os serviços ou para o grupo selecionado.', k: 'Exclui dívida ativa. Quando sugerido a partir de uma CNAE, o recorte representa o grupo inteiro de serviços.', a: 'iss' },
     // Empresas (cadastro de CNPJ)
     empresas: { t: 'Empresas ativas', f: ['cnpj'], m: 'Estabelecimentos (matriz e filiais) com natureza jurídica empresarial e situação ativa.', c: 'Contagem dos estabelecimentos ativos na edição do cadastro, sem condomínios, entidades sem fins lucrativos, órgãos públicos e holdings.', k: ATIVO + ' ' + ENDERECO, a: 'empresa' },
     empresasMil: { t: 'Empresas por mil moradores', f: ['cnpj', 'censo'], m: 'Quantas empresas ativas há no bairro para cada mil moradores.', c: 'Empresas ativas ÷ moradores do Censo × 1.000.', k: 'Bairros de comércio e escritórios, com poucos moradores, aparecem com números altos: isso mede polo de trabalho, não oferta para quem mora lá. ' + ENDERECO, a: 'moradores-renda' },

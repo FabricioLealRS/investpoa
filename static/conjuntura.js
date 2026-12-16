@@ -14,6 +14,8 @@
     return s;
   }
   var legenda = { position: 'bottom' };
+  var dadosIss = document.getElementById('dados-iss');
+  var iss = dadosIss ? JSON.parse(dadosIss.textContent) : null;
 
   // ------------------------------------------------------------------ empregos (CAGED)
   var meses = E.caged.meses;
@@ -40,6 +42,9 @@
     P.numero(P.num(enc12), 'encerramentos declarados em 12 meses', '', 'encerramentos');
   var kM = P.numero(sinal(saldoMes[u]), 'saldo de empregos com carteira em ' + rotuloMes(meses[u][0]), '', 'saldoMes') +
     P.numero(P.pct(variacao(ab12, ab12ant)), 'aberturas frente aos 12 meses anteriores', '', 'aberturasVar');
+  if (iss && iss.acumulado !== null) {
+    kP += P.numero(P.reais.format(iss.acumulado), 'ISS acumulado em 12 meses até ' + rotuloMes(iss.competencia));
+  }
   document.getElementById('kpis').innerHTML = kP +
     '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: saldo do mês, variação das aberturas</h3><div class="kpis">' + kM + '</div></div>';
 
@@ -60,6 +65,10 @@
 
   // ------------------------------------------------------------------ leitura automática
   var frases = [];
+  if (iss && iss.variacao !== null) {
+    frases.push('O ISS somou ' + P.reais.format(iss.acumulado) + ' nos 12 meses até ' + extenso(iss.competencia) +
+      ' (' + vp(iss.variacao) + ' em valores nominais frente aos 12 meses anteriores).');
+  }
   if (s12 !== null) {
     frases.push('Nos 12 meses até ' + extenso(meses[u][0]) + ', Porto Alegre ' + (s12 >= 0 ? 'criou' : 'perdeu') + ' ' + P.num(Math.abs(s12)) +
       ' empregos com carteira (' + P.num(adm12) + ' admissões e ' + P.num(des12) + ' desligamentos)' +
@@ -113,6 +122,32 @@
   P.grafico('g-setores12', { type: 'bar', data: { labels: setores.map(function (x) { return x[0]; }), datasets: [{ label: 'Saldo em 12 meses', data: setores.map(function (x) { return x[1]; }), backgroundColor: setores.map(function (x) { return x[1] >= 0 ? '#4675c1' : '#b83b56'; }) }] },
     options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'empregos' } } } } });
 
+  if (iss) {
+    var serieIss = document.getElementById('serie-iss');
+    var inicioAcumulado = iss.serie.findIndex(function (linha) { return linha[2] !== null; });
+    serieIss.options[1].disabled = inicioAcumulado === -1;
+    function desenharIss() {
+      var coluna = Number(serieIss.value);
+      var serie = coluna === 1 ? iss.serie : iss.serie.slice(inicioAcumulado);
+      P.grafico('g-iss', {
+        type: 'line',
+        data: {
+          labels: serie.map(function (linha) { return rotuloMes(linha[0]); }),
+          datasets: [{
+            label: coluna === 1 ? 'ISS mensal' : 'ISS em 12 meses',
+            data: serie.map(function (linha) { return linha[coluna] === null ? null : linha[coluna] / 1e6; }),
+            borderColor: P.CORES[0], pointRadius: 0, spanGaps: false
+          }]
+        },
+        options: { plugins: { legend: { display: false }, tooltip: { callbacks: {
+          label: function (item) { return P.reais.format(item.raw * 1e6); }
+        } } }, scales: { y: P.eixoNumero('R$ milhões') } }
+      });
+    }
+    serieIss.addEventListener('change', desenharIss);
+    desenharIss();
+  }
+
   // ------------------------------------------------------------------ Porto Alegre, RS e Brasil
   // Emprego: saldo do CAGED em 12 meses sobre os vínculos CLT da RAIS. Aberturas: todos os estabelecimentos do CNPJ (qualquer natureza),
   // a mesma regra nos três recortes; por isso Porto Alegre aqui não bate com as "empresas" do resto do site.
@@ -157,9 +192,13 @@
     var r = porMes[x] || (porMes[x] = { mes: x });
     r.ab = M.ab[i]; r.enc = M.sai_enc[i]; r.sadm = M.sai_adm[i];
   });
+  if (iss) iss.serie.forEach(function (linha) {
+    var r = porMes[linha[0]] || (porMes[linha[0]] = { mes: linha[0] });
+    r.iss = linha[1];
+  });
   var linhas = Object.keys(porMes).sort().slice(-36).map(function (k) { return porMes[k]; });
   var campo = function (k, f) { return { v: function (r) { return r[k] === undefined ? null : r[k]; }, f: f || P.num }; };
-  P.tabela('t-mensal', [
+  var colunasMensais = [
     Object.assign({ t: 'Mês', esq: true, f: function (v) { return rotuloMes(v); } }, { v: function (r) { return r.mes; } }),
     Object.assign({ t: 'Admissões' }, campo('adm')),
     Object.assign({ t: 'Desligamentos' }, campo('des')),
@@ -168,7 +207,11 @@
     Object.assign({ t: 'Empresas abertas' }, campo('ab')),
     Object.assign({ t: 'Encerramentos declarados' }, campo('enc')),
     Object.assign({ t: 'Saídas administrativas' }, campo('sadm'))
-  ], linhas, { i: 0, d: -1 });
+  ];
+  if (iss) colunasMensais.push(Object.assign({ t: 'Arrecadação de ISS (R$)' }, campo('iss', function (v) {
+    return v === null ? '–' : P.reais.format(v);
+  })));
+  P.tabela('t-mensal', colunasMensais, linhas, { i: 0, d: -1 });
 
   document.getElementById('comp').textContent = T.competencia;
   document.getElementById('gerado').textContent = T.gerado_em;

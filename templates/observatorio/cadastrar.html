@@ -1,6 +1,6 @@
 {% extends 'observatorio/_conta_base.html' %}
 {% block titulo %}Criar conta{% endblock %}
 {% block h1 %}Criar conta{% endblock %}
-{% block intro %}Crie sua conta para conversar com a Rê, receber o boletim de conjuntura com os seus bairros e cuidar do seu perfil.{% endblock %}
+{% block intro %}Crie sua conta para conversar com a {{ produto.assistente }}, receber o boletim de conjuntura com os seus bairros e cuidar do seu perfil.{% endblock %}
 {% block botao %}Cadastrar{% endblock %}
 {% block links %}<p class="conta-ou"><span>já tem conta?</span></p><a href="{% url 'entrar' %}" class="conta-secundario">Entrar</a>{% endblock %}

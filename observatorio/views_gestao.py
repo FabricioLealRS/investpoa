@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 
 from . import models as m
 from . import tarefas
+from .identidade import PRODUTO
 from .medicao import PAGINAS
 
 gestor = lambda f: login_required(user_passes_test(lambda u: u.is_active and u.is_staff, login_url=None)(f))
@@ -80,7 +81,7 @@ def painel(request):
         ('Visitantes hoje', soma(hoje, 'unicos'), 'distintos'), ('Visitantes em 7 dias', soma(hoje - timedelta(days=6), 'unicos'), 'soma dos dias'),
         ('Visitantes em 30 dias', soma(ini30, 'unicos'), 'soma dos dias'), ('Visitas em 30 dias', soma(ini30, 'visitas'), 'páginas abertas'),
         ('Contas criadas', usuarios.filter(is_staff=False).count(), f'{usuarios.filter(is_staff=False, date_joined__gte=timezone.now() - timedelta(days=7)).count()} nos últimos 7 dias'),
-        ('Perguntas à Rê (7 dias)', re7.count(), f'{sem_resposta} sem resposta')],
+        (f'Perguntas à {PRODUTO["assistente"]} (7 dias)', re7.count(), f'{sem_resposta} sem resposta')],
         grafico={'rotulos': rotulos, 'valores': visitantes}, edicoes=edicoes, envio=envio,
         execucoes=m.ExecucaoDados.objects.all()[:5])
 

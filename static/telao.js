@@ -6,6 +6,9 @@
   'use strict';
   var D = window.DADOS, E = window.EMPREGO || {}, T = window.TERRITORIAL || {}, PT = window.POTENCIAL || {};
   var $ = function (id) { return document.getElementById(id); };
+  var dadosIss = $('dados-iss');
+  var iss = dadosIss ? JSON.parse(dadosIss.textContent) : null;
+  var nomeAssistente = $('telao').dataset.assistente;
   if (!D || !D.bairros) {
     $('erro').hidden = false;
     setTimeout(function () { location.reload(); }, 60000);
@@ -21,13 +24,22 @@
   function num(v) { return ok(v) ? fmt.format(Math.round(v)) : SEM; }
   function dec(v) { return ok(v) ? fmt1.format(v) : SEM; }
   function reais(v) { return ok(v) ? brl.format(v) : SEM; }
+  function reaisCurtos(v) {
+    if (v >= 1e9) return 'R$ ' + dec(v / 1e9) + ' bi';
+    if (v >= 1e6) return 'R$ ' + dec(v / 1e6) + ' mi';
+    return reais(v);
+  }
   function pct(v) { return ok(v) ? fmt1.format(v) + '%' : SEM; }
+  function variacao(v) { return ok(v) ? (v > 0 ? '+' : '') + pct(v) : SEM; }
   function compacto(v) { return v >= 100000 ? fmt1.format(v / 1000) + ' mil' : fmt.format(Math.round(v)); }
   function soma(a) { return a.reduce(function (s, x) { return s + (x || 0); }, 0); }
   function param(nome) { return new URLSearchParams(location.search).get(nome); }
   var CENA_MS = Math.max(3, +param('cena') || 12) * 1000, MANUAL_MS = Math.max(10, +param('espera') || 60) * 1000;
   var MIN_MORADORES = 500;  // abaixo disso as taxas por morador ficam instáveis
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function rotuloMes(mes) { return MESES[+mes.slice(5) - 1] + '/' + mes.slice(0, 4); }
+  var periodoIss = iss ? rotuloMes(iss.inicio) + ' a ' + rotuloMes(iss.competencia) : '';
+  var mapaIss = iss && Object.keys(iss.bairros).length > 0;
 
   // ------------------------------------------------------------------ medidas por bairro
   var empB = E.bairros || {}, potB = PT.bairros || {}, faixas = PT.faixas_idade || [];
@@ -89,6 +101,10 @@
   ATIVS.forEach(function (c) {
     CAMADAS[c] = { id: c, t: 'Empresas ativas: ' + nomeAtiv(c), c: nomeAtiv(c), f: num, v: function (b) { return ab[b.c] ? (ab[b.c][c] || 0) : null; } };
   });
+  if (mapaIss) CAMADAS.iss = {
+    id: 'iss', t: 'ISS por bairro do prestador · ' + periodoIss, c: 'ISS',
+    f: reaisCurtos, v: function (b) { return iss.bairros[b.c]; }
+  };
   var camada = CAMADAS.todas;
   function valor(b, cam) { return (cam || camada).v(b); }
 
@@ -319,14 +335,14 @@
     Array.prototype.forEach.call($('chips').children, function (c) { c.classList.toggle('ativo', c.dataset.k === id); });
     legenda();
   }
-  var ORDEM_CHIPS = ['todas', 'ab12', 'renda'].concat(ATIVS);
+  var ORDEM_CHIPS = ['todas', 'ab12', 'renda'].concat(mapaIss ? ['iss'] : [], ATIVS);
   $('chips').innerHTML = ORDEM_CHIPS.map(function (id) { return '<button type="button" data-k="' + id + '">' + esc(CAMADAS[id].c) + '</button>'; }).join('');
   $('chips').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     interagiu();
     var id = b.dataset.k;
     if (ATIVS.indexOf(id) >= 0) { iAtv = ATIVS.indexOf(id); mostrarCena('atividade'); }
-    else mostrarCena(id === 'todas' ? 'cidade' : id === 'ab12' ? 'nascem' : 'emprego');
+    else mostrarCena({ todas: 'cidade', ab12: 'nascem', renda: 'emprego', iss: 'iss' }[id]);
   });
 
   function acharPolo(ev) {
@@ -431,9 +447,9 @@
   function titulo(kicker, html) { return '<div class="cena-titulo"><small>' + esc(kicker) + '</small><h1>' + html + '</h1></div>'; }
   function faixa(itens) { return '<div class="contadores" style="--n:' + itens.length + '">' + itens.join('') + '</div>'; }
   function contador(n, f, rotulo, i) {
-    return '<div class="contador" style="--atraso:' + (i * 1.6) + 's"><b data-n="' + (ok(n) ? n : '') + '" data-f="' + f + '">' + (ok(n) ? '0' : SEM) + '</b><span>' + esc(rotulo) + '</span></div>';
+    return '<div class="contador" style="--atraso:' + (i * 1.6) + 's"><b' + (ok(n) ? ' data-n="' + n + '" data-f="' + f + '"' : '') + '>' + (ok(n) ? '0' : SEM) + '</b><span>' + esc(rotulo) + '</span></div>';
   }
-  var FORMATOS = { num: num, reais: reais, dec: dec };
+  var FORMATOS = { num: num, reais: reais, reaisCurtos: reaisCurtos, dec: dec, variacao: variacao };
   function porAno(campo) {
     var r = new Array(nAnos).fill(0);
     bairros.forEach(function (b) { if (b.t) (b.t[campo] || []).forEach(function (v, i) { r[i] += v || 0; }); });
@@ -502,6 +518,24 @@
         cartao('Quem mais emprega', 'Empregos formais por área da economia', set.length ? barras(set.map(function (x) { return { r: x[1], v: x[2], t: num(x[2]) }; })) : '<p class="vazio">' + SEM + '</p>') +
         cartao('Quanto se paga ao contratar', 'Salário médio de admissão por área, últimos 12 meses', salarios) + '</div>';
     },
+    iss: function () {
+      var ultimo = iss.serie[iss.serie.length - 1];
+      var pontos = iss.serie.map(function (linha, i) {
+        var mostraRotulo = i % 6 === 0 && i < iss.serie.length - 4 || i === iss.serie.length - 1;
+        return { r: mostraRotulo ? rotuloMes(linha[0]).replace('/20', '/') : '', v: ok(linha[1]) ? linha[1] / 1e6 : null };
+      });
+      var bairrosIss = mapaIss ? ranking('iss').slice(0, 5).map(function (b) {
+        var v = CAMADAS.iss.v(b);
+        return { r: b.n, v: v, t: reaisCurtos(v), c: b.c };
+      }) : [];
+      return titulo('Imposto sobre serviços', 'Arrecadação de <em>ISS</em> em Porto Alegre') + faixa([
+        contador(ultimo[1], 'reaisCurtos', 'arrecadado em ' + rotuloMes(iss.competencia), 0),
+        contador(iss.acumulado, 'reaisCurtos', 'acumulado em 12 meses', 1),
+        contador(iss.variacao, 'variacao', 'variação nominal frente aos 12 meses anteriores', 2)
+      ]) + '<div class="grade' + (mapaIss ? ' g2' : '') + '">' +
+        cartao('Arrecadação mensal', 'Valores nominais em R$ milhões', graficoLinha(pontos), 'Fonte: Receita Municipal. Exclui dívida ativa.') +
+        (mapaIss ? cartao('ISS por bairro do prestador', 'Acumulado de ' + periodoIss, barras(bairrosIss)) : '') + '</div>';
+    },
     re: function () {
       var rk = ranking('renda')[0], pop = bairros.slice().sort(function (a, b) { return (b.pop || 0) - (a.pop || 0); })[0], at = ATIVS[0];
       var qa = [['Quantas empresas ativas em Porto Alegre?', ok(cidade.ativas) ? '<b>' + num(cidade.ativas) + '</b> empresas ativas na cidade.' : 'Sem informação.']];
@@ -509,11 +543,11 @@
       if (pop && ok(pop.pop)) qa.push(['Quais bairros têm mais moradores?', '<b>' + esc(pop.n) + '</b> lidera, com <b>' + num(pop.pop) + '</b> moradores (Censo 2022).']);
       if (at && ok(totAtiv[at])) qa.push(['Quantas empresas de ' + nomeAtiv(at).toLowerCase() + ' existem?', '<b>' + num(totAtiv[at]) + '</b> empresas ativas dessa atividade.']);
       var conv = qa.map(function (x, i) {
-        return '<div class="re-par" style="--d:' + (.6 + i * 1.5).toFixed(2) + 's"><p class="re-q">' + esc(x[0]) + '</p><p class="re-r"><i class="re-av" aria-hidden="true">Rê</i><span>' + x[1] + '</span></p></div>';
+        return '<div class="re-par" style="--d:' + (.6 + i * 1.5).toFixed(2) + 's"><p class="re-q">' + esc(x[0]) + '</p><p class="re-r"><i class="re-av" aria-hidden="true">IA</i><span>' + x[1] + '</span></p></div>';
       }).join('');
-      return titulo('Pergunte, a Rê responde', 'Conheça a <em>Rê</em>, a assistente do InvestPOA') +
-        '<div class="re-cena"><div class="re-lado"><div class="re-mente"></div><p>Fale com ela em linguagem do dia a dia. A Rê busca o número nos mesmos dados das telas e explica o que ele significa, sem inventar.</p>' +
-        '<em>Toque em “Pergunte à Rê” em ' + esc(URL_EXIBIDA) + '</em></div><div class="re-conversa">' + conv + '</div></div>';
+      return titulo('Pergunte à assistente', 'Conheça a <em>' + esc(nomeAssistente) + '</em>') +
+        '<div class="re-cena"><div class="re-lado"><div class="re-mente"></div><p>A ' + esc(nomeAssistente) + ' consulta os mesmos dados das telas e explica o que os números significam.</p>' +
+        '<em>Toque em “Pergunte à ' + esc(nomeAssistente) + '” em ' + esc(URL_EXIBIDA) + '</em></div><div class="re-conversa">' + conv + '</div></div>';
     },
     descubra: function () {
       var P = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
@@ -560,8 +594,12 @@
     }
   };
   var ORDEM = ['abertura', 'cidade', 'nascem', 'atividade', 'setores', 'emprego', 'atividade', 're', 'descubra'];
-  var ABAS = [['abertura', 'Início'], ['cidade', 'Porto Alegre'], ['nascem', 'Aberturas'], ['atividade', 'Por atividade'], ['setores', 'Setores'], ['emprego', 'Emprego e renda'], ['re', 'Rê'], ['descubra', 'Explore']];
-  var DURACAO = { abertura: 11000, cidade: 15000, nascem: 15000, atividade: 22000, setores: 11000, emprego: 15000, re: 14000, descubra: 12000, bairro: 15000 };
+  var ABAS = [['abertura', 'Início'], ['cidade', 'Porto Alegre'], ['nascem', 'Aberturas'], ['atividade', 'Por atividade'], ['setores', 'Setores'], ['emprego', 'Emprego e renda'], ['re', nomeAssistente], ['descubra', 'Explore']];
+  if (iss) {
+    ORDEM.splice(ORDEM.indexOf('emprego') + 1, 0, 'iss');
+    ABAS.splice(6, 0, ['iss', 'ISS']);
+  }
+  var DURACAO = { abertura: 11000, cidade: 15000, nascem: 15000, atividade: 22000, setores: 11000, emprego: 15000, iss: 15000, re: 14000, descubra: 12000, bairro: 15000 };
   // Bairros que a câmera visita em cada cena (do 3º ao 1º, para dar suspense) e o que mostrar no letreiro.
   function planoDe(chave) {
     function topo(id, n, fmt, sufixo) {
@@ -571,10 +609,11 @@
     if (chave === 'nascem') return topo('ab12', 3, num, ' abertas em ' + anos[iFim]);
     if (chave === 'atividade') return topo(ATIVS[iAtv], 5, num, ' empresas');
     if (chave === 'emprego') return topo('renda', 3, reais, '');
+    if (chave === 'iss' && mapaIss) return topo('iss', 3, reaisCurtos, ' em ISS');
     if (chave === 'bairro' && bairroEscolhido) { var v = valor(bairroEscolhido); return ok(v) ? [{ b: bairroEscolhido, valor: v, fmt: function (x) { return camada.f(x); } }] : []; }
     return [];
   }
-  var CAMADA_DA_CENA = { abertura: 'todas', cidade: 'todas', nascem: 'ab12', setores: 'todas', emprego: 'renda', re: 'todas', descubra: 'todas' };
+  var CAMADA_DA_CENA = { abertura: 'todas', cidade: 'todas', nascem: 'ab12', setores: 'todas', emprego: 'renda', iss: mapaIss ? 'iss' : 'todas', re: 'todas', descubra: 'todas' };
 
   // ------------------------------------------------------------------ controle da exibição
   var est = { dur: 12000, chave: null, ci: -1, decorrido: 0, modo: 'auto', espera: 0, pausado: false };
@@ -643,7 +682,7 @@
     ATIVS.slice(0, 4).forEach(function (c) { var t = ranking(c)[0]; if (t) f.push('<b>' + num(totAtiv[c]) + '</b> empresas ativas de ' + esc(nomeAtiv(c).toLowerCase()) + '; o bairro com mais é <b>' + esc(t.n) + '</b>'); });
     if (vinculos) f.push('<b>' + num(vinculos) + '</b> empregos formais na cidade (RAIS ' + (E.ano_rais || '') + ')');
     if (ok(cidade.cresc)) f.push('O número de empresas ativas cresceu <b>' + dec(cidade.cresc) + '%</b> ao ano entre ' + anos[iIni] + ' e ' + anos[iFim]);
-    f.push('Fale com a <b>Rê</b>, a assistente do InvestPOA: pergunte sobre empresas, renda, população e emprego dos bairros');
+    f.push('Fale com a <b>' + esc(nomeAssistente) + '</b>, a assistente do InvestPOA: pergunte sobre empresas, renda, população e emprego dos bairros');
     f.push('Procure o seu ramo no mapa: <b>' + esc(URL_EXIBIDA) + '</b>');
     if (rotuloComp) f.push('Cadastro de empresas: edição de ' + rotuloComp + ' · Censo 2022 · RAIS ' + (E.ano_rais || '') + ' · só dados agregados por bairro');
     var tr = $('fatos');

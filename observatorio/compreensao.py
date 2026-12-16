@@ -241,6 +241,7 @@ def pede_definicao(q: str) -> bool:
 NOMES_FONTE = {
     "cnpj": "Cadastro Nacional da Pessoa Jurídica (Receita Federal)", "rais": "RAIS (Ministério do Trabalho e Emprego)",
     "caged": "Novo CAGED (Ministério do Trabalho e Emprego)", "censo": "Censo Demográfico (IBGE)",
+    "iss": "Transparência Ativa de ISS (Receita Municipal)",
     "malha": "limites oficiais dos bairros de Porto Alegre", "cnefe": "Cadastro de Endereços do Censo (IBGE)",
 }
 
@@ -248,6 +249,7 @@ NOMES_FONTE = {
 NOMES_FONTE_DE = {
     "cnpj": "do cadastro de CNPJ da Receita Federal", "rais": "da RAIS, do Ministério do Trabalho",
     "caged": "do Novo CAGED, do Ministério do Trabalho", "censo": "do Censo do IBGE",
+    "iss": "do painel de Transparência Ativa de ISS da Receita Municipal",
     "malha": "dos limites oficiais dos bairros", "cnefe": "do cadastro de endereços do Censo, do IBGE",
 }
 
@@ -258,7 +260,7 @@ GLOSSARIO = {
             "O Invest POA não trata o MEI à parte: as contagens de empresas das telas incluem os MEI, sem separá-los por tipo.", ["cnpj"]),
     "cnae": ("CNAE (Classificação Nacional de Atividades Econômicas)",
              "É o código da atividade principal de cada empresa. As seções (letras, como G = comércio) são as grandes áreas da economia; "
-             "o grupo são os 3 primeiros dígitos; a subclasse é a atividade exata. Por bairro, a Rê e as telas usam as seções.", ["cnpj"]),
+             "o grupo são os 3 primeiros dígitos; a subclasse é a atividade exata. Por bairro, as seções representam as grandes áreas da economia.", ["cnpj"]),
     "cnpj": ("Cadastro de CNPJ",
              "É o registro de empresas da Receita Federal. Conta estabelecimentos (matriz e filiais) pelo endereço cadastrado. "
              "Um CNPJ ativo não garante que o negócio esteja funcionando, e a saída do cadastro nem sempre é um fechamento: "

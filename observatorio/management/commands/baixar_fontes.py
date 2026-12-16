@@ -7,8 +7,9 @@
   censo   IBGE: Censo 2022, agregados por setor (básico, demografia e renda do responsável; nacionais, algumas centenas de MB).
   rais    MTE (FTP): RAIS do ano indicado, estabelecimentos e vínculos da região Sul (grande).
   caged   MTE (FTP): Novo CAGED, movimentações (MOV), declarações fora do prazo (FOR) e exclusões (EXC) dos últimos meses (~50 MB por arquivo).
+  iss     Receita Municipal: agregados do painel público de Transparência Ativa de ISS.
 
-Só URLs fixas em observatorio/extracao/fontes.py. Uso: baixar_fontes cnpj malha cnefe eixos censo rais caged [--competencia AAAA-MM] [--ano-rais 2025] [--meses-caged 21]
+Uso: baixar_fontes cnpj malha cnefe eixos censo rais caged iss [--competencia AAAA-MM] [--ano-rais 2025] [--meses-caged 21]
 Com --listar mostra o que baixaria, sem baixar nada."""
 import zipfile
 from datetime import date
@@ -16,9 +17,9 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from observatorio.extracao import fontes
+from observatorio.extracao import fontes, iss
 
-FONTES = ['cnpj', 'malha', 'cnefe', 'eixos', 'censo', 'rais', 'caged']
+FONTES = ['cnpj', 'malha', 'cnefe', 'eixos', 'censo', 'rais', 'caged', 'iss']
 FTP = 'ftp://ftp.mtps.gov.br/pdet/microdados'
 
 
@@ -126,3 +127,10 @@ class Command(BaseCommand):
             for tipo in ('MOV', 'FOR', 'EXC'):
                 nome = f'CAGED{tipo}{ano}{mes:02d}.7z'
                 self.ftp(f'{FTP}/NOVO%20CAGED/{ano}/{ano}{mes:02d}/{nome}', fontes.pasta('caged') / nome, o, opcional=True)
+
+    def iss(self, o):
+        if o['listar']:
+            self.stdout.write(f'  {iss.PORTAL}')
+            return
+        competencia = iss.baixar(self.stdout.write)
+        self.stdout.write(self.style.SUCCESS(f'ISS disponível até {competencia}. Próximo: carregar_iss'))

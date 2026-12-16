@@ -40,6 +40,16 @@
             <select id="colorir"></select>
           </div>
         </div>
+        {% if iss.servicos %}
+        <div id="filtro-iss" hidden>
+          <label for="servico-iss">Grupo de serviços do ISS</label>
+          <select id="servico-iss" aria-describedby="nota-filtro-iss">
+            <option value="">Todos os serviços</option>
+            {% for grupo in iss.servicos %}<option value="{{ grupo.codigo }}">{{ grupo.codigo }} · {{ grupo.nome }}</option>{% endfor %}
+          </select>
+          <p class="nota" id="nota-filtro-iss" aria-live="polite"></p>
+        </div>
+        {% endif %}
       </section>
 
       <section class="bloco" id="bloco-atividades">
@@ -110,6 +120,7 @@
     <li><strong>Emprego e remuneração:</strong> RAIS (vínculos formais) e Novo CAGED (admissões e desligamentos), do Ministério do Trabalho e Emprego. Os empregos do bairro são localizados pelo CEP do estabelecimento, e a remuneração é a esperada pelas atividades e portes do bairro. O saldo mensal e o perfil dos trabalhadores são os de Porto Alegre inteira.</li>
     <li><strong>Bairros:</strong> <span id="sobre-malha"></span>.</li>
     <li><strong>Parecidas:</strong> outra atividade do mesmo grupo da CNAE (mesmos três primeiros dígitos). Dá para escolher até 4 atividades e compará-las na cidade.</li>
+    {% if iss %}<li><strong>ISS:</strong> arrecadação nominal acumulada pelo bairro do prestador, sem dívida ativa. O filtro usa os grupos da lista municipal de serviços. As sugestões a partir da CNAE indicam grupos relacionados. <a href="{% url 'metodologia' %}#iss">Fonte e metodologia</a></li>{% endif %}
     <li>Um CNPJ ativo não garante que o negócio esteja funcionando no endereço. Mais detalhes na <a href="metodologia">metodologia</a>.</li>
   </ul>
   <p class="nota">Dados gerados em <span id="sobre-gerado"></span>. Mapa base © colaboradores do OpenStreetMap.</p>
@@ -127,6 +138,7 @@
 <script src="{% url 'dados_js' arquivo='territorial' %}"></script>
 <script src="{% url 'dados_js' arquivo='emprego' %}"></script>
 {{ edicoes_dados|json_script:"edicoes-dados" }}
+{% if iss %}{{ iss|json_script:"dados-iss-mapa" }}{% endif %}
 <script src="{% static 'info.js' %}"></script>
 <script src="{% static 'medir.js' %}"></script>
 <script src="{% static 'app.js' %}"></script>

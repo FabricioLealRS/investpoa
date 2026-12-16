@@ -2,6 +2,7 @@
 (function () {
   var raiz = document.getElementById('ia');
   if (!raiz) return;
+  var nome = raiz.dataset.nome;
   var orbe = raiz.querySelector('.ia-orbe');
   var card = raiz.querySelector('.ia-card');
   var barra = raiz.querySelector('.ia-form');
@@ -38,7 +39,7 @@
 
   function exemplos() {
     var d = el('div', 'ia-lista');
-    d.appendChild(el('p', 'ia-oi', 'Olá! Eu sou a Rê, assistente do InvestPOA. Posso informar sobre empresas, renda, população e emprego nos bairros de Porto Alegre. Em que posso ajudar?'));
+    d.appendChild(el('p', 'ia-oi', 'Olá! Eu sou a ' + nome + ', assistente do InvestPOA. Posso informar sobre empresas, renda, população e emprego nos bairros de Porto Alegre. Em que posso ajudar?'));
     d.appendChild(el('h3', '', 'Por exemplo'));
     var ul = el('ul');
     EXEMPLOS.forEach(function (t) {
@@ -52,7 +53,7 @@
   // Camada 1: número em destaque e a resposta dita em frase; conversa: só a fala da Rê; camadas 2 e 3: texto.
   function ficha(pergunta, j) {
     var f = el('article', j.camada || j.conversa ? '' : 'aviso');
-    f.appendChild(el('span', 'ia-selo', j.conversa ? 'Rê' : j.camada ? NIVEL[j.camada] : (j.exige_login ? 'Área com login' : 'Rê')));
+    f.appendChild(el('span', 'ia-selo', j.conversa ? nome : j.camada ? NIVEL[j.camada] : (j.exige_login ? 'Área com login' : nome)));
     if (!j.conversa) f.appendChild(el('p', 'ia-pergunta-ficha', '“' + pergunta + '”'));
     if (j.corrigidas && j.corrigidas.length) {
       f.appendChild(el('p', 'ia-entendi', 'Entendi: ' + j.corrigidas.map(function (t) { return t[0] + ' → ' + t[1]; }).join(', ')));
@@ -77,7 +78,7 @@
     f.appendChild(t);
     if (d) f.appendChild(el('div', 'ia-fonte', 'Fonte: ' + d.fonte + (d.atualizado_em ? ', atualizado em ' + d.atualizado_em : '')));
     else if (j.fontes && j.fontes.length) f.appendChild(el('div', 'ia-fonte', 'Fonte: ' + j.fontes.join('; ')));
-    if (j.exige_login) { var a = el('a', '', 'Entrar na área da Rê →'); a.href = raiz.dataset.entrar; t.appendChild(a); }
+    if (j.exige_login) { var a = el('a', '', 'Entrar na área da ' + nome + ' →'); a.href = raiz.dataset.entrar; t.appendChild(a); }
     if (j.sugestoes && j.sugestoes.length) {
       var duvida = !j.dado;
       var s = el('div', 'ia-lista ia-sugestoes');

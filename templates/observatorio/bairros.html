@@ -46,6 +46,10 @@
     <div class="aprofundar-cab"><h2>Números, gráficos e tabelas</h2><span>Para quem quer se aprofundar: idade, economia, mapa e comparação entre bairros</span></div>
   <div class="kpis" id="kpis"></div>
 
+  {% if iss %}
+  <p class="nota">O ISS é atribuído ao bairro do prestador conforme o painel municipal. <a href="{% url 'metodologia' %}#iss">Fonte e metodologia</a></p>
+  {{ iss|json_script:"dados-iss" }}
+  {% endif %}
 
   <div class="grade2">
     <div class="cartao"><h3 data-info="bairroPerfil">O bairro comparado com a cidade</h3><p class="nota">Cada barra mostra o bairro com a média da cidade valendo 100. Acima de 100, o bairro tem mais do que a média; abaixo, menos.</p><div id="perfil" class="perfil-bairro"></div></div>

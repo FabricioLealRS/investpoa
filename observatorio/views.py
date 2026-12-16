@@ -12,12 +12,13 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import models as m
 from .forms import CadastroForm, PerfilForm
-from . import payloads
+from . import indicadores_iss, payloads
 
 
 def pagina(nome):
     def view(request):
-        return render(request, f'observatorio/{nome}.html')
+        contexto = {'iss': indicadores_iss.para_pagina(nome)} if nome in indicadores_iss.RECORTES else {}
+        return render(request, f'observatorio/{nome}.html', contexto)
     return view
 
 
@@ -26,7 +27,11 @@ def telao(request):
     from django.conf import settings
     from django.urls import reverse
     url = settings.URL_PUBLICA or request.build_absolute_uri(reverse('inicio'))
-    return render(request, 'observatorio/telao.html', {'qr_svg': _qr_svg(url), 'url_exibida': url.split('://', 1)[-1].rstrip('/')})
+    return render(request, 'observatorio/telao.html', {
+        'qr_svg': _qr_svg(url),
+        'url_exibida': url.split('://', 1)[-1].rstrip('/'),
+        'iss': indicadores_iss.para_telao(),
+    })
 
 
 def _qr_svg(url):

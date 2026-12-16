@@ -27,7 +27,7 @@ class Command(BaseCommand):
             raise CommandError('Nenhum estabelecimento com bairro: rode geocodificar antes.')
         bairros = {b.codigo: b for b in m.Bairro.objects.all()}
 
-        por_bairro, resumo, por_cnae = agregacao.agregar_mapa(competencia)
+        por_bairro, resumo, por_cnae, perfil_setorial = agregacao.agregar_mapa(competencia)
         for cod, b in bairros.items():
             d = por_bairro.get(cod)
             b.ativas = d['ativas'] if d else 0
@@ -49,6 +49,12 @@ class Command(BaseCommand):
                     atividades[cnae] = m.Atividade.objects.create(codigo=cnae, descricao='Sem descrição na tabela da CNAE')
                 linhas.append(m.EmpresasBairroAtividade(bairro=bairros[cod], atividade=atividades[cnae], ativas=n))
         m.EmpresasBairroAtividade.objects.bulk_create(linhas, batch_size=5000)
+        m.ResumoCidade.objects.update_or_create(chave='perfil_cnpj_bairro_setor', defaults={'dados': {
+            'competencia': competencia,
+            'colunas': ['bairro', 'grupo_cnae', 'regime', 'porte', 'estabelecimentos'],
+            'porte': {'0': 'Não informado', '2': 'Microempresa', '3': 'Empresa de pequeno porte', '4': 'Demais'},
+            'linhas': [[*chave, n] for chave, n in sorted(perfil_setorial.items())],
+        }})
 
         B, meta, grupos = agregacao.agregar_panorama(competencia)
         m.SerieEmpresasAno.objects.all().delete()

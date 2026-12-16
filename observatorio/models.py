@@ -15,6 +15,7 @@ class EdicaoDados(models.Model):
         ('censo', 'Censo 2022 (IBGE)'),
         ('rais', 'RAIS (MTE)'),
         ('caged', 'CAGED (MTE)'),
+        ('iss', 'ISS (Receita Municipal)'),
     ]
     fonte = models.CharField(max_length=10, choices=FONTES, unique=True)
     referencia = models.CharField('referência', max_length=40, help_text='Competência ou ano a que os dados se referem.')
@@ -322,6 +323,7 @@ class ConfigAtualizacao(models.Model):
     auto_caged = models.BooleanField('CAGED (mensal)', default=True)
     auto_cnpj = models.BooleanField('Cadastro CNPJ (mensal)', default=True)
     auto_rais = models.BooleanField('RAIS (anual)', default=True)
+    auto_iss = models.BooleanField('ISS (mensal)', default=True)
 
     class Meta:
         verbose_name = 'configuração da atualização'

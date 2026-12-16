@@ -39,6 +39,7 @@ from datetime import date
 from enum import IntEnum
 from typing import Callable, Optional, Protocol
 
+from .identidade import PRODUTO
 from .compreensao import (APELIDOS, NOMES_SETOR, PALAVRAS_SETOR, RE_BAIRRO_PALAVRA, RE_CIDADE, RE_COMPARA, RE_MAIS,
                           RE_MENOS, RE_INVERSO, RE_NAO, RE_SEGUE, RE_SIM, RE_ZONA, IndiceBairros, achar_setor,
                           APELIDOS_GLOSSARIO, GLOSSARIO, NOMES_FONTE, NOMES_FONTE_DE, RE_DEFINICAO, RE_DEF_PALAVRAS, pede_definicao,
@@ -48,7 +49,7 @@ log = logging.getLogger("investpoa.roteador")
 
 NAO_SEI = "[NAO_SEI]"
 MAX_CARACTERES = 1000
-NOME = "Rê"
+NOME = PRODUTO['assistente']
 AVANCADO = os.environ.get("INVESTPOA_ASSISTENTE_AVANCADO") == "1"   # conversa aberta (camada 2) e análise (camada 3), escondidas por ora
 AVISO_COTA = ("\n\nSua cota diária de respostas detalhadas terminou por hoje, então esta resposta veio da camada de explicação, "
               "que é mais simples. Amanhã a resposta detalhada volta a ficar disponível.")

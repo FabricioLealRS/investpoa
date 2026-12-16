@@ -37,7 +37,7 @@ canvas{max-height:280px}
 <nav class="lado"><a class="marca" href="{% url 'gestao_painel' %}"><img src="{% static 'marca.png' %}" alt=""><span>Invest<b>POA</b><small>GESTÃO</small></span></a>
 <a class="i{% if secao == 'painel' %} at{% endif %}" href="{% url 'gestao_painel' %}">Visão geral</a>
 <a class="i{% if secao == 'uso' %} at{% endif %}" href="{% url 'gestao_uso' %}">Uso do site</a>
-<a class="i{% if secao == 're' %} at{% endif %}" href="{% url 'gestao_re' %}">Rê, a assistente</a>
+<a class="i{% if secao == 're' %} at{% endif %}" href="{% url 'gestao_re' %}">{{ produto.assistente }}, a assistente</a>
 <a class="i{% if secao == 'usuarios' %} at{% endif %}" href="{% url 'gestao_usuarios' %}">Usuários</a>
 <a class="i{% if secao == 'boletim' %} at{% endif %}" href="{% url 'gestao_boletim' %}">Boletim</a>
 <a class="i{% if secao == 'dados' %} at{% endif %}" href="{% url 'gestao_dados' %}">Dados</a>
