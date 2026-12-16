@@ -1226,6 +1226,10 @@ section.aprofundar-bairro > .ficha-grade { margin: 0 0 14px; }
 
 /* Conta no topo: o botão vira o perfil; ao passar o mouse, aparecem Perfil e Sair */
 .topo-direita .topo-entrar[aria-current="page"] { background: #fff; color: var(--marca-escura, #001a73); }
+@media (max-width: 620px) {
+  .topo-direita { gap: 6px; }
+  .topo-direita .topo-entrar { padding-inline: .65rem; }
+}
 .topo-conta { position: relative; }
 .topo-conta-menu { position: absolute; right: 0; top: 100%; min-width: 150px; padding-top: 8px; display: none; flex-direction: column; z-index: 70; }
 .topo-conta:hover .topo-conta-menu, .topo-conta:focus-within .topo-conta-menu { display: flex; }

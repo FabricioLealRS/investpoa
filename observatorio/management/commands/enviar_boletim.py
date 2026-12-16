@@ -1,4 +1,4 @@
-"""Boletim mensal de conjuntura, enviado pela Brevo a quem marcou o boletim no cadastro.
+"""Boletim mensal de conjuntura, enviado pela Brevo a quem aceitou no perfil ou confirmou a inscrição por e-mail.
 
 Sem opções só gera a prévia em var/boletim_previa.html: nada é enviado.
   --teste EMAIL   envia ao endereço indicado (com a conta de gestão como modelo), sem registrar envio
@@ -60,7 +60,7 @@ class Command(BaseCommand):
                 ok += 1
             except Exception as e:  # um endereço ruim não derruba o lote
                 falhas += 1
-                self.stderr.write(f'Falhou para o usuário {u.pk}: {e}')
+                self.stderr.write(f'Falhou para o destinatário {type(u).__name__} #{u.pk}: {type(e).__name__}')
             time.sleep(0.1)
         envio.destinatarios, envio.falhas, envio.concluido_em = ok, falhas, timezone.now()
         envio.save()

@@ -26,6 +26,8 @@ Domínio principal `investpoa.com.br`; `investpoa.com` e `www` só redirecionam.
 
 O instalador é repetível: não recria banco, não troca `.env`, pula a carga se o banco já tem dados.
 
+A inscrição pública, o boletim e o formulário de contato usam o mesmo envio de e-mail. A inscrição só entra nos disparos após confirmação, e a resposta ao contato vai para o endereço informado por quem escreveu.
+
 ## Atualizar (sempre por commit)
 `git push origin main` e, no VPS: `bash /home/investpoa/investpoa/deploy/deploy.sh` — ou pela chave `vps-deploy`: `ssh vps-deploy atualizar investpoa`.
 

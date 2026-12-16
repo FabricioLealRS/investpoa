@@ -1,13 +1,11 @@
 """Boletim de conjuntura: monta o conteúdo mensal (mesmas contas da página Conjuntura) e envia pela API da Brevo.
 
-Só dados agregados da cidade. O envio vai apenas para quem marcou "boletim de conjuntura" (PerfilUsuario) e o descadastramento
-é nosso (link assinado), porque o consentimento mora neste banco. Variáveis: BREVO_API_KEY, INVESTPOA_BOLETIM_REMETENTE,
+Só dados agregados da cidade. O envio vai para quem aceitou no perfil ou confirmou a inscrição por e-mail.
+O descadastramento é por link assinado. Variáveis: BREVO_API_KEY, INVESTPOA_BOLETIM_REMETENTE,
 INVESTPOA_BOLETIM_REMETENTE_NOME e INVESTPOA_URL_PUBLICA."""
-import os
 from dataclasses import dataclass
 from html import escape
 
-import requests
 from django.conf import settings
 from django.core import signing
 from django.urls import reverse
@@ -17,7 +15,8 @@ from . import payloads
 
 MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 SAL = 'boletim-cancelar'
-BREVO_URL = 'https://api.brevo.com/v3/smtp/email'
+SAL_CONFIRMACAO = 'boletim-confirmar-inscricao'
+VALIDADE_CONFIRMACAO = 2 * 24 * 60 * 60
 
 
 def num(v):
@@ -162,15 +161,34 @@ def base_url():
 
 
 def token(usuario):
-    return signing.dumps(usuario.pk, salt=SAL)
+    valor = {'inscricao': str(usuario.chave)} if isinstance(usuario, m.InscricaoBoletim) else usuario.pk
+    return signing.dumps(valor, salt=SAL)
 
 
 def usuario_do_token(t):
     from django.contrib.auth import get_user_model
     try:
-        return get_user_model().objects.filter(pk=signing.loads(t, salt=SAL)).first()
+        valor = signing.loads(t, salt=SAL)
     except signing.BadSignature:
         return None
+    if isinstance(valor, dict):
+        return m.InscricaoBoletim.objects.filter(chave=valor['inscricao'], confirmada_em__isnull=False).first()
+    return get_user_model().objects.filter(pk=valor).first()
+
+
+def enviar_confirmacao(inscricao):
+    from . import emails, envio
+
+    chave = signing.dumps(str(inscricao.chave), salt=SAL_CONFIRMACAO)
+    link = base_url() + reverse('boletim_confirmar', args=[chave])
+    assunto = 'Confirme sua inscrição no boletim do InvestPOA'
+    html, texto = emails.montar(
+        assunto,
+        ['Alguém usou este endereço para pedir o boletim de conjuntura de Porto Alegre. O link para confirmar vale por 48 horas.'],
+        botao=('Confirmar inscrição', link),
+        nota='Se você não fez o pedido, basta ignorar este e-mail.',
+    )
+    envio.enviar(inscricao.email, '', assunto, html, texto, tags=['boletim-confirmacao'])
 
 
 def link_cancelar(usuario):
@@ -208,13 +226,24 @@ def html(b, usuario=None):
                       f'<div style="font:700 15px Arial,sans-serif;color:#182746">{escape(x["nome"])}</div>'
                       f'<div style="font:700 22px Arial,sans-serif;color:#0027a2;margin-top:6px">{num(x["ativas"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">empresas ativas</div>'
                       f'<div style="font:700 22px Arial,sans-serif;color:#0027a2;margin-top:8px">{num(x["aberturas_12m"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">abertas em 12 meses</div></div></td>')
-    bloco_bairros = (f'<p style="margin:22px 0 4px;font:700 16px Arial,sans-serif;color:#182746">Seus bairros</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>'
-                     if cards else f'<p style="margin:18px 0;padding:12px 14px;background:#f3f6fc;border-radius:8px;font:14px/1.5 Arial,sans-serif;color:#50607a">Escolha até dois bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.</p>')
-    saudacao = f'Olá, {escape(usuario.first_name)}.' if usuario and usuario.first_name else 'Olá.'
+    if cards:
+        bloco_bairros = (f'<p style="margin:22px 0 4px;font:700 16px Arial,sans-serif;color:#182746">Seus bairros</p>'
+                         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>')
+    else:
+        if isinstance(usuario, m.InscricaoBoletim):
+            convite = f'<a href="{base}{reverse("cadastrar")}" style="color:#0027a2">Crie uma conta</a> para escolher até dois bairros e personalizar seu boletim.'
+        else:
+            convite = f'Escolha até dois bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.'
+        bloco_bairros = (f'<p style="margin:18px 0;padding:12px 14px;background:#f3f6fc;border-radius:8px;'
+                         f'font:14px/1.5 Arial,sans-serif;color:#50607a">{convite}</p>')
+    nome = getattr(usuario, 'first_name', '')
+    saudacao = f'Olá, {escape(nome)}.' if nome else 'Olá.'
     extra = ''
     if usuario:
-        extra = (f'Você recebe este boletim porque pediu ao criar sua conta. <a href="{link_cancelar(usuario)}" style="color:#50607a">Deixar de receber</a> · '
-                 f'<a href="{base}{reverse("perfil")}" style="color:#50607a">Seu perfil</a><br>')
+        extra = f'Você solicitou este boletim. <a href="{link_cancelar(usuario)}" style="color:#50607a">Deixar de receber</a>'
+        if not isinstance(usuario, m.InscricaoBoletim):
+            extra += f' · <a href="{base}{reverse("perfil")}" style="color:#50607a">Seu perfil</a>'
+        extra += '<br>'
     return f'''<!DOCTYPE html><html lang="pt-BR"><body style="margin:0;background:#f3f6fc">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:10px;overflow:hidden">
@@ -238,15 +267,20 @@ def texto(b, usuario=None):
 
 
 def destinatarios():
-    return [p.usuario for p in m.PerfilUsuario.objects.filter(boletim_conjuntura=True, usuario__is_active=True).exclude(usuario__email='')
-            .select_related('usuario')]
+    enderecos = {}
+    perfis = m.PerfilUsuario.objects.filter(boletim_conjuntura=True, usuario__is_active=True).exclude(usuario__email='')
+    for p in perfis.select_related('usuario').order_by('pk'):
+        enderecos.setdefault(p.usuario.email.lower(), p.usuario)
+    for inscricao in m.InscricaoBoletim.objects.filter(confirmada_em__isnull=False):
+        enderecos.setdefault(inscricao.email, inscricao)
+    return list(enderecos.values())
 
 
 def enviar_um(b, usuario, email=None, remetente=None):
     """Envia a um destinatário pela Brevo; levanta erro se a Brevo recusar."""
     from . import envio
     link = link_cancelar(usuario)
-    envio.enviar(email or usuario.email, usuario.first_name, b.assunto, html(b, usuario), texto(b, usuario),
+    envio.enviar(email or usuario.email, getattr(usuario, 'first_name', ''), b.assunto, html(b, usuario), texto(b, usuario),
                  headers={'List-Unsubscribe': f'<{link}>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'},
                  tags=['boletim-conjuntura'], remetente=remetente)
 

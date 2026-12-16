@@ -1,18 +1,94 @@
-from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
+import logging
+from datetime import timedelta
+from html import escape
 from pathlib import Path
 
+from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.core import signing
+from django.db import transaction
+from django.db.models import Q
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import cache_control
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods, require_safe
 
 from . import models as m
-from .forms import CadastroForm, PerfilForm
-from . import indicadores_iss, payloads
+from .forms import CadastroForm, ContatoForm, InscricaoBoletimForm, PerfilForm
+from . import indicadores_iss, payloads, seguranca
+
+log = logging.getLogger(__name__)
+EMAIL_CONTATO = 'contato@investpoa.com.br'
+
+
+@require_safe
+def inicio(request):
+    return _inicio(request)
+
+
+def _inicio(request, *, form_boletim=None, form_contato=None, status=200):
+    return render(request, 'observatorio/index.html', {
+        'form_boletim': form_boletim if form_boletim is not None else InscricaoBoletimForm(prefix='boletim'),
+        'form_contato': form_contato if form_contato is not None else ContatoForm(prefix='contato'),
+        'email_contato': EMAIL_CONTATO,
+    }, status=status)
+
+
+@require_POST
+def boletim_inscrever(request):
+    from . import boletim
+
+    form = InscricaoBoletimForm(request.POST, prefix='boletim')
+    if not form.is_valid():
+        return _inicio(request, form_boletim=form, status=422)
+    if not seguranca.permitir_formulario(request, 'boletim', 10):
+        form.add_error(None, 'Muitas solicitações em pouco tempo. Tente novamente em alguns minutos.')
+        return _inicio(request, form_boletim=form, status=429)
+
+    inscricao, _ = m.InscricaoBoletim.objects.get_or_create(email=form.cleaned_data['email'])
+    agora = timezone.now()
+    pendente = m.InscricaoBoletim.objects.filter(pk=inscricao.pk, confirmada_em__isnull=True)
+    reservar = pendente.filter(Q(solicitada_em__isnull=True) | Q(solicitada_em__lt=agora - timedelta(minutes=2)))
+    if reservar.update(solicitada_em=agora):
+        try:
+            boletim.enviar_confirmacao(inscricao)
+        except Exception as erro:
+            pendente.filter(solicitada_em=agora).update(solicitada_em=inscricao.solicitada_em)
+            log.warning('Falha ao enviar confirmação de boletim: %s', type(erro).__name__)
+            form.add_error(None, 'Não foi possível enviar a confirmação agora. Tente novamente mais tarde.')
+            return _inicio(request, form_boletim=form, status=503)
+    messages.success(request, 'Se o endereço ainda não estiver inscrito, confira seu e-mail para confirmar a inscrição.',
+                     extra_tags='boletim')
+    return redirect(reverse('inicio') + '#assinar-boletim')
+
+
+@require_POST
+def contato(request):
+    from . import envio
+
+    form = ContatoForm(request.POST, prefix='contato')
+    if not form.is_valid():
+        return _inicio(request, form_contato=form, status=422)
+    if not seguranca.permitir_formulario(request, 'contato', 5):
+        form.add_error(None, 'Muitas mensagens em pouco tempo. Tente novamente em alguns minutos.')
+        return _inicio(request, form_contato=form, status=429)
+
+    nome, email, mensagem = (form.cleaned_data[campo] for campo in ('nome', 'email', 'mensagem'))
+    texto = f'Mensagem enviada pelo site InvestPOA.\n\nNome: {nome}\nE-mail: {email}\n\n{mensagem}'
+    html = '<p>' + escape(texto).replace('\n', '<br>') + '</p>'
+    try:
+        envio.enviar(EMAIL_CONTATO, 'InvestPOA', 'Mensagem pelo site InvestPOA', html, texto,
+                     tags=['contato-site'], reply_to=email)
+    except Exception as erro:
+        log.warning('Falha no envio de contato: %s', type(erro).__name__)
+        form.add_error(None, 'Não foi possível enviar sua mensagem agora. Tente novamente ou use o e-mail de contato.')
+        return _inicio(request, form_contato=form, status=503)
+    messages.success(request, 'Sua mensagem foi enviada.', extra_tags='contato')
+    return redirect(reverse('inicio') + '#contato')
 
 
 def pagina(nome):
@@ -339,10 +415,12 @@ def _rotulo_edicao(k, c, e):
     return boletim.extenso(c['ref_caged']).capitalize(), ('Prévia' if k == 'atual' else f'Enviada em {e.concluido_em:%d/%m/%Y}')
 
 
-@login_required(login_url='entrar')
 def boletins(request):
-    """Estante de edições: cada uma abre em PDF. Aqui também se escolhem os bairros que entram na página 2."""
+    """Apresentação pública e estante personalizada para quem entrou na conta."""
     from . import boletim, boletim_visual
+    if not request.user.is_authenticated:
+        exemplo = next(iter(_edicoes_boletim()), None)
+        return render(request, 'observatorio/boletins.html', {'exemplo': exemplo[0] if exemplo else None})
     perfil_, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
     cards = []
     for k, c, e in _edicoes_boletim():
@@ -356,7 +434,6 @@ def boletins(request):
         'salvo': request.GET.get('salvo'), 'mapa': boletim_visual.mapa(cor_base='#ffffff26', contorno='#ffffff33')})
 
 
-@login_required(login_url='entrar')
 def boletim_ver(request, ed):
     """A edição na tela (capa, Porto Alegre, bairros). ?b=código escolhe outros bairros; ?imprimir=1 abre a impressão."""
     from . import boletim
@@ -367,7 +444,6 @@ def boletim_ver(request, ed):
     return render(request, 'observatorio/boletim_edicao.html', ctx)
 
 
-@login_required(login_url='entrar')
 def boletim_pdf(request, ed):
     """PDF da edição com os bairros da pessoa. Sem o WeasyPrint instalado, abre a versão da tela já na janela de impressão."""
     from django.template.loader import render_to_string
@@ -425,7 +501,29 @@ termos = _legal('termos')
 privacidade = _legal('privacidade')
 
 
+@cache_control(no_store=True)
+@require_http_methods(['GET', 'POST'])
+def boletim_confirmar(request, chave):
+    from . import boletim
+
+    try:
+        codigo = signing.loads(chave, salt=boletim.SAL_CONFIRMACAO, max_age=boletim.VALIDADE_CONFIRMACAO)
+        inscricao = m.InscricaoBoletim.objects.filter(chave=codigo).first()
+    except signing.BadSignature:
+        inscricao = None
+    if inscricao and request.method == 'POST' and inscricao.confirmada_em is None:
+        inscricao.confirmada_em = timezone.now()
+        m.InscricaoBoletim.objects.filter(pk=inscricao.pk, confirmada_em__isnull=True).update(
+            confirmada_em=inscricao.confirmada_em,
+        )
+    return render(request, 'observatorio/boletim_confirmar.html', {
+        'valido': inscricao is not None, 'feito': bool(inscricao and inscricao.confirmada_em),
+    })
+
+
 @csrf_exempt
+@cache_control(no_store=True)
+@require_http_methods(['GET', 'POST'])
 def boletim_cancelar(request, token):
     """Descadastro do boletim por link assinado (também aceita o POST de um clique dos clientes de e-mail)."""
     from . import boletim
@@ -434,8 +532,10 @@ def boletim_cancelar(request, token):
         raise Http404
     feito = False
     if request.method == 'POST':
-        perfil, _ = m.PerfilUsuario.objects.get_or_create(usuario=usuario)
-        perfil.boletim_conjuntura = False
-        perfil.save()
+        with transaction.atomic():
+            m.PerfilUsuario.objects.filter(usuario__email__iexact=usuario.email, boletim_conjuntura=True).update(
+                boletim_conjuntura=False, atualizado_em=timezone.now(),
+            )
+            m.InscricaoBoletim.objects.filter(email__iexact=usuario.email).delete()
         feito = True
     return render(request, 'observatorio/boletim_cancelar.html', {'feito': feito})

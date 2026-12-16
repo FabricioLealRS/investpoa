@@ -15,7 +15,8 @@
         <li><a href="{% url 'emprego' %}">Emprego e renda</a></li>
         <li><a href="{% url 'setores' %}">Setores</a></li>
         <li><a href="{% url 'conjuntura' %}">Conjuntura</a></li>
-        <li><a href="{% if user.is_authenticated %}{% url 'boletins' %}{% else %}{% url 'inicio' %}#boletim{% endif %}">Boletim de conjuntura</a></li>
+        <li><a href="{% url 'boletins' %}">Boletim de conjuntura</a></li>
+        <li><a href="{% url 'inicio' %}#contato">Contato</a></li>
         <li><a href="{% url 'metodologia' %}">Metodologia</a></li>
         <li><a href="{% url 'termos' %}">Termos de uso</a></li>
         <li><a href="{% url 'privacidade' %}">Política de privacidade</a></li>

@@ -43,7 +43,7 @@
       {% endfor %}
       {% endblock %}
       {% block extra %}{% endblock %}
-      <button type="submit" class="conta-botao">{% block botao %}{% endblock %}</button>
+      {% block acao %}<button type="submit" class="conta-botao">{% block botao %}{% endblock %}</button>{% endblock %}
       {% block links %}{% endblock %}
       <a class="conta-voltar" href="{% url 'inicio' %}">← Voltar ao mapa</a>
     </form>

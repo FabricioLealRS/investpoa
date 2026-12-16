@@ -140,17 +140,21 @@
         </div>
       </div>
       <div class="bh-texto">
-        <span class="bh-selo">Novo · gratuito</span>
         <h2 id="titulo-boletim">Receba todo mês o boletim de conjuntura</h2>
-        <p>Cada vez que os dados de empregos e de empresas são atualizados, o InvestPOA monta um boletim em PDF e envia para quem tem conta e quiser receber.</p>
-        <ul>
-          <li><b>Página 1 · Porto Alegre:</b> saldo de empregos, aberturas e encerramentos de empresas e quem mais contratou.</li>
-          <li><b>Página 2 · seus bairros:</b> escolha até dois e cada um ganha metade da página, com empresas, emprego e população.</li>
-          <li><b>Você decide:</b> o envio por e-mail é opcional e dá para desligar quando quiser. O PDF fica sempre disponível na página Boletim.</li>
-        </ul>
+        <p>Acompanhe empregos e empresas em Porto Alegre. Com uma conta, você também pode escolher até dois bairros para acompanhar no PDF.</p>
+        <form class="formulario-home" id="assinar-boletim" method="post" action="{% url 'boletim_inscrever' %}#assinar-boletim">
+          {% csrf_token %}
+          {% for mensagem in messages %}{% if 'boletim' in mensagem.tags %}<p class="formulario-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
+          {{ form_boletim.non_field_errors }}
+          {{ form_boletim.email.label_tag }}{{ form_boletim.email }}{{ form_boletim.email.errors }}
+          <label class="formulario-aceite">{{ form_boletim.aceite }} {{ form_boletim.aceite.label }}</label>
+          {{ form_boletim.aceite.errors }}
+          <p class="nota">A inscrição é confirmada por e-mail e pode ser cancelada a qualquer momento. <a href="{% url 'privacidade' %}">Política de privacidade</a></p>
+          <button class="perfil-botao" type="submit">Receber boletim</button>
+        </form>
         <p class="bh-acoes">
-          {% if user.is_authenticated %}<a class="perfil-botao" href="{% url 'boletins' %}">Abrir meus boletins</a><a class="bh-link" href="{% url 'perfil' %}">Ajustar meu perfil</a>
-          {% else %}<a class="perfil-botao" href="{% url 'cadastrar' %}">Criar conta e receber</a><a class="bh-link" href="{% url 'entrar' %}">Já tenho conta</a>{% endif %}
+          <a class="bh-link" href="{% url 'boletins' %}">Conhecer o boletim</a>
+          {% if user.is_authenticated %}<a class="bh-link" href="{% url 'perfil' %}">Ajustar preferências</a>{% endif %}
         </p>
       </div>
       <div class="bh-paginas" aria-hidden="true">
@@ -176,6 +180,22 @@
           <use href="#meia" transform="translate(0 134)"/>
           <g fill="#c9d5ee"><rect x="14" y="282" width="120" height="3" rx="1.5"/></g></svg>
       </div>
+    </section>
+
+    <section class="cartao contato-home" id="contato" aria-labelledby="titulo-contato">
+      <div>
+        <h2 class="titulo" id="titulo-contato">Fale com o InvestPOA</h2>
+        <p>Envie suas dúvidas ou sugestões sobre o observatório. A equipe responde pelo e-mail que você informar.</p>
+        <a href="mailto:{{ email_contato }}">{{ email_contato }}</a>
+      </div>
+      <form class="formulario-home" method="post" action="{% url 'contato' %}#contato">
+        {% csrf_token %}
+        {% for mensagem in messages %}{% if 'contato' in mensagem.tags %}<p class="formulario-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
+        {{ form_contato.non_field_errors }}
+        {% for campo in form_contato %}{{ campo.label_tag }}{{ campo }}{{ campo.errors }}{% endfor %}
+        <p class="nota">Usaremos esses dados para responder à sua mensagem. <a href="{% url 'privacidade' %}">Política de privacidade</a></p>
+        <button class="perfil-botao" type="submit">Enviar mensagem</button>
+      </form>
     </section>
 
     <section class="fontes" id="fontes" aria-labelledby="titulo-fontes">

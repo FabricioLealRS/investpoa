@@ -142,6 +142,12 @@ def uma_vez(marca, ttl=300):
     return _incr(_UMA_VEZ.format(marca=marca), ttl) == 1
 
 
+def permitir_formulario(request, finalidade, limite):
+    """Limita formulários públicos que geram e-mail a uma janela de 10 minutos."""
+    ip = ip_do_cliente(request)
+    return 0 < _incr(f'sec:formulario:{finalidade}:{ip}', 600) <= limite
+
+
 # ── Trava de login (por IP e por conta) ──────────────────────────────────────
 def _escopos(usuario, ip):
     out = []

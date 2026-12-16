@@ -20,7 +20,8 @@
     </nav>
     <div class="topo-direita">
       <div class="topo-lema" aria-label="Porto Alegre empreende">Porto Alegre<em>empreende.</em></div>
-      {% if user.is_authenticated %}<a class="topo-entrar topo-boletim" href="{% url 'boletins' %}"{% if pagina == 'boletim' %} aria-current="page"{% endif %}>Boletim</a>
+      <a class="topo-entrar topo-boletim" href="{% url 'boletins' %}"{% if pagina == 'boletim' %} aria-current="page"{% endif %}>Boletim</a>
+      {% if user.is_authenticated %}
       <div class="topo-conta">
         <a class="topo-entrar" href="{% url 'perfil' %}" aria-haspopup="true">{{ user.first_name|default:"Perfil"|truncatechars:14 }} <span aria-hidden="true">▾</span></a>
         <div class="topo-conta-menu" role="menu">

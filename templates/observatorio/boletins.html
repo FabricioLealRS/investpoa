@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
-<meta name="robots" content="noindex">
+{% if user.is_authenticated %}<meta name="robots" content="noindex">{% endif %}
 <title>Boletim de conjuntura · InvestPOA</title>
 <link rel="icon" href="{% static 'marca.png' %}" type="image/png">
 <link rel="stylesheet" href="{% static 'estilo.css' %}">
@@ -17,9 +17,10 @@
 <main class="conteudo conteudo-painel">
   <header class="heroi cabecalho-painel"><div class="painel-apresentacao"><div>
     <h1>Boletim de conjuntura</h1>
-    <p class="intro">Todo mês, um resumo em PDF da economia de Porto Alegre: empregos, empresas e os bairros que você acompanha.</p>
+    <p class="intro">Um resumo mensal da economia de Porto Alegre, com emprego com carteira, abertura e encerramento de empresas e indicadores dos bairros.</p>
   </div></div></header>
 
+  {% if user.is_authenticated %}
   <section class="escolha" aria-labelledby="t-escolha">
     <div class="escolha-texto">
       <h2 id="t-escolha">Seus bairros</h2>
@@ -62,8 +63,20 @@
     {% endfor %}
   </div>
   {% else %}<p class="nota">Ainda não há edições. Assim que os dados forem carregados, a primeira aparece aqui.</p>{% endif %}
+  {% else %}
+  <section class="cartao boletim-convite" aria-labelledby="t-receber">
+    <h2 id="t-receber">Receba por e-mail</h2>
+    <p>Cadastre seu e-mail e confirme a inscrição para receber as próximas edições. Se quiser acompanhar até dois bairros no PDF, crie uma conta e escolha os bairros que quer acompanhar.</p>
+    <div class="bh-acoes">
+      <a class="perfil-botao" href="{% url 'inicio' %}#assinar-boletim">Cadastrar meu e-mail</a>
+      <a class="bh-link" href="{% url 'cadastrar' %}">Criar conta</a>
+      {% if exemplo %}<a class="bh-link" href="{% url 'boletim_ver' exemplo %}">Ler uma edição</a>{% endif %}
+    </div>
+  </section>
+  {% endif %}
 </main>
 {% include 'observatorio/_rodape.html' %}
+{% if user.is_authenticated %}
 <script>
 (function () {
   var form = document.getElementById('form-bairros');
@@ -83,5 +96,6 @@
   });
 })();
 </script>
+{% endif %}
 </body>
 </html>

@@ -3,6 +3,8 @@
 Regras (ver CLAUDE.md): só Porto Alegre; só dados agregados (nunca CNPJ, nome, endereço ou posição de empresa);
 dado ausente é NULL ("sem informação"), nunca zero.
 """
+from uuid import uuid4
+
 from django.contrib.gis.db import models as gis
 from django.db import models
 
@@ -261,6 +263,18 @@ class PerfilUsuario(models.Model):
     class Meta:
         verbose_name = 'perfil de usuário'
         verbose_name_plural = 'perfis de usuários'
+
+
+class InscricaoBoletim(models.Model):
+    """Inscrição por e-mail, sem conta. Só endereços confirmados entram nos disparos."""
+    email = models.EmailField(unique=True)
+    chave = models.UUIDField(default=uuid4, editable=False, unique=True)
+    solicitada_em = models.DateTimeField(null=True)
+    confirmada_em = models.DateTimeField(null=True)
+
+    class Meta:
+        verbose_name = 'inscrição no boletim'
+        verbose_name_plural = 'inscrições no boletim'
 
 
 class BoletimEnvio(models.Model):

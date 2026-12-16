@@ -87,3 +87,18 @@ class PerfilForm(forms.Form):
             setattr(p, campo, d[campo])
         p.save()
         return d['email'] if d['email'] != (u.email or '').lower() else None
+
+
+class InscricaoBoletimForm(forms.Form):
+    email = forms.EmailField(label='Seu e-mail', max_length=254, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
+    aceite = forms.BooleanField(label='Quero receber o boletim de conjuntura por e-mail.')
+
+    def clean_email(self):
+        return self.cleaned_data['email'].lower()
+
+
+class ContatoForm(forms.Form):
+    nome = forms.CharField(label='Nome', max_length=120, widget=forms.TextInput(attrs={'autocomplete': 'name'}))
+    email = forms.EmailField(label='Seu e-mail', max_length=254, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
+    mensagem = forms.CharField(label='Mensagem', min_length=10, max_length=4000,
+                               widget=forms.Textarea(attrs={'rows': 4}))

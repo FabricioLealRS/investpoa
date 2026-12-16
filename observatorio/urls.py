@@ -6,7 +6,7 @@ from django.urls import path, reverse_lazy
 from . import medicao, views
 
 urlpatterns = [
-    path('', views.pagina('index'), name='inicio'),
+    path('', views.inicio, name='inicio'),
     path('mapa', views.pagina('mapa'), name='mapa'),
     path('bairros', views.pagina('bairros'), name='bairros'),
     path('panorama', views.pagina('panorama'), name='panorama'),
@@ -32,6 +32,9 @@ urlpatterns = [
     path('perfil', views.perfil, name='perfil'),
     path('perfil/confirmar-email/<str:chave>', views.confirmar_email, name='confirmar_email'),
     path('boletim', views.boletins, name='boletins'),
+    path('boletim/inscrever', views.boletim_inscrever, name='boletim_inscrever'),
+    path('boletim/confirmar/<str:chave>', views.boletim_confirmar, name='boletim_confirmar'),
+    path('contato', views.contato, name='contato'),
     path('boletim/bairros', views.boletim_salvar_bairros, name='boletim_bairros'),
     path('boletim/<str:ed>.pdf', views.boletim_pdf, name='boletim_pdf'),
     path('boletim/<str:ed>', views.boletim_ver, name='boletim_ver'),
