@@ -121,6 +121,7 @@ SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
 
 # Celery (atualização automática dos dados). Fila no Redis local; no desenvolvimento (DEBUG) as tarefas rodam na hora, sem Redis.
 CELERY_BROKER_URL = os.environ.get('INVESTPOA_REDIS_URL') or 'redis://127.0.0.1:6379/11'
+CELERY_IMPORTS = ('observatorio.tarefas',)
 CELERY_TASK_ALWAYS_EAGER = DEBUG and not os.environ.get('INVESTPOA_REDIS_URL')
 CELERY_BROKER_TRANSPORT_OPTIONS = {'visibility_timeout': 86400}  # tarefas de carga duram horas: sem reentrega
 CELERY_WORKER_CONCURRENCY = 1

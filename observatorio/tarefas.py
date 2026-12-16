@@ -135,11 +135,17 @@ EXECUTORES = {'caged': _caged, 'cnpj': _cnpj, 'rais': _rais, 'iss': _iss}
 
 
 def enfileirar(fonte, origem):
-    """Cria a execução e a manda ao worker. Se já há uma na fila ou rodando para a fonte, não duplica (devolve None)."""
-    ocupada = m.ExecucaoDados.objects.filter(fonte=fonte, status__in=['fila', 'rodando'], criada_em__gte=timezone.now() - timezone.timedelta(hours=36))
-    if fonte not in EXECUTORES or ocupada.exists():
+    """Envia uma execução nova ou recupera a mesma execução que ainda está na fila."""
+    if fonte not in EXECUTORES:
         return None
-    e = m.ExecucaoDados.objects.create(fonte=fonte, origem=origem)
+    pendentes = m.ExecucaoDados.objects.filter(
+        fonte=fonte, criada_em__gte=timezone.now() - timezone.timedelta(hours=36),
+    )
+    if pendentes.filter(status='rodando').exists():
+        return None
+    e = pendentes.filter(status='fila').first()
+    if e is None:
+        e = m.ExecucaoDados.objects.create(fonte=fonte, origem=origem)
     executar.delay(e.pk)
     return e
 
@@ -152,13 +158,17 @@ def verificar_atualizacoes():
 
 @shared_task
 def executar(execucao_id):
-    e = m.ExecucaoDados.objects.get(pk=execucao_id)
+    na_fila = m.ExecucaoDados.objects.filter(pk=execucao_id, status='fila')
+    e = na_fila.first()
+    if e is None:
+        return 'ignorada'
     if m.ExecucaoDados.objects.filter(status='rodando', iniciada_em__gte=timezone.now() - timezone.timedelta(hours=36)).exclude(pk=e.pk).exists():
         # uma por vez: tenta de novo em 10 min
         executar.apply_async(args=[e.pk], countdown=600)
         return 'aguardando'
     e.status, e.iniciada_em = 'rodando', timezone.now()
-    e.save(update_fields=['status', 'iniciada_em'])
+    if not na_fila.update(status=e.status, iniciada_em=e.iniciada_em):
+        return 'ignorada'
     out = Saida(e)
     try:
         e.status, e.resumo = EXECUTORES[e.fonte](out)
