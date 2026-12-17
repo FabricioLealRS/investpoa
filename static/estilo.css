@@ -1278,3 +1278,22 @@ section.aprofundar-bairro > .ficha-grade { margin: 0 0 14px; }
 .pontos-achados button small { display: block; font-size: .68rem; color: #6b7280; }
 .pontos-achados .ponto-cor { margin-top: 3px; }
 .achado-vazio { padding: 7px 9px; font-size: .76rem; color: #6b7280; }
+
+/* Celular: o menu vira botão de três barras e abre como lista */
+.menu-botao, .menu-so-celular { display: none; }
+@media (max-width: 800px) {
+  :root { --altura-topo: 64px; }
+  .topo-miolo { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; row-gap: 10px; }
+  .topo-direita .topo-boletim { display: none; }
+  .menu-botao { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 42px; height: 42px; padding: 0 11px; border-radius: 50%; border: 1px solid #ffffff40; background: #ffffff1f; cursor: pointer; }
+  .menu-botao span { display: block; height: 2px; border-radius: 2px; background: #fff; transition: transform .2s, opacity .2s; }
+  .topo.menu-aberto .menu-botao span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .topo.menu-aberto .menu-botao span:nth-child(2) { opacity: 0; }
+  .topo.menu-aberto .menu-botao span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .topo .menu { display: none; grid-area: 2 / 1 / 3 / -1; flex-direction: column; align-items: stretch; flex-wrap: nowrap; justify-self: stretch; gap: 2px; margin: 0; padding: 6px; border-radius: 18px; background: #00126acc; }
+  .topo.menu-aberto .menu { display: flex; }
+  .topo .menu a { min-height: 46px; padding: 0 16px; font-size: 1rem; display: flex; align-items: center; }
+  .topo .menu .menu-so-celular { display: flex; }
+  .topo-direita { gap: 8px; }
+}
+@media (max-width: 800px) { .pagina.inicio .topo.menu-aberto { background: #0027a2f2; } }

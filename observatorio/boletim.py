@@ -181,10 +181,10 @@ def enviar_confirmacao(inscricao):
 
     chave = signing.dumps(str(inscricao.chave), salt=SAL_CONFIRMACAO)
     link = base_url() + reverse('boletim_confirmar', args=[chave])
-    assunto = 'Confirme sua inscrição no boletim do InvestPOA'
+    assunto = 'Confirme sua inscrição nas novidades do InvestPOA'
     html, texto = emails.montar(
         assunto,
-        ['Alguém usou este endereço para pedir o boletim de conjuntura de Porto Alegre. O link para confirmar vale por 48 horas.'],
+        ['Alguém usou este endereço para receber as novidades do InvestPOA, o observatório econômico de Porto Alegre. O link para confirmar vale por 48 horas.'],
         botao=('Confirmar inscrição', link),
         nota='Se você não fez o pedido, basta ignorar este e-mail.',
     )
@@ -197,7 +197,7 @@ def link_cancelar(usuario):
 
 def bairros_do(usuario):
     p = getattr(usuario, 'perfil', None) if usuario and usuario.pk else None
-    return [x.codigo for x in (p.bairro_1, p.bairro_2) if x] if p else []
+    return list(p.bairros_boletim.order_by('nome').values_list('codigo', flat=True)) if p else []
 
 
 def url_edicao(b):
@@ -219,21 +219,21 @@ def html(b, usuario=None):
         for i, (v, r) in enumerate(b.numeros))
     frases = ''.join(f'<p style="margin:0 0 12px;font:15px/1.55 Arial,sans-serif;color:#182746">{escape(f)}</p>' for f in b.frases[:3])
     cards = ''
-    for cod in bairros_do(usuario):
-        x = (b.bairros or {}).get(cod)
-        if x:
+    achados = [x for x in ((b.bairros or {}).get(cod) for cod in bairros_do(usuario)) if x]
+    for i, x in enumerate(achados):
+        if True:
             cards += (f'<td width="50%" style="padding:6px;vertical-align:top"><div style="border:1px solid #d8e0ef;border-left:4px solid #0027a2;border-radius:8px;padding:12px 14px;background:#fff">'
                       f'<div style="font:700 15px Arial,sans-serif;color:#182746">{escape(x["nome"])}</div>'
                       f'<div style="font:700 22px Arial,sans-serif;color:#0027a2;margin-top:6px">{num(x["ativas"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">empresas ativas</div>'
-                      f'<div style="font:700 22px Arial,sans-serif;color:#0027a2;margin-top:8px">{num(x["aberturas_12m"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">abertas em 12 meses</div></div></td>')
+                      f'<div style="font:700 22px Arial,sans-serif;color:#0027a2;margin-top:8px">{num(x["aberturas_12m"])}</div><div style="font:12px Arial,sans-serif;color:#50607a">abertas em 12 meses</div></div></td>' + ('</tr><tr>' if i % 2 and i < len(achados) - 1 else ''))
     if cards:
         bloco_bairros = (f'<p style="margin:22px 0 4px;font:700 16px Arial,sans-serif;color:#182746">Seus bairros</p>'
                          f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>')
     else:
         if isinstance(usuario, m.InscricaoBoletim):
-            convite = f'<a href="{base}{reverse("cadastrar")}" style="color:#0027a2">Crie uma conta</a> para escolher até dois bairros e personalizar seu boletim.'
+            convite = f'<a href="{base}{reverse("cadastrar")}" style="color:#0027a2">Crie uma conta</a> para escolher os bairros e personalizar seu boletim.'
         else:
-            convite = f'Escolha até dois bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.'
+            convite = f'Escolha seus bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.'
         bloco_bairros = (f'<p style="margin:18px 0;padding:12px 14px;background:#f3f6fc;border-radius:8px;'
                          f'font:14px/1.5 Arial,sans-serif;color:#50607a">{convite}</p>')
     nome = getattr(usuario, 'first_name', '')
@@ -271,8 +271,6 @@ def destinatarios():
     perfis = m.PerfilUsuario.objects.filter(boletim_conjuntura=True, usuario__is_active=True).exclude(usuario__email='')
     for p in perfis.select_related('usuario').order_by('pk'):
         enderecos.setdefault(p.usuario.email.lower(), p.usuario)
-    for inscricao in m.InscricaoBoletim.objects.filter(confirmada_em__isnull=False):
-        enderecos.setdefault(inscricao.email, inscricao)
     return list(enderecos.values())
 
 
@@ -305,7 +303,7 @@ def contexto(c, codigos):
         neg = [x for x in st if x[1] < 0][-4:]
         ctx['g_setores'] = v.barras_div([(_curto_setor(nome), s) for nome, s in pos + neg])
     paginas = []
-    for cod in codigos[:2]:
+    for cod in codigos:
         x = (c.get('bairros') or {}).get(cod)
         if not x:
             continue
@@ -327,7 +325,9 @@ def contexto(c, codigos):
         d['por_mil'] = round(1000 * x['ativas'] / x['populacao']) if x.get('ativas') and x.get('populacao') else None
         paginas.append(d)
     ctx['bairros'] = paginas
-    ctx['faltam'] = range(2 - len(paginas))
+    # Página 2 em diante: dois bairros por folha; a última completa com um convite se sobrar meia página.
+    itens = paginas + [None] * (-len(paginas) % 2 or (2 if not paginas else 0))
+    ctx['folhas'] = [{'n': 2 + i // 2, 'itens': itens[i:i + 2]} for i in range(0, len(itens), 2)]
     return ctx
 
 

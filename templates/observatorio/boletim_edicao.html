@@ -57,9 +57,11 @@
 </section>
 
 <!-- PÁGINA 2: SEUS BAIRROS -->
+{% for f in folhas %}
 <section class="folha p2">
-  <header class="folha-cab"><span class="folha-num">2</span><div><h2>{% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</h2><p>Empresas, emprego e população de cada bairro escolhido, pelo cadastro de CNPJ e pela RAIS</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
-  {% for x in bairros %}
+  <header class="folha-cab"><span class="folha-num">{{ f.n }}</span><div><h2>{% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</h2><p>Empresas, emprego e população de cada bairro escolhido, pelo cadastro de CNPJ e pela RAIS</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  {% for x in f.itens %}
+  {% if x %}
   <article class="meia">
     <div class="meia-cab"><div class="meia-forma">{{ x.forma|safe }}</div><div><h3>{{ x.nome }}</h3><p>{% if x.f_pop %}{{ x.f_pop }} moradores (Censo 2022){% endif %}{% if x.por_mil %} · {{ x.por_mil }} empresas por mil moradores{% endif %}</p></div><div class="meia-mapa">{{ x.mapa|safe }}</div></div>
     <div class="meia-nums">
@@ -76,12 +78,13 @@
       <div class="meia-set"><h4>Principais setores (empresas ativas)</h4>{{ x.g_setores|safe }}</div>
     </div>
   </article>
-  {% endfor %}
-  {% for _ in faltam %}
-  <article class="meia vazia"><div><h3>Escolha {% if bairros %}mais um{% else %}um{% endif %} bairro</h3><p>Esta metade da página é do bairro que você quiser acompanhar. Escolha até dois na página Boletim e eles aparecem aqui, em todo boletim.</p>{% if not pdf %}<a class="perfil-botao" href="{% url 'boletins' %}">Escolher bairros</a>{% endif %}</div></article>
+  {% else %}
+  <article class="meia vazia"><div><h3>{% if bairros %}Quer acompanhar mais um bairro?{% else %}Escolha seus bairros{% endif %}</h3><p>Escolha quantos bairros quiser na página Boletim e cada um ganha meia página aqui, em todo boletim.</p>{% if not pdf %}<a class="perfil-botao" href="{% url 'boletins' %}">Escolher bairros</a>{% endif %}</div></article>
+  {% endif %}
   {% endfor %}
   <footer class="folha-pe"><span class="folha-pe-txt">Bairros estimados pelo endereço do cadastro e pelo CEP (RAIS). Retrato descritivo do bairro como um todo: não avalia ruas ou pontos, não indica onde abrir nem prevê o resultado de um negócio.</span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
 </section>
+{% endfor %}
 </main>
 {% if imprimir %}<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>{% endif %}
 </body>

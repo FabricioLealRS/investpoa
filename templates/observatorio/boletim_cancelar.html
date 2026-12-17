@@ -1,6 +1,6 @@
 {% extends 'observatorio/_conta_base.html' %}
 {% block titulo %}Boletim{% endblock %}
-{% block h1 %}{% if feito %}Pronto, você não receberá mais o boletim{% else %}Deixar de receber o boletim?{% endif %}{% endblock %}
-{% block intro %}{% if feito %}Você pode voltar a se inscrever a qualquer momento na página do Boletim.{% else %}Confirme para parar de receber o boletim de conjuntura neste e-mail.{% endif %}{% endblock %}
+{% block h1 %}{% if feito %}Pronto, você não receberá mais {% if novidades %}as novidades{% else %}o boletim{% endif %}{% else %}Deixar de receber {% if novidades %}as novidades{% else %}o boletim{% endif %}?{% endif %}{% endblock %}
+{% block intro %}{% if feito %}Você pode voltar a se inscrever a qualquer momento.{% else %}Confirme para parar de receber {% if novidades %}as novidades do InvestPOA{% else %}o boletim de conjuntura{% endif %} neste e-mail.{% endif %}{% endblock %}
 {% block campos %}{% endblock %}
 {% block acao %}{% if feito %}<a href="{% url 'boletins' %}" class="conta-secundario">Voltar ao Boletim</a>{% else %}<button type="submit" class="conta-botao">Deixar de receber</button>{% endif %}{% endblock %}

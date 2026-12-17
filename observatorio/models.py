@@ -256,8 +256,7 @@ class PerfilUsuario(models.Model):
     comunicacoes = models.BooleanField(default=False, help_text='Novidades e avisos sobre o Invest POA.')
     boletim_conjuntura = models.BooleanField(default=False, help_text='Boletim de conjuntura por e-mail.')
     email_marketing = models.BooleanField(default=False, help_text='Divulgação de iniciativas, eventos e convites.')
-    bairro_1 = models.ForeignKey('Bairro', null=True, blank=True, on_delete=models.SET_NULL, related_name='+', help_text='Bairros que aparecem na página 2 do boletim (até dois).')
-    bairro_2 = models.ForeignKey('Bairro', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    bairros_boletim = models.ManyToManyField('Bairro', blank=True, related_name='+', help_text='Bairros do boletim: cada um ganha meia página, em quantas páginas forem precisas.')
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:

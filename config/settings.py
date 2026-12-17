@@ -19,6 +19,7 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_O
 # Área de gestão própria (sem Django admin), em prefixo configurável. O site público não tem login, exceto a área do assistente Rê (/entrar), que abre as camadas 2 e 3.
 # Endereço público do site, usado no QR code do telão (vazio: usa o endereço da requisição).
 URL_PUBLICA = os.environ.get('INVESTPOA_URL_PUBLICA', '').strip()
+CONTATO_DESTINO = os.environ.get('INVESTPOA_CONTATO_DESTINO', '').strip() or 'contato@fundoamanha.com'  # recebe as mensagens do formulário de contato
 CONTATO_PRIVACIDADE = os.environ.get('INVESTPOA_CONTATO_PRIVACIDADE', '').strip()  # e-mail do encarregado/canal de privacidade
 GESTAO_URL = os.environ.get('INVESTPOA_GESTAO_URL', 'gestao/').strip('/') + '/'
 LOGIN_URL = '/' + GESTAO_URL + 'entrar'

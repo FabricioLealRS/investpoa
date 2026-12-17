@@ -1,10 +1,10 @@
 {% extends 'observatorio/_conta_base.html' %}
-{% block titulo %}Inscrição no boletim{% endblock %}
+{% block titulo %}Novidades do InvestPOA{% endblock %}
 {% block h1 %}{% if feito %}Inscrição confirmada{% elif valido %}Confirme sua inscrição{% else %}Link de confirmação inválido ou expirado{% endif %}{% endblock %}
-{% block intro %}{% if feito %}Você receberá as próximas edições do boletim de conjuntura por e-mail.{% elif valido %}Confirme para receber o boletim do InvestPOA neste e-mail.{% else %}Cadastre seu e-mail novamente para receber um novo link.{% endif %}{% endblock %}
+{% block intro %}{% if feito %}Você receberá as novidades do InvestPOA neste e-mail.{% elif valido %}Confirme para receber as novidades do InvestPOA neste e-mail.{% else %}Cadastre seu e-mail novamente para receber um novo link.{% endif %}{% endblock %}
 {% block campos %}{% endblock %}
 {% block acao %}
-  {% if feito %}<a href="{% url 'boletins' %}" class="conta-secundario">Abrir Boletim</a>
+  {% if feito %}<a href="{% url 'inicio' %}" class="conta-secundario">Voltar ao início</a>
   {% elif valido %}<button type="submit" class="conta-botao">Confirmar inscrição</button>
-  {% else %}<a href="{% url 'inicio' %}#assinar-boletim" class="conta-secundario">Cadastrar meu e-mail</a>{% endif %}
+  {% else %}<a href="{% url 'inicio' %}#novidades" class="conta-secundario">Cadastrar meu e-mail</a>{% endif %}
 {% endblock %}

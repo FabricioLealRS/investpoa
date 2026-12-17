@@ -91,7 +91,7 @@ class PerfilForm(forms.Form):
 
 class InscricaoBoletimForm(forms.Form):
     email = forms.EmailField(label='Seu e-mail', max_length=254, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
-    aceite = forms.BooleanField(label='Quero receber o boletim de conjuntura por e-mail.')
+    aceite = forms.BooleanField(label='Quero receber novidades do InvestPOA por e-mail.')
 
     def clean_email(self):
         return self.cleaned_data['email'].lower()

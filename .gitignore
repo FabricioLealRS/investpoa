@@ -5,3 +5,8 @@ __pycache__/
 db.sqlite3
 staticfiles/
 var/
+
+# Material de trabalho local (fora do repositório)
+output/
+dados-iss-porto-alegre/
+Estudo de viabilidade*.md

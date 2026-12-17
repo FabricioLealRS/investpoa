@@ -24,22 +24,22 @@
   <section class="escolha" aria-labelledby="t-escolha">
     <div class="escolha-texto">
       <h2 id="t-escolha">Seus bairros</h2>
-      <p>A página 2 de cada boletim é sua: metade para cada bairro que você escolher. Digite o nome para buscar. Vale para as edições abaixo e para as próximas.</p>
+      <p>Escolha quantos bairros quiser: cada um ganha meia página no seu boletim. Digite o nome para buscar. Vale para as edições abaixo e para as próximas.</p>
       {% if salvo %}<p class="escolha-ok" role="status">✓ Bairros salvos</p>{% endif %}
     </div>
-    <form method="post" action="{% url 'boletim_bairros' %}" id="form-bairros" class="escolha-slots" autocomplete="off">{% csrf_token %}
-      {% for s in slots %}
-      <div class="slot{% if s.codigo %} cheio{% endif %}">
-        <div class="slot-forma">{% if s.forma %}{{ s.forma|safe }}{% else %}<span>{{ s.n }}</span>{% endif %}</div>
-        <div class="slot-campo">
-          <label for="bairro-{{ s.n }}">Bairro {{ s.n }}</label>
-          <input type="hidden" name="b" value="{{ s.codigo }}" id="cod-{{ s.n }}">
-          <input type="text" id="bairro-{{ s.n }}" list="lista-bairros" value="{{ s.nome }}" placeholder="Digite o nome do bairro…" data-alvo="cod-{{ s.n }}">
-          <small class="slot-aviso" hidden>Escolha um bairro da lista.</small>
-        </div>
-        {% if s.codigo %}<button type="button" class="slot-x" data-limpar="{{ s.n }}" aria-label="Tirar o bairro {{ s.nome }}">×</button>{% endif %}
+    <form method="post" action="{% url 'boletim_bairros' %}" id="form-bairros" class="escolha-lista" autocomplete="off">{% csrf_token %}
+      <ul class="chips">
+        {% for s in escolhidos %}
+        <li class="chip"><input type="hidden" name="b" value="{{ s.codigo }}"><span class="chip-forma">{{ s.forma|safe }}</span><b>{{ s.nome }}</b><button type="button" class="chip-x" aria-label="Tirar o bairro {{ s.nome }}">×</button></li>
+        {% empty %}
+        <li class="chips-vazio">Nenhum bairro escolhido ainda.</li>
+        {% endfor %}
+      </ul>
+      <div class="chip-novo">
+        <label for="bairro-novo">Adicionar bairro</label>
+        <input type="text" id="bairro-novo" list="lista-bairros" placeholder="Digite o nome do bairro…">
+        <small class="slot-aviso" hidden>Escolha um bairro da lista.</small>
       </div>
-      {% endfor %}
       <noscript><button type="submit" class="perfil-botao">Salvar</button></noscript>
     </form>
     <datalist id="lista-bairros">{% for cod, nome in bairros %}<option value="{{ nome }}" data-cod="{{ cod }}">{% endfor %}</datalist>
@@ -64,13 +64,39 @@
   </div>
   {% else %}<p class="nota">Ainda não há edições. Assim que os dados forem carregados, a primeira aparece aqui.</p>{% endif %}
   {% else %}
-  <section class="cartao boletim-convite" aria-labelledby="t-receber">
-    <h2 id="t-receber">Receba por e-mail</h2>
-    <p>Cadastre seu e-mail e confirme a inscrição para receber as próximas edições. Se quiser acompanhar até dois bairros no PDF, crie uma conta e escolha os bairros que quer acompanhar.</p>
-    <div class="bh-acoes">
-      <a class="perfil-botao" href="{% url 'inicio' %}#assinar-boletim">Cadastrar meu e-mail</a>
-      <a class="bh-link" href="{% url 'cadastrar' %}">Criar conta</a>
-      {% if exemplo %}<a class="bh-link" href="{% url 'boletim_ver' exemplo %}">Ler uma edição</a>{% endif %}
+  <section class="convite" aria-labelledby="t-receber">
+    <div class="convite-capa" aria-hidden="true">
+      <div class="capa-mini fixa">
+        <span class="capa-mini-mapa">{{ mapa|safe }}</span>
+        <span class="capa-mini-topo"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span>
+        <span class="capa-mini-meio"><small>Boletim de conjuntura</small><strong>Todo mês</strong><em>no seu e-mail</em></span>
+        <span class="capa-mini-logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" alt="" width="954" height="437"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" alt="" width="663" height="373"></span>
+        <span class="capa-mini-pe">PDF</span>
+      </div>
+    </div>
+    <div class="convite-texto">
+      <span class="bh-selo">Para quem tem conta</span>
+      <h2 id="t-receber">Receba o boletim todo mês</h2>
+      <p>O boletim é enviado às pessoas com conta no InvestPOA. A conta é gratuita e leva um minuto.</p>
+      <ol class="passos">
+        <li><b>Crie sua conta</b><span>Nome, e-mail e senha.</span></li>
+        <li><b>Escolha seus bairros</b><span>Quantos quiser: cada um ganha meia página.</span></li>
+        <li><b>Receba no e-mail</b><span>E consulte todas as edições aqui, em PDF.</span></li>
+      </ol>
+      <div class="bh-acoes">
+        <a class="perfil-botao" href="{% url 'cadastrar' %}">Criar conta</a>
+        <a class="bh-link" href="{% url 'entrar' %}">Já tenho conta</a>
+        {% if exemplo %}<a class="bh-link" href="{% url 'boletim_ver' exemplo %}">Ler uma edição de exemplo</a>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="conteudo-boletim" aria-labelledby="t-dentro">
+    <h2 id="t-dentro">O que vem em cada edição</h2>
+    <div class="dentro">
+      <article><span class="n">1</span><h3>Porto Alegre no mês</h3><p>Saldo de empregos com carteira, abertura e encerramento de empresas e os setores que mais contrataram e mais cortaram.</p></article>
+      <article><span class="n">2</span><h3>Seus bairros</h3><p>Meia página para cada bairro escolhido, quantos forem: empresas abertas, emprego, população e principais setores.</p></article>
+      <article><span class="n">3</span><h3>Gráficos para ler rápido</h3><p>Tudo em PDF, pronto para imprimir ou compartilhar, com as fontes e o mês de referência dos dados.</p></article>
     </div>
   </section>
   {% endif %}
@@ -82,17 +108,18 @@
   var form = document.getElementById('form-bairros');
   var mapa = {};
   document.querySelectorAll('#lista-bairros option').forEach(function (o) { mapa[o.value.toLowerCase()] = o.dataset.cod; });
-  form.querySelectorAll('input[type=text]').forEach(function (inp) {
-    inp.addEventListener('change', function () {
-      var alvo = document.getElementById(inp.dataset.alvo), aviso = inp.parentNode.querySelector('.slot-aviso');
-      var v = inp.value.trim().toLowerCase();
-      if (!v) { alvo.value = ''; form.submit(); return; }
-      if (mapa[v]) { aviso.hidden = true; alvo.value = mapa[v]; form.submit(); } else { aviso.hidden = false; }
-    });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.dispatchEvent(new Event('change')); } });
-  });
-  form.querySelectorAll('[data-limpar]').forEach(function (b) {
-    b.addEventListener('click', function () { document.getElementById('cod-' + b.dataset.limpar).value = ''; document.getElementById('bairro-' + b.dataset.limpar).value = ''; form.submit(); });
+  var inp = document.getElementById('bairro-novo'), aviso = form.querySelector('.slot-aviso');
+  function adicionar() {
+    var v = inp.value.trim().toLowerCase();
+    if (!v) { return; }
+    if (!mapa[v]) { aviso.hidden = false; return; }
+    var h = document.createElement('input'); h.type = 'hidden'; h.name = 'b'; h.value = mapa[v];
+    form.appendChild(h); form.submit();
+  }
+  inp.addEventListener('change', adicionar);
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } });
+  form.querySelectorAll('.chip-x').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('.chip').querySelector('input').remove(); form.submit(); });
   });
 })();
 </script>

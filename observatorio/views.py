@@ -3,6 +3,7 @@ from datetime import timedelta
 from html import escape
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -22,7 +23,6 @@ from .forms import CadastroForm, ContatoForm, InscricaoBoletimForm, PerfilForm
 from . import indicadores_iss, payloads, seguranca
 
 log = logging.getLogger(__name__)
-EMAIL_CONTATO = 'contato@investpoa.com.br'
 
 
 @require_safe
@@ -34,7 +34,6 @@ def _inicio(request, *, form_boletim=None, form_contato=None, status=200):
     return render(request, 'observatorio/index.html', {
         'form_boletim': form_boletim if form_boletim is not None else InscricaoBoletimForm(prefix='boletim'),
         'form_contato': form_contato if form_contato is not None else ContatoForm(prefix='contato'),
-        'email_contato': EMAIL_CONTATO,
     }, status=status)
 
 
@@ -63,7 +62,7 @@ def boletim_inscrever(request):
             return _inicio(request, form_boletim=form, status=503)
     messages.success(request, 'Se o endereço ainda não estiver inscrito, confira seu e-mail para confirmar a inscrição.',
                      extra_tags='boletim')
-    return redirect(reverse('inicio') + '#assinar-boletim')
+    return redirect(reverse('inicio') + '#novidades')
 
 
 @require_POST
@@ -81,13 +80,13 @@ def contato(request):
     texto = f'Mensagem enviada pelo site InvestPOA.\n\nNome: {nome}\nE-mail: {email}\n\n{mensagem}'
     html = '<p>' + escape(texto).replace('\n', '<br>') + '</p>'
     try:
-        envio.enviar(EMAIL_CONTATO, 'InvestPOA', 'Mensagem pelo site InvestPOA', html, texto,
+        envio.enviar(settings.CONTATO_DESTINO, 'InvestPOA', 'Mensagem pelo site InvestPOA', html, texto,
                      tags=['contato-site'], reply_to=email)
     except Exception as erro:
         log.warning('Falha no envio de contato: %s', type(erro).__name__)
-        form.add_error(None, 'Não foi possível enviar sua mensagem agora. Tente novamente ou use o e-mail de contato.')
+        form.add_error(None, 'Não foi possível enviar sua mensagem agora. Tente novamente em alguns minutos.')
         return _inicio(request, form_contato=form, status=503)
-    messages.success(request, 'Sua mensagem foi enviada.', extra_tags='contato')
+    messages.success(request, 'Mensagem enviada! A equipe responde no e-mail que você informou.', extra_tags='contato')
     return redirect(reverse('inicio') + '#contato')
 
 
@@ -353,7 +352,7 @@ def perfil(request):
                 form.add_error('email', aviso)
                 aviso = ''
     from . import boletim_visual
-    bairros = [{'nome': b.nome, 'forma': boletim_visual.forma(b.codigo, cor='#0027a2')} for b in (p.bairro_1, p.bairro_2) if b]
+    bairros = [{'nome': b.nome, 'forma': boletim_visual.forma(b.codigo, cor='#0027a2')} for b in p.bairros_boletim.order_by('nome')]
     return render(request, 'observatorio/perfil.html', {
         'form': form, 'salvo': salvo, 'perfil': p, 'bairros_perfil': bairros, 'pendente': pendente, 'aviso': aviso,
         'email_status': request.GET.get('email'),
@@ -420,17 +419,20 @@ def boletins(request):
     from . import boletim, boletim_visual
     if not request.user.is_authenticated:
         exemplo = next(iter(_edicoes_boletim()), None)
-        return render(request, 'observatorio/boletins.html', {'exemplo': exemplo[0] if exemplo else None})
+        return render(request, 'observatorio/boletins.html', {
+            'exemplo': exemplo[0] if exemplo else None,
+            'mapa': boletim_visual.mapa(cor_base='#ffffff26', contorno='#ffffff33')})
     perfil_, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
     cards = []
     for k, c, e in _edicoes_boletim():
         mes, sub = _rotulo_edicao(k, c, e)
         cards.append({'id': k, 'mes': mes.split(' de ')[0], 'ano': mes.split(' de ')[1], 'sub': sub, 'previa': k == 'atual'})
-    slots = []
-    for n, b in enumerate((perfil_.bairro_1, perfil_.bairro_2), 1):
-        slots.append({'n': n, 'codigo': b.codigo if b else '', 'nome': b.nome if b else '', 'forma': boletim_visual.forma(b.codigo, cor='#ffffff') if b else ''})
+    escolhidos = [{'codigo': b.codigo, 'nome': b.nome, 'forma': boletim_visual.forma(b.codigo, cor='#ffffff')}
+                  for b in perfil_.bairros_boletim.order_by('nome')]
+    marcados = {x['codigo'] for x in escolhidos}
     return render(request, 'observatorio/boletins.html', {
-        'cards': cards, 'slots': slots, 'bairros': list(m.Bairro.objects.values_list('codigo', 'nome')),
+        'cards': cards, 'escolhidos': escolhidos,
+        'bairros': [(c, n) for c, n in m.Bairro.objects.order_by('nome').values_list('codigo', 'nome') if c not in marcados],
         'salvo': request.GET.get('salvo'), 'mapa': boletim_visual.mapa(cor_base='#ffffff26', contorno='#ffffff33')})
 
 
@@ -438,7 +440,7 @@ def boletim_ver(request, ed):
     """A edição na tela (capa, Porto Alegre, bairros). ?b=código escolhe outros bairros; ?imprimir=1 abre a impressão."""
     from . import boletim
     k, c, e = _edicao_boletim(ed)
-    codigos = [x for x in request.GET.getlist('b') if x][:2] if 'b' in request.GET else boletim.bairros_do(request.user)
+    codigos = [x for x in request.GET.getlist('b') if x] if 'b' in request.GET else boletim.bairros_do(request.user)
     ctx = boletim.contexto(c, codigos)
     ctx.update(edicao=k, imprimir=bool(request.GET.get('imprimir')))
     return render(request, 'observatorio/boletim_edicao.html', ctx)
@@ -479,12 +481,8 @@ def boletim_pdf(request, ed):
 @require_POST
 def boletim_salvar_bairros(request):
     p, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
-    cods = [c for c in request.POST.getlist('b') if c][:2]
-    achados = {b.codigo: b for b in m.Bairro.objects.filter(codigo__in=cods)}
-    escolhidos = [achados[c] for c in cods if c in achados]
-    p.bairro_1 = escolhidos[0] if escolhidos else None
-    p.bairro_2 = escolhidos[1] if len(escolhidos) > 1 and escolhidos[1] != escolhidos[0] else None
-    p.save()
+    cods = [c for c in request.POST.getlist('b') if c]
+    p.bairros_boletim.set(m.Bairro.objects.filter(codigo__in=cods))
     return redirect(reverse('boletins') + '?salvo=1')
 
 
@@ -538,4 +536,4 @@ def boletim_cancelar(request, token):
             )
             m.InscricaoBoletim.objects.filter(email__iexact=usuario.email).delete()
         feito = True
-    return render(request, 'observatorio/boletim_cancelar.html', {'feito': feito})
+    return render(request, 'observatorio/boletim_cancelar.html', {'feito': feito, 'novidades': isinstance(usuario, m.InscricaoBoletim)})
