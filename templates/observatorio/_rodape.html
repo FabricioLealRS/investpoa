@@ -6,20 +6,20 @@
         <span>Invest<span class="marca-cidade">POA</span><small>OBSERVATÓRIO ECONÔMICO</small></span>
       </a>
       <p>Dados públicos para conhecer a economia dos bairros de Porto Alegre.</p>
-      <form class="rodape-novidades" id="novidades" method="post" action="{% url 'boletim_inscrever' %}#novidades">
-        {% csrf_token %}
-        <strong>Novidades do InvestPOA</strong>
-        <span>Avisos de novos dados e funcionalidades, só com o seu e-mail.</span>
-        {% for mensagem in messages %}{% if 'boletim' in mensagem.tags %}<p class="rn-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
-        {% if form_boletim %}{{ form_boletim.non_field_errors }}{{ form_boletim.email.errors }}{{ form_boletim.aceite.errors }}{% endif %}
-        <div class="rn-linha">
-          <input type="email" name="boletim-email" value="{{ form_boletim.email.value|default:'' }}" placeholder="Seu e-mail" aria-label="Seu e-mail" autocomplete="email" maxlength="254" required>
-          <button type="submit">Quero receber</button>
-        </div>
-        <label class="rn-aceite"><input type="checkbox" name="boletim-aceite" required> <span>Quero receber novidades do InvestPOA por e-mail.</span></label>
-        <small>Confirmamos por e-mail e você cancela quando quiser. <a href="{% url 'privacidade' %}">Política de privacidade</a></small>
-      </form>
     </div>
+    <form class="rodape-novidades" id="novidades" method="post" action="{% url 'boletim_inscrever' %}#novidades">
+      {% csrf_token %}
+      <strong>Novidades do InvestPOA</strong>
+      <span>Avisos de novos dados e funcionalidades, só com o seu e-mail.</span>
+      {% for mensagem in messages %}{% if 'boletim' in mensagem.tags %}<p class="rn-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
+      {% if form_boletim %}{{ form_boletim.non_field_errors }}{{ form_boletim.email.errors }}{{ form_boletim.aceite.errors }}{% endif %}
+      <div class="rn-linha">
+        <input type="email" name="boletim-email" value="{{ form_boletim.email.value|default:'' }}" placeholder="Seu e-mail" aria-label="Seu e-mail" autocomplete="email" maxlength="254" required>
+        <button type="submit">Quero receber</button>
+      </div>
+      <label class="rn-aceite"><input type="checkbox" name="boletim-aceite" required> <span>Quero receber novidades do InvestPOA por e-mail.</span></label>
+      <small>Confirmamos por e-mail e você cancela quando quiser. <a href="{% url 'privacidade' %}">Política de privacidade</a></small>
+    </form>
     <nav aria-label="Links do rodapé">
       <ul>
         <li><a href="{% url 'mapa' %}">Mapa dos bairros</a></li>
