@@ -1,5 +1,6 @@
 """Configuração do Invest POA. Tudo o que muda por ambiente vem do .env (ver .env.example)."""
 import os
+import re
 from pathlib import Path
 
 import dj_database_url
@@ -169,6 +170,10 @@ SEGURANCA_CSP = os.environ.get('INVESTPOA_CSP', (
     "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; "
     "script-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; connect-src 'self' https:; "
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"))
+
+# Origens autorizadas a exibir o /telao dentro de outra página (iframe). Vazio = ninguém (padrão: bloqueio total).
+# Só aceita https://host[:porta]; qualquer outro formato é descartado, para o valor nunca virar cabeçalho malformado.
+TELAO_EMBUTIR_EM = [o for o in _lista('INVESTPOA_TELAO_EMBUTIR_EM') if re.fullmatch(r'https://[A-Za-z0-9.-]+(:\d{1,5})?', o)]
 
 # Sessão e cookies: expira por inatividade, não é lida por JavaScript e não vai em requisições de outros sites.
 SESSION_COOKIE_AGE = _num('INVESTPOA_SESSAO_HORAS', 8) * 3600

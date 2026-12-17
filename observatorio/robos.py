@@ -21,6 +21,7 @@ ROBOS_IA = (
     "ImagesiftBot", "YouBot", "Timpibot", "AI2Bot", "Ai2Bot-Dolma", "DuckAssistBot",
     "MistralAI-User", "img2dataset", "Kangaroo Bot", "PanguBot", "Scrapy",
     "webzio-extended", "iaskspider", "VelenPublicWebCrawler", "TurnitinBot",
+    "OAI-AdsBot", "Crawl4AI", "FirecrawlAgent",
 )
 _ROBOS_MIN = tuple(r.lower() for r in ROBOS_IA)
 

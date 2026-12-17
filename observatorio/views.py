@@ -102,11 +102,17 @@ def telao(request):
     from django.conf import settings
     from django.urls import reverse
     url = settings.URL_PUBLICA or request.build_absolute_uri(reverse('inicio'))
-    return render(request, 'observatorio/telao.html', {
+    resposta = render(request, 'observatorio/telao.html', {
         'qr_svg': _qr_svg(url),
         'url_exibida': url.split('://', 1)[-1].rstrip('/'),
         'iss': indicadores_iss.para_telao(),
     })
+    # Só esta página pode ser exibida dentro de outra, e só pelas origens autorizadas (INVESTPOA_TELAO_EMBUTIR_EM).
+    # Sem origens configuradas, nada muda: bloqueio total, como no resto do site.
+    if settings.TELAO_EMBUTIR_EM:
+        resposta.xframe_options_exempt = True
+        resposta.embutir_em = ' '.join(settings.TELAO_EMBUTIR_EM)
+    return resposta
 
 
 def _qr_svg(url):

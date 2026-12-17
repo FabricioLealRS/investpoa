@@ -61,7 +61,16 @@ class CabecalhosSeguranca:
     def __init__(self, get_response):
         self.get_response = get_response
         self.csp = (settings.SEGURANCA_CSP or '').strip()
-        self.csp_cabecalho = 'Content-Security-Policy' if settings.SEGURANCA_CSP_BLOQUEAR else 'Content-Security-Policy-Report-Only'
+
+    # Diretivas que protegem sem risco de quebrar a página; entram sempre, a menos que a configuração já as defina.
+    FIXAS = (("base-uri", "'self'"), ("object-src", "'none'"), ("form-action", "'self'"))
+
+    def _com_frame(self, frame):
+        """A política completa, com o frame-ancestors desta resposta no lugar do que vier de configuração."""
+        dirs = [d.strip() for d in self.csp.split(';') if d.strip() and not d.strip().startswith('frame-ancestors')]
+        nomes = {d.split()[0] for d in dirs}
+        dirs += [f"{k} {v}" for k, v in self.FIXAS if k not in nomes]
+        return '; '.join(dirs + [f'frame-ancestors {frame}'])
 
     def __call__(self, request):
         r = self.get_response(request)
@@ -69,8 +78,15 @@ class CabecalhosSeguranca:
         r.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
         r.setdefault('X-Permitted-Cross-Domain-Policies', 'none')
         if (r.get('Content-Type') or '').startswith('text/html'):
-            if self.csp and self.csp_cabecalho not in r:
-                r[self.csp_cabecalho] = self.csp
+            # Parte SEMPRE aplicada (não só relatada): quem pode exibir a página, base, formulários e plugins.
+            frame = getattr(r, 'embutir_em', None) or "'none'"
+            if self.csp and settings.SEGURANCA_CSP_BLOQUEAR:
+                r['Content-Security-Policy'] = self._com_frame(frame)
+            else:
+                r['Content-Security-Policy'] = "frame-ancestors %s; %s" % (
+                    frame, '; '.join(f"{k} {v}" for k, v in self.FIXAS))
+                if self.csp:
+                    r['Content-Security-Policy-Report-Only'] = self._com_frame(frame)
             usuario = getattr(request, 'user', None)
             if usuario is not None and usuario.is_authenticated:
                 add_never_cache_headers(r)
