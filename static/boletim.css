@@ -172,19 +172,6 @@
 .formulario-home .errorlist { color: #a62638; padding-left: 1.2rem; margin: .35rem 0; }
 .formulario-retorno { padding: .65rem .8rem; border-radius: 8px; background: #e1f1e8; color: #19513d; }
 .bh-texto .formulario-home { margin-bottom: 1rem; }
-/* Novidades (e-mail sem conta) */
-.novidades-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: clamp(1rem, 4vw, 3rem); margin: 2rem 0; padding: clamp(1.1rem, 3vw, 1.8rem) clamp(1.1rem, 3vw, 2.2rem); border: 1px solid var(--linha); border-radius: 18px; background: var(--superficie); }
-.nv-texto h2 { margin: 0 0 .4rem; font-size: 1.35rem; letter-spacing: -.02em; }
-.nv-texto p { margin: 0; color: var(--tinta-2); max-width: 46ch; }
-.nv-form { max-width: none; }
-.nv-linha { display: flex; align-items: flex-end; gap: .7rem; }
-.nv-campo { flex: 1; min-width: 0; }
-.nv-campo label { margin-top: 0; }
-.nv-linha .perfil-botao { min-height: 44px; white-space: nowrap; }
-.novidades-home .formulario-aceite { margin-top: .7rem; font-size: .88rem; }
-.novidades-home .formulario-aceite input { flex: none; accent-color: var(--marca); }
-.novidades-home .nota { margin: .5rem 0 0; }
-
 /* Fale com o InvestPOA */
 .contato-home { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); margin: 2rem 0; border-radius: 22px; overflow: hidden; border: 1px solid var(--linha); background: var(--superficie); box-shadow: 0 14px 40px #0027a214; }
 .ct-lateral { position: relative; padding: clamp(1.4rem, 3.5vw, 2.4rem); color: #fff; background: linear-gradient(158deg, #001670, #0027a2 55%, #3866ae); }
@@ -201,7 +188,7 @@
 .ct-rodape { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
 .ct-rodape .nota { margin: 0; }
 .ct-rodape .perfil-botao { min-height: 44px; flex: none; }
-@media (max-width: 760px) { .contato-home, .novidades-home { grid-template-columns: 1fr; } .ct-duplo { grid-template-columns: 1fr; } .ct-duplo > div + div { margin-top: .9rem; } .ct-rodape { flex-direction: column; align-items: stretch; } .nv-linha { flex-direction: column; align-items: stretch; } }
+@media (max-width: 760px) { .contato-home { grid-template-columns: 1fr; } .ct-duplo { grid-template-columns: 1fr; } .ct-duplo > div + div { margin-top: .9rem; } .ct-rodape { flex-direction: column; align-items: stretch; } }
 
 /* Página Boletim (sem conta) */
 .convite { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; margin: 0 0 2rem; padding: clamp(1.4rem, 3.5vw, 2.4rem); border-radius: 22px; background: linear-gradient(135deg, #e6effe, #f5f8ff 60%); border: 1px solid #cddcf8; }

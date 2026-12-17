@@ -184,48 +184,6 @@
       </div>
     </section>
 
-    <section class="novidades-home" id="novidades" aria-labelledby="titulo-novidades">
-      <div class="nv-texto">
-        <h2 id="titulo-novidades">Novidades do InvestPOA</h2>
-        <p>Avisos de novos dados, funcionalidades e notícias do observatório. Sem conta, só o seu e-mail.</p>
-      </div>
-      <form class="formulario-home nv-form" method="post" action="{% url 'boletim_inscrever' %}#novidades">
-        {% csrf_token %}
-        {% for mensagem in messages %}{% if 'boletim' in mensagem.tags %}<p class="formulario-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
-        {{ form_boletim.non_field_errors }}
-        <div class="nv-linha">
-          <div class="nv-campo">{{ form_boletim.email.label_tag }}{{ form_boletim.email }}</div>
-          <button class="perfil-botao" type="submit">Quero receber</button>
-        </div>
-        {{ form_boletim.email.errors }}
-        <label class="formulario-aceite">{{ form_boletim.aceite }} <span>{{ form_boletim.aceite.label }}</span></label>
-        {{ form_boletim.aceite.errors }}
-        <p class="nota">Confirmamos por e-mail e você cancela quando quiser. <a href="{% url 'privacidade' %}">Política de privacidade</a></p>
-      </form>
-    </section>
-
-    <section class="contato-home" id="contato" aria-labelledby="titulo-contato">
-      <div class="ct-lateral">
-        <span class="ct-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/></svg></span>
-        <h2 id="titulo-contato">Fale com o InvestPOA</h2>
-        <p>Dúvidas, sugestões ou algo que não bateu nos números? Escreva para a equipe. A resposta chega no e-mail que você informar.</p>
-      </div>
-      <form class="formulario-home ct-form" method="post" action="{% url 'contato' %}#contato">
-        {% csrf_token %}
-        {% for mensagem in messages %}{% if 'contato' in mensagem.tags %}<p class="formulario-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
-        {{ form_contato.non_field_errors }}
-        <div class="ct-duplo">
-          <div>{{ form_contato.nome.label_tag }}{{ form_contato.nome }}{{ form_contato.nome.errors }}</div>
-          <div>{{ form_contato.email.label_tag }}{{ form_contato.email }}{{ form_contato.email.errors }}</div>
-        </div>
-        {{ form_contato.mensagem.label_tag }}{{ form_contato.mensagem }}{{ form_contato.mensagem.errors }}
-        <div class="ct-rodape">
-          <p class="nota">Usamos esses dados só para responder. <a href="{% url 'privacidade' %}">Política de privacidade</a></p>
-          <button class="perfil-botao" type="submit">Enviar mensagem</button>
-        </div>
-      </form>
-    </section>
-
     <section class="fontes" id="fontes" aria-labelledby="titulo-fontes">
       <div>
         <h2 class="titulo" id="titulo-fontes">Sobre os dados</h2>
@@ -257,6 +215,28 @@
           <img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" width="750" height="500" alt="Prefeitura de Porto Alegre" loading="lazy">
         </a>
       </div>
+    </section>
+
+    <section class="contato-home" id="contato" aria-labelledby="titulo-contato">
+      <div class="ct-lateral">
+        <span class="ct-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/></svg></span>
+        <h2 id="titulo-contato">Fale com o InvestPOA</h2>
+        <p>Dúvidas, sugestões ou algo que não bateu nos números? Escreva para a equipe. A resposta chega no e-mail que você informar.</p>
+      </div>
+      <form class="formulario-home ct-form" method="post" action="{% url 'contato' %}#contato">
+        {% csrf_token %}
+        {% for mensagem in messages %}{% if 'contato' in mensagem.tags %}<p class="formulario-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
+        {{ form_contato.non_field_errors }}
+        <div class="ct-duplo">
+          <div>{{ form_contato.nome.label_tag }}{{ form_contato.nome }}{{ form_contato.nome.errors }}</div>
+          <div>{{ form_contato.email.label_tag }}{{ form_contato.email }}{{ form_contato.email.errors }}</div>
+        </div>
+        {{ form_contato.mensagem.label_tag }}{{ form_contato.mensagem }}{{ form_contato.mensagem.errors }}
+        <div class="ct-rodape">
+          <p class="nota">Usamos esses dados só para responder. <a href="{% url 'privacidade' %}">Política de privacidade</a></p>
+          <button class="perfil-botao" type="submit">Enviar mensagem</button>
+        </div>
+      </form>
     </section>
   </div>
 </main>
