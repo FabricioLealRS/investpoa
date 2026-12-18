@@ -212,8 +212,9 @@ def dados(request):
 def atualizar_agora(request, fonte):
     if fonte not in tarefas.FONTES:
         return redirect('gestao_dados')
-    e = tarefas.enfileirar(fonte, request.user.email or request.user.username)
-    messages.success(request, f'Atualização de {tarefas.FONTES[fonte][0]} pedida; o andamento aparece abaixo.') if e else \
+    reprocessar = fonte == 'cnpj' and request.POST.get('reprocessar') == '1'
+    e = tarefas.enfileirar(fonte, request.user.email or request.user.username, reprocessar=reprocessar)
+    messages.success(request, f'{"Reprocessamento" if reprocessar else "Atualização"} de {tarefas.FONTES[fonte][0]} pedido; o andamento aparece abaixo.') if e else \
         messages.error(request, f'{tarefas.FONTES[fonte][0]} já está na fila ou rodando.')
     return redirect('gestao_dados')
 

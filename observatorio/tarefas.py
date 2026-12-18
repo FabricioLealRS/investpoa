@@ -74,15 +74,16 @@ def _caged(out):
     return 'ok', f'CAGED atualizado até {ed.referencia}.' if ed else 'CAGED atualizado.'
 
 
-def _cnpj(out):
+def _cnpj(out, forcar=False):
     from .extracao import fontes
     with fontes.nova_sessao() as sessao:
         disponiveis = fontes.competencias_cnpj(sessao, fontes.descobrir_compartilhamento(sessao))
     if not disponiveis:
         return 'sem_novidade', 'A Receita não listou edições.'
-    nova = disponiveis[0]
     ed = m.EdicaoDados.objects.filter(fonte='cnpj').first()
-    if ed and ed.referencia >= nova:
+    # Reprocessar refaz a carga e as agregações da edição que já está no ar (se a Receita ainda a oferece), sem esperar uma edição nova.
+    nova = ed.referencia if forcar and ed and ed.referencia in disponiveis else disponiveis[0]
+    if ed and ed.referencia >= nova and not forcar:
         return 'sem_novidade', f'Já está na edição mais recente ({ed.referencia}).'
     livre = shutil.disk_usage(settings.FONTES_DIR if Path(settings.FONTES_DIR).exists() else settings.BASE_DIR).free
     if livre < ESPACO_MINIMO_CNPJ:
@@ -102,7 +103,7 @@ def _cnpj(out):
     # baixados. Ficam o CNEFE, os eixos e o cache de geocodificação (endereços públicos), que poupam trabalho no mês seguinte.
     call_command('limpar_trabalho', manter_geocodificacao=True, **kw)
     _apagar_baixados(Path(settings.FONTES_DIR) / 'cnpj', out)
-    return 'ok', f'Cadastro CNPJ atualizado para a edição {nova}; arquivos baixados apagados.'
+    return 'ok', f'Cadastro CNPJ {"reprocessado" if forcar else "atualizado"} na edição {nova}; arquivos baixados apagados.'
 
 
 def _rais(out):
@@ -134,7 +135,7 @@ def _iss(out):
 EXECUTORES = {'caged': _caged, 'cnpj': _cnpj, 'rais': _rais, 'iss': _iss}
 
 
-def enfileirar(fonte, origem):
+def enfileirar(fonte, origem, reprocessar=False):
     """Envia uma execução nova ou recupera a mesma execução que ainda está na fila."""
     if fonte not in EXECUTORES:
         return None
@@ -145,7 +146,9 @@ def enfileirar(fonte, origem):
         return None
     e = pendentes.filter(status='fila').first()
     if e is None:
-        e = m.ExecucaoDados.objects.create(fonte=fonte, origem=origem)
+        e = m.ExecucaoDados.objects.create(fonte=fonte, origem=origem, reprocessar=reprocessar)
+    elif reprocessar and not e.reprocessar:
+        m.ExecucaoDados.objects.filter(pk=e.pk).update(reprocessar=True)
     executar.delay(e.pk)
     return e
 
@@ -171,7 +174,7 @@ def executar(execucao_id):
         return 'ignorada'
     out = Saida(e)
     try:
-        e.status, e.resumo = EXECUTORES[e.fonte](out)
+        e.status, e.resumo = _cnpj(out, forcar=True) if e.reprocessar and e.fonte == 'cnpj' else EXECUTORES[e.fonte](out)
         if e.status == 'ok':
             cache.clear()
     except Exception as erro:
