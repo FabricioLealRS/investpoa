@@ -45,6 +45,26 @@
     <datalist id="lista-bairros">{% for cod, nome in bairros %}<option value="{{ nome }}" data-cod="{{ cod }}">{% endfor %}</datalist>
   </section>
 
+  <section class="negocio-escolha" id="negocio" aria-labelledby="t-negocio">
+    <div>
+      <h2 id="t-negocio">Seu negócio</h2>
+      <p>Digite o seu tipo de negócio, como “salão de beleza” ou “padaria”, e escolha até cinco. Cada edição ganha um boletim à parte, só com isso: mapa de Porto Alegre, números da cidade e bairro a bairro.</p>
+      {% if negocios_salvos %}<p class="escolha-ok" role="status" style="background:#e1f1e8;color:#19513d !important">✓ Negócios salvos</p>{% endif %}
+    </div>
+    <form method="post" action="{% url 'boletim_negocios' %}" id="form-negocios" autocomplete="off">{% csrf_token %}
+      <ul class="negocio-lista">
+        {% for n in negocios %}<li class="negocio-chip" title="Atividade {{ n.codigo }}"><input type="hidden" name="n" value="{{ n.codigo }}"><span>{{ n.descricao }}</span><button type="button" class="negocio-x" aria-label="Tirar {{ n.descricao }}">×</button></li>
+        {% empty %}<li class="bairros-vazio" style="color:#50607a">Nenhum negócio escolhido ainda.</li>{% endfor %}
+      </ul>
+      <div class="negocio-novo" {% if negocios|length >= 5 %}hidden{% endif %}>
+        <label for="negocio-busca">Adicionar negócio</label>
+        <input type="text" id="negocio-busca" placeholder="Ex.: salão de beleza, padaria, academia…" aria-controls="negocio-sugestoes">
+        <ul class="negocio-sugestoes" id="negocio-sugestoes" hidden></ul>
+      </div>
+      {% if negocios|length >= 5 %}<p class="nota">Você já escolheu cinco. Tire um para trocar.</p>{% endif %}
+    </form>
+  </section>
+
   <h2 class="estante-titulo">Edições</h2>
   {% if cards %}
   <div class="estante">
@@ -58,7 +78,8 @@
         <span class="capa-mini-pe">{% if c.previa %}<i>Prévia</i>{% endif %}PDF</span>
       </a>
       <div class="edicao-info"><span>{{ c.sub }}</span>
-        <a href="{% url 'boletim_pdf' c.id %}" target="_blank" rel="noopener">Abrir PDF</a> · <a href="{% url 'boletim_ver' c.id %}">Ver na tela</a></div>
+        <a href="{% url 'boletim_pdf' c.id %}" target="_blank" rel="noopener">Abrir PDF</a> · <a href="{% url 'boletim_ver' c.id %}">Ver na tela</a>
+        <span class="edicao-negocio"><a href="{% url 'boletim_negocio' c.id %}">Meu negócio</a>{% if negocios %} · <a href="{% url 'boletim_negocio_pdf' c.id %}" target="_blank" rel="noopener">PDF</a>{% endif %}</span></div>
     </article>
     {% endfor %}
   </div>
@@ -120,6 +141,39 @@
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } });
   form.querySelectorAll('.bairro-x').forEach(function (b) {
     b.addEventListener('click', function () { b.closest('.bairro-chip').querySelector('input').remove(); form.submit(); });
+  });
+})();
+(function () {
+  var form = document.getElementById('form-negocios');
+  if (!form) { return; }
+  var inp = document.getElementById('negocio-busca'), lista = document.getElementById('negocio-sugestoes'), espera;
+  function enviar(codigo) {
+    var h = document.createElement('input'); h.type = 'hidden'; h.name = 'n'; h.value = codigo;
+    form.appendChild(h); form.submit();
+  }
+  form.querySelectorAll('.negocio-x').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('.negocio-chip').querySelector('input').remove(); form.submit(); });
+  });
+  inp.addEventListener('input', function () {
+    clearTimeout(espera);
+    var q = inp.value.trim();
+    if (q.length < 2) { lista.hidden = true; return; }
+    espera = setTimeout(function () {
+      fetch('{% url "boletim_buscar_negocio" %}?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          lista.textContent = '';
+          d.itens.forEach(function (i) {
+            var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small');
+            b.type = 'button'; b.textContent = (i.apelido ? i.apelido + ' · ' : '') + i.descricao + ' ';
+            s.textContent = '(' + i.codigo + ')'; b.appendChild(s);
+            b.addEventListener('click', function () { enviar(i.codigo); });
+            li.appendChild(b); lista.appendChild(li);
+          });
+          if (!d.itens.length) { var v = document.createElement('li'); v.style.padding = '.5rem .8rem'; v.textContent = 'Nenhuma atividade encontrada.'; lista.appendChild(v); }
+          lista.hidden = false;
+        });
+    }, 250);
   });
 })();
 </script>

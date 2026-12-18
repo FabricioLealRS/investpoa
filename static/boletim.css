@@ -84,6 +84,31 @@
 .meia.vazia h3 { font: 800 15pt Arial, sans-serif; color: #0027a2; margin: 0 0 2mm; }
 .meia.vazia p { max-width: 110mm; margin: 0 auto 4mm; font-size: 9.5pt; color: #50607a; }
 
+/* visão do negócio */
+.neg .kpis-bol { margin-bottom: 3mm; }
+.neg-mapas { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 3mm; }
+.neg-mapas .bloco { text-align: center; }
+.neg-mapas .bloco h3, .neg-mapas .leg { text-align: left; }
+.mapa-calor { width: 100%; height: auto; max-height: 128mm; display: block; margin: 1mm auto; }
+.leg-mapa { list-style: none; margin: 1mm 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1mm 3mm; font-size: 6.8pt; color: #50607a; text-align: left; }
+.leg-mapa i { display: inline-block; width: 3mm; height: 3mm; border-radius: .6mm; margin-right: 1mm; vertical-align: -.5mm; border: .2mm solid #d8e0ef; }
+.neg-listas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+.neg-listas h3 { margin-bottom: 1.5mm; }
+.neg-listas ol { margin: 0; padding: 0; list-style: none; font-size: 8pt; counter-reset: l; }
+.neg-listas li { display: flex; justify-content: space-between; gap: 2mm; padding: .8mm 0; border-bottom: 1px solid #eef2f9; counter-increment: l; }
+.neg-listas li span::before { content: counter(l) ". "; color: #8a97ad; }
+.neg-listas li b { color: #0027a2; }
+.neg-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 4mm; }
+.neg .p1-grade { margin-bottom: 4mm; }
+.neg .bloco.leitura { grid-column: auto; margin-bottom: 4mm; }
+.tab-bairros { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+.tab-bairros table { width: 100%; border-collapse: collapse; font: 7pt/1 Arial, sans-serif; color: #182746; }
+.tab-bairros th { text-align: left; font-weight: 700; font-size: 6.4pt; color: #50607a; padding: 0 1mm 1.2mm; border-bottom: 1.5px solid #0027a2; }
+.tab-bairros td { height: 4.55mm; padding: 0 1mm; border-bottom: .2mm solid #eef2f9; white-space: nowrap; overflow: hidden; }
+.tab-bairros .n { text-align: right; }
+.tab-bairros td.barra { width: 22%; padding: 0 0 0 1.5mm; }
+.tab-bairros td.barra i { display: block; height: 2.2mm; background: #3866ae; border-radius: .5mm; }
+
 @page { size: A4; margin: 0; }
 @media print {
   body.boletim-pagina { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -96,7 +121,8 @@
   .folha { width: calc(100% - 20px); height: auto; min-height: 0; padding: 18px 16px; }
   .capa { min-height: 78vh; }
   .capa h1 { font-size: 34pt; }
-  .kpis-bol { grid-template-columns: 1fr 1fr; }
+  .kpis-bol, .neg-kpis { grid-template-columns: 1fr 1fr; }
+  .neg-mapas, .neg-listas, .tab-bairros { grid-template-columns: 1fr; }
   .p1-grade, .meia-graf { grid-template-columns: 1fr; }
   .bloco.leitura { columns: 1; }
   .meia-nums { grid-template-columns: 1fr 1fr 1fr; }
@@ -218,3 +244,19 @@
 .boletim-home:hover .bh-pg.p1 { transform: rotate(-6deg) translateX(-6px); }
 .boletim-home:hover .bh-pg.p2 { transform: rotate(5deg) translateX(6px); }
 @media (max-width: 1100px) { .boletim-home { grid-template-columns: 230px minmax(0, 1fr); justify-content: stretch; } .bh-paginas { display: none; } }
+
+/* escolha dos negócios */
+.negocio-escolha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.5rem 2rem; align-items: center; background: #fff; border: 1px solid #cddcf8; border-radius: 18px; padding: 1.6rem 1.8rem; margin: 0 0 2rem; }
+.negocio-escolha h2 { margin: 0 0 .3rem; font-size: 1.35rem; }
+.negocio-escolha p { margin: 0; color: var(--tinta-2, #374766); font-size: .95rem; line-height: 1.5; }
+.negocio-lista { list-style: none; margin: 0 0 .9rem; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.negocio-chip { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; padding: .35rem .5rem .35rem .8rem; border-radius: 99px; background: #e6effe; color: #0027a2; font-weight: 700; font-size: .9rem; }
+.negocio-chip button { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #0027a21f; color: #0027a2; cursor: pointer; line-height: 1; }
+.negocio-novo { position: relative; max-width: 30rem; }
+.negocio-novo label { display: block; margin-bottom: .2rem; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #50607a; }
+.negocio-novo input[type=text] { width: 100%; border: 1px solid #aebcd5; border-radius: 8px; padding: .55rem .7rem; font: inherit; }
+.negocio-sugestoes { list-style: none; margin: .3rem 0 0; padding: 0; border: 1px solid #cddcf8; border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #18274622; overflow: hidden; }
+.negocio-sugestoes button { display: block; width: 100%; text-align: left; padding: .5rem .8rem; border: 0; background: #fff; font: inherit; font-size: .9rem; cursor: pointer; }
+.negocio-sugestoes button:hover, .negocio-sugestoes button:focus-visible { background: #e6effe; }
+.negocio-sugestoes small { color: #50607a; }
+@media screen and (max-width: 800px) { .negocio-escolha { grid-template-columns: 1fr; } }

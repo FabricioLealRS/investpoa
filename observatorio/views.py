@@ -423,8 +423,9 @@ def boletins(request):
     escolhidos = [{'codigo': b.codigo, 'nome': b.nome, 'forma': boletim_visual.forma(b.codigo, cor='#ffffff')}
                   for b in perfil_.bairros_boletim.order_by('nome')]
     marcados = {x['codigo'] for x in escolhidos}
+    negocios = list(perfil_.negocios_boletim.order_by('pk').values('codigo', 'descricao'))
     return render(request, 'observatorio/boletins.html', {
-        'cards': cards, 'escolhidos': escolhidos,
+        'cards': cards, 'escolhidos': escolhidos, 'negocios': negocios, 'negocios_salvos': request.GET.get('negocios'),
         'bairros': [(c, n) for c, n in m.Bairro.objects.order_by('nome').values_list('codigo', 'nome') if c not in marcados],
         'salvo': request.GET.get('salvo'), 'mapa': boletim_visual.mapa(cor_base='#ffffff26', contorno='#ffffff33')})
 
@@ -439,18 +440,14 @@ def boletim_ver(request, ed):
     return render(request, 'observatorio/boletim_edicao.html', ctx)
 
 
-def boletim_pdf(request, ed):
-    """PDF da edição com os bairros da pessoa. Sem o WeasyPrint instalado, abre a versão da tela já na janela de impressão."""
+def _pdf_ou_impressao(request, template, ctx, nome, url_tela):
+    """PDF de uma página do boletim. Sem o WeasyPrint instalado, abre a versão da tela já na janela de impressão."""
     from django.template.loader import render_to_string
-    from . import boletim
     try:
         from weasyprint import HTML
     except (ImportError, OSError):
-        return redirect(f"{reverse('boletim_ver', args=[ed])}?imprimir=1")
-    k, c, e = _edicao_boletim(ed)
-    ctx = boletim.contexto(c, boletim.bairros_do(request.user))
-    ctx.update(edicao=k, pdf=True)
-    html = render_to_string('observatorio/boletim_edicao.html', ctx, request=request)
+        return redirect(f"{url_tela}{'&' if '?' in url_tela else '?'}imprimir=1")
+    html = render_to_string(template, ctx, request=request)
     base = 'http://pdf.local/'
 
     def buscar(url, *a, **kw):
@@ -466,8 +463,63 @@ def boletim_pdf(request, ed):
 
     pdf = HTML(string=html, base_url=base, url_fetcher=buscar).write_pdf()
     r = HttpResponse(pdf, content_type='application/pdf')
-    r['Content-Disposition'] = f'inline; filename="boletim-conjuntura-{c["ref_caged"]}.pdf"'
+    r['Content-Disposition'] = f'inline; filename="{nome}"'
     return r
+
+
+def boletim_pdf(request, ed):
+    """PDF da edição com os bairros da pessoa."""
+    from . import boletim
+    k, c, e = _edicao_boletim(ed)
+    ctx = boletim.contexto(c, boletim.bairros_do(request.user))
+    ctx.update(edicao=k, pdf=True)
+    return _pdf_ou_impressao(request, 'observatorio/boletim_edicao.html', ctx, f'boletim-conjuntura-{c["ref_caged"]}.pdf',
+                             reverse('boletim_ver', args=[ed]))
+
+
+def _codigos_negocio(request):
+    """Negócios pedidos na URL (?n=) ou, sem isso, os guardados no perfil."""
+    if 'n' in request.GET:
+        return [x for x in request.GET.getlist('n') if x.isdigit()][:5]
+    p = getattr(request.user, 'perfil', None)
+    return list(p.negocios_boletim.order_by('pk').values_list('codigo', flat=True)) if p else []
+
+
+@login_required(login_url='entrar')
+def boletim_negocio(request, ed):
+    """Visão do negócio da edição: documento à parte, só existe para meses que a gestão já publicou."""
+    from . import boletim_negocio as bn
+    k, c, e = _edicao_boletim(ed)
+    ctx = bn.contexto(_codigos_negocio(request))
+    ctx.update(edicao=k, c=c, imprimir=bool(request.GET.get('imprimir')), consulta=request.GET.urlencode())
+    return render(request, 'observatorio/boletim_negocio.html', ctx)
+
+
+@login_required(login_url='entrar')
+def boletim_negocio_pdf(request, ed):
+    from . import boletim_negocio as bn
+    k, c, e = _edicao_boletim(ed)
+    ctx = bn.contexto(_codigos_negocio(request))
+    ctx.update(edicao=k, c=c, pdf=True)
+    url = reverse('boletim_negocio', args=[ed]) + ('?' + request.GET.urlencode() if request.GET else '')
+    return _pdf_ou_impressao(request, 'observatorio/boletim_negocio.html', ctx, f'boletim-meu-negocio-{c["ref_caged"]}.pdf', url)
+
+
+@login_required(login_url='entrar')
+@require_POST
+def boletim_salvar_negocios(request):
+    p, _ = m.PerfilUsuario.objects.get_or_create(usuario=request.user)
+    cods = list(dict.fromkeys(c for c in request.POST.getlist('n') if c.isdigit()))
+    atividades = {a.codigo: a for a in m.Atividade.objects.filter(codigo__in=cods)}
+    p.negocios_boletim.set([atividades[c] for c in cods if c in atividades][:5])
+    return redirect(reverse('boletins') + '?negocios=1#negocio')
+
+
+@login_required(login_url='entrar')
+@require_GET
+def boletim_buscar_negocio(request):
+    from . import boletim_negocio as bn
+    return JsonResponse({'itens': [{'codigo': c, 'descricao': d, 'apelido': a} for c, d, a in bn.buscar(request.GET.get('q'))]})
 
 
 @login_required(login_url='entrar')

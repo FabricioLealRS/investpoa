@@ -1,0 +1,111 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta name="robots" content="noindex">
+<title>Boletim · Meu negócio · InvestPOA</title>
+<link rel="icon" href="{% static 'marca.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'estilo.css' %}">
+<link rel="stylesheet" href="{% static 'boletim.css' %}">
+</head>
+<body class="pagina boletim-pagina">
+{% if not pdf %}{% include 'observatorio/_topo.html' with pagina='boletim' %}{% endif %}
+<div class="bol-barra simples">
+  <a href="{% url 'boletins' %}#negocio">← Todos os boletins</a>
+  <span class="bol-acoes"><a class="bot" href="{% url 'boletim_negocio_pdf' edicao %}{% if consulta %}?{{ consulta }}{% endif %}" target="_blank" rel="noopener">Abrir em PDF</a><button type="button" onclick="window.print()">Imprimir</button></span>
+</div>
+
+<main class="bol">
+
+<!-- CAPA -->
+<section class="folha capa">
+  {{ mapa_capa|safe }}
+  <div class="capa-topo">
+    <img src="{% static 'marca.png' %}" alt="" width="54" height="54"><span>Invest<b>POA</b><small>OBSERVATÓRIO ECONÔMICO</small></span>
+  </div>
+  <div class="capa-centro">
+    <p class="capa-sobre">Edição de {{ c.ref_caged|slice:"5:7" }}/{{ c.ref_caged|slice:":4" }}</p>
+    <h1>Meu<br>negócio</h1>
+    <p class="capa-sub">{% if negocios %}Onde está e como anda, em Porto Alegre e bairro a bairro, {% if negocios|length == 1 %}a atividade que você escolheu{% else %}cada atividade que você escolheu{% endif %}.{% else %}Escolha até cinco atividades na página Boletim e veja cada uma na cidade e nos bairros.{% endif %}</p>
+    <ul class="capa-sumario">
+      {% for x in negocios %}<li><b>{{ forloop.counter }}</b> {{ x.descricao }}</li>{% endfor %}
+    </ul>
+  </div>
+  <div class="capa-pe">
+    {% if user.first_name %}<p class="capa-para">Preparado para <b>{{ user.first_name }}</b></p>{% endif %}
+    <p class="capa-logos"><img src="{% static 'imagens/fundo-amanha-branco.png' %}" alt="Fundo Amanhã" width="954" height="437"><img src="{% static 'imagens/prefeitura-porto-alegre-branco.png' %}" alt="Prefeitura de Porto Alegre" width="663" height="373"></p>
+  </div>
+</section>
+
+{% if not negocios %}
+<section class="folha">
+  <header class="folha-cab"><span class="folha-num">1</span><div><h2>Escolha seu negócio</h2><p>Nenhuma atividade escolhida ainda</p></div></header>
+  <article class="meia vazia"><div><h3>Qual é o seu negócio?</h3><p>Digite, por exemplo, “salão de beleza”, “padaria” ou “academia” na página Boletim e escolha até cinco atividades. Cada uma ganha mapas e uma lista bairro a bairro, em todas as edições.</p>{% if not pdf %}<a class="perfil-botao" href="{% url 'boletins' %}#negocio">Escolher negócios</a>{% endif %}</div></article>
+</section>
+{% endif %}
+
+{% for x in negocios %}
+<!-- MAPAS -->
+<section class="folha neg">
+  <header class="folha-cab"><span class="folha-num">{{ forloop.counter }}</span><div><h2>{{ x.descricao }}</h2><p>Atividade {{ x.codigo }} da CNAE · onde estão as empresas, no cadastro de CNPJ de {{ c.ref_cnpj|slice:"5:7" }}/{{ c.ref_cnpj|slice:":4" }}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <div class="kpis-bol">
+    <div class="kpi-bol k1"><strong>{{ x.f_total }}</strong><span>empresas ativas com esta atividade (inclui MEI)</span></div>
+    <div class="kpi-bol k2"><strong>{{ x.n_bairros }} de {{ x.n_total_bairros }}</strong><span>bairros com ao menos uma empresa</span></div>
+    <div class="kpi-bol k3"><strong>{{ x.f_mil }}</strong><span>empresas para cada mil moradores da cidade</span></div>
+    <div class="kpi-bol k4"><strong>{{ x.f_parecidas }}</strong><span>empresas de atividades parecidas (grupo {{ x.grupo }})</span></div>
+  </div>
+  <div class="neg-mapas">
+    <div class="bloco"><h3>Onde estão</h3><p class="leg">Empresas ativas da atividade em cada bairro</p>{{ x.mapa_n|safe }}
+      <ul class="leg-mapa">{% for cor, rot in x.leg_n %}<li><i style="background:{{ cor }}"></i>{{ rot }}</li>{% endfor %}</ul></div>
+    <div class="bloco"><h3>Quantas há por morador</h3><p class="leg">Empresas por mil moradores (Censo 2022)</p>{{ x.mapa_mil|safe }}
+      <ul class="leg-mapa">{% for cor, rot in x.leg_mil %}<li><i style="background:{{ cor }}"></i>{{ rot }}</li>{% endfor %}</ul></div>
+  </div>
+  <div class="neg-listas">
+    <div class="bloco"><h3>Mais empresas</h3><ol>{% for b in x.mais %}<li><span>{{ b.nome }}</span><b>{{ b.f_n }}</b></li>{% empty %}<li class="cinza">Sem empresas</li>{% endfor %}</ol></div>
+    <div class="bloco"><h3>Mais por mil moradores</h3><ol>{% for b in x.mais_mil %}<li><span>{{ b.nome }}</span><b>{{ b.f_mil }}</b></li>{% empty %}<li class="cinza">Sem informação</li>{% endfor %}</ol></div>
+    <div class="bloco"><h3>Menos por mil moradores</h3><ol>{% for b in x.menos_mil %}<li><span>{{ b.nome }}</span><b>{{ b.f_mil }}</b></li>{% empty %}<li class="cinza">Sem informação</li>{% endfor %}</ol></div>
+  </div>
+  <footer class="folha-pe"><span class="folha-pe-txt">Cadastro de CNPJ (Receita Federal), atividade principal da empresa, bairro estimado pelo endereço. Retrato descritivo do bairro inteiro: não avalia ruas ou pontos, não indica onde abrir nem prevê o resultado de um negócio. Listas de “por mil moradores” só com bairros de pelo menos 2.000 moradores.</span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+
+<!-- CIDADE -->
+<section class="folha neg">
+  <header class="folha-cab"><span class="folha-num">{{ forloop.counter }}</span><div><h2>{{ x.descricao }}</h2><p>Porto Alegre{% if x.grupo_nome %} · grupo {{ x.grupo }}: {{ x.grupo_nome }}{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  {% if x.serie %}
+  <div class="neg-kpis">
+    {% for v, r in x.kpis_grupo %}<div class="kpi-bol"><strong>{{ v }}</strong><span>{{ r }}</span></div>{% endfor %}
+  </div>
+  <div class="p1-grade">
+    <div class="bloco"><h3>Empresas ativas do grupo, por ano</h3><p class="leg">Atividade e parecidas, no fim de cada ano (inclui MEI)</p>{{ x.g_est|safe }}</div>
+    <div class="bloco"><h3>Aberturas e encerramentos por ano</h3><p class="leg"><i style="background:#3866ae"></i>aberturas <i style="background:#ac304e"></i>encerramentos{% if ano_parcial %} · {{ ano_parcial }} fica de fora (ano incompleto){% endif %}</p>{{ x.g_fluxo|safe }}</div>
+  </div>
+  {% else %}
+  <p class="nota">Não há série anual do grupo {{ x.grupo }} na base.</p>
+  {% endif %}
+  <div class="bloco leitura"><h3>A leitura</h3>{% for f in x.frases %}<p>{{ f }}</p>{% endfor %}</div>
+  <footer class="folha-pe"><span class="folha-pe-txt">Séries do grupo (3 primeiros dígitos da CNAE): cadastro de CNPJ, RAIS e Novo CAGED. Empregos formais não incluem informais nem MEI. Cadastro de CNPJ é registro administrativo, não pesquisa econômica. <a href="{% url 'metodologia' %}">Metodologia</a></span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+
+<!-- BAIRRO A BAIRRO -->
+{% for f in x.folhas_bairros %}
+<section class="folha neg">
+  <header class="folha-cab"><span class="folha-num">{{ forloop.parentloop.counter }}</span><div><h2>Bairro a bairro</h2><p>{{ x.descricao }}{% if x.folhas_bairros|length > 1 %} · parte {{ forloop.counter }} de {{ x.folhas_bairros|length }}{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <div class="tab-bairros">
+    {% for col in f.colunas %}
+    <table>
+      <thead><tr><th>Bairro</th><th class="n">Empresas</th><th class="n">Por mil</th><th class="n">Parecidas</th><th></th></tr></thead>
+      <tbody>{% for b in col %}<tr><td>{{ b.nome }}</td><td class="n">{{ b.f_n }}</td><td class="n">{{ b.f_mil }}</td><td class="n">{{ b.parecidas }}</td><td class="barra"><i style="width:{{ b.largura }}%"></i></td></tr>{% endfor %}</tbody>
+    </table>
+    {% endfor %}
+  </div>
+  <footer class="folha-pe"><span class="folha-pe-txt">“Empresas”: ativas com esta atividade principal (inclui MEI). “Por mil”: empresas para cada mil moradores, só em bairros com 2.000 moradores ou mais. “Parecidas”: outras atividades do mesmo grupo {{ x.grupo }}. Bairros em ordem alfabética.</span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+{% endfor %}
+{% endfor %}
+</main>
+{% if imprimir %}<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>{% endif %}
+</body>
+</html>

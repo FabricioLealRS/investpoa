@@ -257,6 +257,7 @@ class PerfilUsuario(models.Model):
     boletim_conjuntura = models.BooleanField(default=False, help_text='Boletim de conjuntura por e-mail.')
     email_marketing = models.BooleanField(default=False, help_text='Divulgação de iniciativas, eventos e convites.')
     bairros_boletim = models.ManyToManyField('Bairro', blank=True, related_name='+', help_text='Bairros do boletim: cada um ganha meia página, em quantas páginas forem precisas.')
+    negocios_boletim = models.ManyToManyField('Atividade', blank=True, related_name='+', help_text='Negócios (atividades da CNAE) da visão do negócio no boletim: até cinco.')
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:
