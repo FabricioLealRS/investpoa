@@ -1,10 +1,28 @@
 {% extends 'gestao/base.html' %}
 {% block conteudo %}
-<h1>Boletim de conjuntura</h1><p class="sub">O envio vai só para quem tem conta e marcou o boletim no perfil.</p>
+<h1>Boletim de conjuntura</h1><p class="sub">Um boletim por mês, de janeiro de 2026 em diante, só com os dados daquele mês (CAGED, cadastro de CNPJ, ISS). Você libera os meses; o site mostra só o que estiver publicado. O e-mail vai só para quem tem conta e marcou o boletim no perfil.</p>
 {% if not configurado %}<div class="msg al">O envio de e-mail ainda não está configurado: preencha <code>EMAIL_HOST_USER</code>, <code>EMAIL_HOST_PASSWORD</code> e <code>DEFAULT_FROM_EMAIL</code> (ou <code>BREVO_API_KEY</code>) no <code>.env</code> do servidor.</div>{% endif %}
-<div class="grade"><div class="kpi"><b>{{ destinatarios }}</b><span>Querem receber</span><em>endereços inscritos</em></div><div class="kpi"><b>{{ envios|length }}</b><span>Edições enviadas</span></div></div>
-<div class="cartao"><h2>Edições</h2><table><tr><th>Assunto</th><th>Início</th><th class="n">Destinatários</th><th class="n">Falhas</th><th>Situação</th></tr>
+{% if erro %}<div class="msg al">{{ erro }}</div>{% endif %}
+<div class="grade"><div class="kpi"><b>{{ publicados|length }}</b><span>Publicados</span><em>visíveis no site</em></div><div class="kpi"><b>{{ para_publicar|length }}</b><span>Prontos para publicar</span><em>com dados completos</em></div><div class="kpi"><b>{{ destinatarios }}</b><span>Querem receber</span><em>contas com o boletim marcado</em></div></div>
+
+<div class="cartao"><h2>Publicados</h2>
+<p class="cinza" style="margin-top:0">Se os dados do mês forem atualizados, a edição publicada se refaz sozinha. Nenhum e-mail é reenviado por isso.</p>
+<table><tr><th>Edição</th><th>Publicada em</th><th>Atualizada em</th><th>E-mail</th><th></th></tr>
+{% for l in publicados %}<tr><td><b>{{ l.nome }}</b></td><td>{{ l.pub.publicada_em|date:"d/m/Y" }}</td><td>{{ l.pub.atualizada_em|date:"d/m/Y H:i" }}</td>
+<td>{% if l.envio %}<span class="tag ok">enviado em {{ l.envio.iniciado_em|date:"d/m/Y" }}</span>{% else %}<span class="tag">não enviado</span>{% endif %}</td>
+<td style="white-space:nowrap"><a class="btn s p" href="{% url 'boletim_ver' l.mes %}" target="_blank" rel="noopener">Abrir no site</a>
+<form method="post" action="{% url 'gestao_boletim_excluir' l.mes %}" style="display:inline" onsubmit="return confirm('Excluir o boletim de {{ l.nome }} do site? Quem já recebeu o e-mail continua com ele, mas o link deixa de abrir.')">{% csrf_token %}<button class="btn s p" style="color:#a62638">Excluir</button></form></td></tr>
+{% empty %}<tr><td colspan="5" class="cinza">Nenhum boletim publicado ainda. Veja a prévia de um mês abaixo e publique.</td></tr>{% endfor %}</table></div>
+
+<div class="cartao"><h2>Prontos para publicar</h2>
+<p class="cinza" style="margin-top:0">Meses de 01/2026 em diante em que o CAGED e o cadastro de CNPJ já estão completos. Abra a prévia para ver como o boletim ficará antes de liberar.</p>
+<table><tr><th>Mês</th><th></th></tr>
+{% for l in para_publicar %}<tr><td><b>{{ l.nome }}</b></td><td style="white-space:nowrap"><a class="btn s p" href="{% url 'gestao_boletim_previa' l.mes %}" target="_blank" rel="noopener">Ver como ficará</a>
+<form method="post" action="{% url 'gestao_boletim_publicar' l.mes %}" style="display:inline">{% csrf_token %}<button class="btn p">Publicar</button></form></td></tr>
+{% empty %}<tr><td colspan="2" class="cinza">Nenhum mês novo pronto. Quando o CAGED e o cadastro de CNPJ trouxerem um mês completo, ele aparece aqui.</td></tr>{% endfor %}</table></div>
+
+<div class="cartao"><h2>Envios por e-mail</h2><table><tr><th>Assunto</th><th>Início</th><th class="n">Destinatários</th><th class="n">Falhas</th><th>Situação</th></tr>
 {% for e in envios %}<tr><td>{{ e.assunto }}</td><td>{{ e.iniciado_em|date:"d/m/Y H:i" }}</td><td class="n">{{ e.destinatarios }}</td><td class="n">{{ e.falhas }}</td><td>{% if e.concluido_em %}<span class="tag ok">concluído</span>{% else %}<span class="tag al">em andamento</span>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="5" class="cinza">Nenhum boletim enviado ainda.</td></tr>{% endfor %}</table></div>
-<div class="cartao cinza">Para enviar um teste ou a edição atual, no servidor: <code>manage.py enviar_boletim --teste SEU_EMAIL</code> e <code>manage.py enviar_boletim --enviar</code>.</div>
+<div class="cartao cinza">Para enviar um teste ou um mês publicado, no servidor: <code>manage.py enviar_boletim --mes AAAA-MM --teste SEU_EMAIL</code> e <code>manage.py enviar_boletim --mes AAAA-MM --enviar</code>. Cada mês só é enviado uma vez.</div>
 {% endblock %}

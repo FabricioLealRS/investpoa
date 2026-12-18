@@ -276,6 +276,20 @@ class InscricaoBoletim(models.Model):
         verbose_name_plural = 'inscrições no boletim'
 
 
+class EdicaoBoletim(models.Model):
+    """Uma edição mensal do boletim liberada pela gestão. O conteúdo é refeito sozinho quando os dados do mês são atualizados;
+    o e-mail, não: cada mês é enviado uma única vez (ver BoletimEnvio)."""
+    mes = models.CharField(max_length=7, unique=True, help_text='AAAA-MM do mês a que os dados se referem.')
+    conteudo = models.JSONField(default=dict)
+    publicada_em = models.DateTimeField(auto_now_add=True)
+    atualizada_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-mes']
+        verbose_name = 'edição do boletim'
+        verbose_name_plural = 'edições do boletim'
+
+
 class BoletimEnvio(models.Model):
     """Uma edição do boletim de conjuntura já enviada (a chave junta as edições de CAGED e CNPJ), para não repetir o envio."""
     chave = models.CharField(max_length=80, unique=True)

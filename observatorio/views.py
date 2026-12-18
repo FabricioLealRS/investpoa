@@ -390,21 +390,8 @@ def confirmar_email(request, chave):
 
 
 def _edicoes_boletim():
-    """Edições enviadas (mais recente primeiro) e, se ainda não enviada, a edição atual montada com os dados carregados."""
-    from django.core.cache import cache
-    from . import boletim
-    lista = [(str(e.pk), e.conteudo, e) for e in m.BoletimEnvio.objects.exclude(conteudo={}).filter(concluido_em__isnull=False)]
-    try:
-        atual = cache.get('boletim_atual')
-        if atual is None:
-            atual = boletim.montar()
-            cache.set('boletim_atual', atual, 900)
-        chaves = {e.chave.removeprefix('previa-') for _, _, e in lista}
-        if atual.chave not in chaves:
-            lista.insert(0, ('atual', atual.conteudo(), None))
-    except RuntimeError:
-        pass  # sem dados carregados: só as já enviadas
-    return lista
+    """Edições liberadas pela gestão, a mais recente primeiro: (mês, conteúdo, edição)."""
+    return [(e.mes, e.conteudo, e) for e in m.EdicaoBoletim.objects.all()]
 
 
 def _edicao_boletim(ed):
@@ -417,7 +404,7 @@ def _edicao_boletim(ed):
 
 def _rotulo_edicao(k, c, e):
     from . import boletim
-    return boletim.extenso(c['ref_caged']).capitalize(), ('Prévia' if k == 'atual' else f'Enviada em {e.concluido_em:%d/%m/%Y}')
+    return boletim.extenso(c['ref_caged']).capitalize(), f'Publicado em {e.publicada_em:%d/%m/%Y}'
 
 
 def boletins(request):
@@ -432,7 +419,7 @@ def boletins(request):
     cards = []
     for k, c, e in _edicoes_boletim():
         mes, sub = _rotulo_edicao(k, c, e)
-        cards.append({'id': k, 'mes': mes.split(' de ')[0], 'ano': mes.split(' de ')[1], 'sub': sub, 'previa': k == 'atual'})
+        cards.append({'id': k, 'mes': mes.split(' de ')[0], 'ano': mes.split(' de ')[1], 'sub': sub, 'previa': False})
     escolhidos = [{'codigo': b.codigo, 'nome': b.nome, 'forma': boletim_visual.forma(b.codigo, cor='#ffffff')}
                   for b in perfil_.bairros_boletim.order_by('nome')]
     marcados = {x['codigo'] for x in escolhidos}

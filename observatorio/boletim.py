@@ -59,93 +59,172 @@ class Boletim:
     bairros: dict = None  # resumo de cada bairro (página 2)
     envio_id: int = None
 
+    @property
+    def mes(self):
+        return self.ref_caged
+
+    @classmethod
+    def de_edicao(cls, edicao):
+        """Reconstrói a edição publicada (o que está guardado), para enviar exatamente o que a pessoa vê no site."""
+        c = edicao.conteudo
+        return cls(f'mes:{edicao.mes}', c.get('assunto') or f'Boletim de conjuntura de Porto Alegre · {extenso(edicao.mes)}',
+                   [tuple(x) for x in c['numeros']], c['frases'], c['ref_caged'], c['ref_cnpj'], c.get('cidade'), c.get('bairros'))
+
     def conteudo(self):
         return {'numeros': self.numeros, 'frases': self.frases, 'ref_caged': self.ref_caged, 'ref_cnpj': self.ref_cnpj,
                 'cidade': self.cidade, 'bairros': self.bairros}
+
+
+INICIO = '2026-01'   # o primeiro boletim é o de janeiro de 2026
 
 
 def edicoes():
     return {e.fonte: e for e in m.EdicaoDados.objects.filter(fonte__in=['caged', 'cnpj'])}
 
 
-def montar():
+def _reais(v):
+    return 'R$ ' + f'{v:,.0f}'.replace(',', '.')
+
+
+def meses_disponiveis(E=None, T=None):
+    """Meses (de 01/2026 em diante) com o CAGED e o cadastro de CNPJ já completos. O último mês do cadastro vem incompleto e fica de fora."""
+    E = E or payloads.dados_emprego()
+    T = T or payloads.dados_territorial()
+    caged = {x[0] for x in E['caged']['meses']}
+    cadastro = set(((T.get('mensal') or {}).get('meses') or [])[:-1])
+    return sorted(x for x in caged & cadastro if x >= INICIO)
+
+
+def montar(mes=None):
+    """Monta a edição de um mês (o mais recente disponível, se não for dito) só com o que é daquele mês: CAGED, cadastro de CNPJ e ISS."""
     ed = edicoes()
     if 'caged' not in ed or 'cnpj' not in ed:
         raise RuntimeError('Faltam as edições do CAGED e/ou do CNPJ carregadas.')
     E, T = payloads.dados_emprego(), payloads.dados_territorial()
+    disponiveis = meses_disponiveis(E, T)
+    if not disponiveis:
+        raise RuntimeError(f'Ainda não há mês completo de {extenso(INICIO)} em diante.')
+    mes = mes or disponiveis[-1]
+    if mes not in disponiveis:
+        raise RuntimeError(f'O mês {mes} não tem dados completos.')
     meses = E['caged']['meses']
-    if not meses:
-        raise RuntimeError('Sem meses de CAGED.')
+    nomes = [x[0] for x in meses]
+    u = nomes.index(mes)
     saldo_mes = [a - d for _, a, d in meses]
-    u = len(meses) - 1
     s12, s12ant = soma(saldo_mes, u, 12), soma(saldo_mes, u - 12, 12)
     adm12, des12 = soma([x[1] for x in meses], u, 12), soma([x[2] for x in meses], u, 12)
     estoque = (E.get('vinculos_ativos') or 0) - (E.get('vinculos_publicos') or 0)
     M = T.get('mensal') or {}
     mm = M.get('meses') or []
-    um = len(mm) - 2  # o mês da edição do cadastro costuma vir incompleto
+    um = mm.index(mes)
     g = lambda k, fim: soma(M[k], fim, 12) if M.get(k) else None
+    ab_mes, enc_mes = M['ab'][um], M['sai_enc'][um]
     ab12, ab12ant = g('ab', um), g('ab', um - 12)
     enc12, enc12ant, adm_saidas = g('sai_enc', um), g('sai_enc', um - 12), g('sai_adm', um)
+    iss = _iss_mensal()
+    iss_mes = iss.get(mes)
+    ultimo_caged = mes == nomes[-1]   # o saldo por setor só existe para os 12 meses mais recentes do CAGED
 
-    setores = sorted(([x[1], x[2] - x[3]] for x in E['caged']['setores_12m']), key=lambda x: -x[1])
-    ref = meses[u][0]
-    numeros = [(sinal(s12), f'saldo de empregos com carteira em 12 meses até {extenso(ref)}'),
-               (num(ab12), f'empresas abertas em 12 meses até {extenso(mm[um])}' if mm and um >= 0 else 'empresas abertas em 12 meses'),
-               (num(enc12), 'encerramentos pedidos pelas empresas em 12 meses'),
-               (sinal(saldo_mes[u]), f'saldo de empregos em {extenso(ref)}')]
+    numeros = [(sinal(saldo_mes[u]), f'saldo de empregos com carteira em {extenso(mes)}'),
+               (sinal(s12), f'saldo de empregos em 12 meses até {extenso(mes)}'),
+               (num(ab_mes), f'empresas abertas em {extenso(mes)} (inclui MEI)'),
+               (num(enc_mes), f'encerramentos pedidos pelas empresas em {extenso(mes)}')]
     frases = []
+    f = (f'Em {extenso(mes)}, Porto Alegre {"criou" if saldo_mes[u] >= 0 else "perdeu"} {num(abs(saldo_mes[u]))} empregos com carteira '
+         f'({num(meses[u][1])} admissões e {num(meses[u][2])} desligamentos)')
+    if u >= 12:
+        f += f'; em {extenso(nomes[u - 12])} o saldo foi {sinal(saldo_mes[u - 12])}.'
+    else:
+        f += '.'
+    frases.append(f)
     if s12 is not None:
-        f = (f'Nos 12 meses até {extenso(ref)}, Porto Alegre {"criou" if s12 >= 0 else "perdeu"} {num(abs(s12))} empregos com carteira '
+        f = (f'Nos 12 meses até {extenso(mes)}, o saldo foi de {sinal(s12)} empregos '
              f'({num(adm12)} admissões e {num(des12)} desligamentos)')
         f += f', {"acima" if s12 >= s12ant else "abaixo"} do saldo dos 12 meses anteriores ({sinal(s12ant)}).' if s12ant is not None else '.'
         frases.append(f)
         if estoque:
             frases.append(f'Isso equivale a {pct(100 * s12 / estoque)} do emprego privado formal da cidade (RAIS {E.get("ano_rais")}).')
-    if len(setores) >= 2:
+    setores = sorted(([x[1], x[2] - x[3]] for x in E['caged']['setores_12m']), key=lambda x: -x[1])
+    if ultimo_caged and len(setores) >= 2:
         pos = [x for x in setores if x[1] > 0][:2]
         neg = [x for x in setores if x[1] < 0][-2:][::-1]
         if pos:
             frases.append('Quem mais contratou: ' + ' e '.join(f'{x[0].lower()} ({sinal(x[1])})' for x in pos) + '.')
         if neg:
             frases.append('Quem mais cortou: ' + ' e '.join(f'{x[0].lower()} ({sinal(x[1])})' for x in neg) + '.')
-    if ab12 is not None and mm and um >= 0:
+    f = f'No cadastro de CNPJ, {num(ab_mes)} empresas abriram em {extenso(mes)} e {num(enc_mes)} pediram baixa'
+    if ab12 is not None:
         v = variacao(ab12, ab12ant)
-        f = f'Abriram {num(ab12)} empresas nos 12 meses até {extenso(mm[um])}'
+        f += f'. Nos 12 meses até o mês, foram {num(ab12)} aberturas'
         if v is not None:
             f += f', {pct(abs(v))} {"a mais" if v >= 0 else "a menos"} que nos 12 meses anteriores'
-        f += '.'
-        frases.append(f)
+    frases.append(f + '.')
     if enc12 is not None and enc12ant is not None:
         ve = variacao(enc12, enc12ant)
-        frases.append(f'Os encerramentos pedidos pelas próprias empresas somaram {num(enc12)}'
-                      + (f' ({"+" if ve >= 0 else "−"}{pct(abs(ve))} em 12 meses)' if ve is not None else '')
+        frases.append(f'Os encerramentos pedidos pelas próprias empresas somaram {num(enc12)} em 12 meses'
+                      + (f' ({"+" if ve >= 0 else "−"}{pct(abs(ve))} frente aos 12 meses anteriores)' if ve is not None else '')
                       + f'. As saídas administrativas da Receita, que limpam o cadastro de empresas já paradas, foram {num(adm_saidas)}.')
-    chave = f'caged:{ed["caged"].referencia}|cnpj:{ed["cnpj"].referencia}'
+    if iss_mes is not None:
+        frase = f'A arrecadação de ISS de Porto Alegre em {extenso(mes)} foi de {_reais(iss_mes)}'
+        i12 = soma([iss.get(x) for x in sorted(iss)], sorted(iss).index(mes), 12) if mes in iss else None
+        frases.append(frase + (f', e {_reais(i12)} nos 12 meses até o mês.' if i12 is not None else '.'))
     cidade = {
-        'caged': [[x[0], x[1], x[2]] for x in meses[-36:]],
-        'empresas': {'meses': mm[:um + 1][-24:], 'ab': M['ab'][:um + 1][-24:], 'enc': M['sai_enc'][:um + 1][-24:]} if mm and um >= 0 else None,
-        'setores': [[nome, saldo] for nome, saldo in setores],
-        'estoque': estoque, 'ano_rais': E.get('ano_rais'),
+        'caged': [[x[0], x[1], x[2]] for x in meses[:u + 1][-36:]],
+        'empresas': {'meses': mm[:um + 1][-24:], 'ab': M['ab'][:um + 1][-24:], 'enc': M['sai_enc'][:um + 1][-24:]},
+        'setores': [[nome, saldo] for nome, saldo in setores] if ultimo_caged else [],
+        'estoque': estoque, 'ano_rais': E.get('ano_rais'), 'iss_mes': iss_mes,
     }
-    return Boletim(chave, f'Boletim de conjuntura de Porto Alegre · {extenso(ref)}', numeros, frases,
-                   ed['caged'].referencia, ed['cnpj'].referencia, cidade, _bairros(ed['cnpj'].referencia))
+    return Boletim(f'mes:{mes}', f'Boletim de conjuntura de Porto Alegre · {extenso(mes)}', numeros, frases,
+                   mes, mes, cidade, _bairros(ed['cnpj'].referencia, M, um))
 
 
-def _bairros(ref_cnpj):
+def conteudo_publicavel(b):
+    return {**b.conteudo(), 'mes': b.mes, 'assunto': b.assunto}
+
+
+def atualizar_publicadas():
+    """Refaz as edições já publicadas com os dados mais recentes (a página muda, mas nenhum e-mail é reenviado). Devolve os meses atualizados."""
+    feitas = []
+    for e in m.EdicaoBoletim.objects.all():
+        try:
+            e.conteudo = conteudo_publicavel(montar(e.mes))
+        except RuntimeError:
+            continue   # sem dados completos agora: fica como estava
+        e.save(update_fields=['conteudo', 'atualizada_em'])
+        feitas.append(e.mes)
+    return feitas
+
+
+def _iss_mensal():
+    """ISS arrecadado em cada mês (R$), se a fonte estiver carregada."""
+    from . import indicadores_iss
+    try:
+        dados = indicadores_iss.para_pagina('conjuntura')
+    except Exception:
+        return {}
+    return {linha[0]: linha[1] for linha in (dados or {}).get('serie', []) if linha[1] is not None}
+
+
+def _bairros(ref_cnpj, M=None, um=None):
     """Resumo de cada bairro para a página 2 (guardado na edição, para a página não mudar depois)."""
     secoes = {s.letra: s.nome for s in m.Secao.objects.all()}
     ano_parcial = int(ref_cnpj[:4]) if int(ref_cnpj[5:7]) < 12 else None
     emprego = {}
     for e in m.EmpregoBairro.objects.order_by('ano'):
         emprego[e.bairro_id] = e
+    mensal = (M or {}).get('bairros')
     out = {}
     for b in m.Bairro.objects.prefetch_related('serie'):
         serie = [[s.ano, s.ativas, s.aberturas, s.saidas] for s in b.serie.all()]
         em = emprego.get(b.id)
         top = sorted((b.secoes or {}).items(), key=lambda kv: -kv[1])[:5]
+        # Aberturas dos 12 meses até o mês da edição: só com a série mensal por bairro; sem ela, o número seria de outra data.
+        ab12 = None
+        if mensal is not None and um is not None:
+            x = mensal.get(b.codigo)
+            ab12 = (soma(x['ab'], um, 12) if x else 0)
         out[b.codigo] = {
-            'nome': b.nome, 'ativas': b.ativas, 'aberturas_12m': b.aberturas_12m, 'populacao': b.populacao, 'renda': b.renda_media,
+            'nome': b.nome, 'ativas': b.ativas, 'aberturas_12m': ab12, 'populacao': b.populacao, 'renda': b.renda_media,
             'idade': round(b.idade_media_empresas, 1) if b.idade_media_empresas is not None else None,
             'vinculos': em.vinculos if em else None, 'rem': em.remuneracao_media if em else None,
             'serie': serie, 'ano_parcial': ano_parcial, 'setores': [[secoes.get(k, k), v] for k, v in top],
@@ -201,7 +280,7 @@ def bairros_do(usuario):
 
 
 def url_edicao(b):
-    return base_url() + (reverse('boletim_ver', args=[b.envio_id]) if b.envio_id else reverse('boletins'))
+    return base_url() + reverse('boletim_ver', args=[b.mes])
 
 
 def _cor_numero(v):

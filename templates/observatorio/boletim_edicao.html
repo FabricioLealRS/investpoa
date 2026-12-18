@@ -14,8 +14,10 @@
 <body class="pagina boletim-pagina">
 {% if not pdf %}{% include 'observatorio/_topo.html' with pagina='boletim' %}{% endif %}
 <div class="bol-barra simples">
-  <a href="{% url 'boletins' %}">← Todos os boletins</a>
-  <span class="bol-acoes"><a class="bot" href="{% url 'boletim_pdf' edicao %}" target="_blank" rel="noopener">Abrir em PDF</a><button type="button" onclick="window.print()">Imprimir</button></span>
+  {% if previa %}<a href="{% url 'gestao_boletim' %}">← Voltar à gestão</a>
+  <span class="bol-acoes"><strong>Prévia: ainda não publicada. Assim o boletim aparecerá no site.</strong> <button type="button" onclick="window.print()">Imprimir</button></span>
+  {% else %}<a href="{% url 'boletins' %}">← Todos os boletins</a>
+  <span class="bol-acoes"><a class="bot" href="{% url 'boletim_pdf' edicao %}" target="_blank" rel="noopener">Abrir em PDF</a><button type="button" onclick="window.print()">Imprimir</button></span>{% endif %}
 </div>
 
 <main class="bol">
@@ -43,7 +45,7 @@
 
 <!-- PÁGINA 1: PORTO ALEGRE -->
 <section class="folha p1">
-  <header class="folha-cab"><span class="folha-num">1</span><div><h2>Porto Alegre</h2><p>Empregos e empresas até {{ c.ref_caged }} (CAGED) e {{ c.ref_cnpj }} (CNPJ)</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <header class="folha-cab"><span class="folha-num">1</span><div><h2>Porto Alegre</h2><p>Empregos e empresas de {{ c.ref_caged|slice:"5:7" }}/{{ c.ref_caged|slice:":4" }} (CAGED e cadastro de CNPJ)</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
   <div class="kpis-bol">
     {% for x in c.numeros %}<div class="kpi-bol k{{ forloop.counter }}"><strong>{{ x.0 }}</strong><span>{{ x.1 }}</span></div>{% endfor %}
   </div>

@@ -186,9 +186,57 @@ def usuario_alternar(request, pk):
 @gestor
 def boletim(request):
     from . import boletim as bol
-    envios = m.BoletimEnvio.objects.all()[:12]
-    return _pagina(request, 'boletim', 'boletim', envios=envios, destinatarios=len(bol.destinatarios()),
-                   configurado=__import__('observatorio.envio', fromlist=['x']).configurado())
+    from . import envio
+    publicadas = {e.mes: e for e in m.EdicaoBoletim.objects.all()}
+    enviadas = {x.chave.removeprefix('mes:'): x for x in m.BoletimEnvio.objects.filter(chave__startswith='mes:', concluido_em__isnull=False)}
+    try:
+        disponiveis = bol.meses_disponiveis()
+        erro = '' if disponiveis else f'Ainda não há mês completo de {bol.extenso(bol.INICIO)} em diante.'
+    except Exception as e:
+        disponiveis, erro = [], f'Os dados ainda não foram carregados ({type(e).__name__}).'
+    def linha(mes):
+        return {'mes': mes, 'nome': bol.extenso(mes).capitalize(), 'pub': publicadas.get(mes), 'envio': enviadas.get(mes)}
+    para_publicar = [linha(x) for x in reversed(disponiveis) if x not in publicadas]
+    publicados = [linha(x) for x in sorted(publicadas, reverse=True)]
+    return _pagina(request, 'boletim', 'boletim', para_publicar=para_publicar, publicados=publicados, erro=erro,
+                   envios=m.BoletimEnvio.objects.all()[:12], destinatarios=len(bol.destinatarios()), configurado=envio.configurado())
+
+
+@gestor
+def boletim_previa(request, mes):
+    """Como a edição ficará para quem a abrir: monta com os dados de agora, sem publicar nada."""
+    from . import boletim as bol
+    try:
+        b = bol.montar(mes)
+    except RuntimeError as e:
+        messages.error(request, str(e))
+        return redirect('gestao_boletim')
+    ctx = bol.contexto(b.conteudo(), bol.bairros_do(request.user))
+    ctx.update(edicao=mes, previa=True)
+    return render(request, 'observatorio/boletim_edicao.html', ctx)
+
+
+@gestor
+@require_POST
+def boletim_publicar(request, mes):
+    from . import boletim as bol
+    try:
+        b = bol.montar(mes)
+    except RuntimeError as e:
+        messages.error(request, str(e))
+        return redirect('gestao_boletim')
+    m.EdicaoBoletim.objects.update_or_create(mes=mes, defaults={'conteudo': bol.conteudo_publicavel(b)})
+    messages.success(request, f'Boletim de {bol.extenso(mes)} publicado. Ele se atualiza sozinho quando os dados do mês mudarem; nenhum e-mail é enviado por isso.')
+    return redirect('gestao_boletim')
+
+
+@gestor
+@require_POST
+def boletim_excluir(request, mes):
+    from . import boletim as bol
+    apagadas, _ = m.EdicaoBoletim.objects.filter(mes=mes).delete()
+    messages.success(request, f'Boletim de {bol.extenso(mes)} excluído do site.') if apagadas else messages.error(request, 'Essa edição não está publicada.')
+    return redirect('gestao_boletim')
 
 
 @gestor

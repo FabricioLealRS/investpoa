@@ -159,6 +159,17 @@ def verificar_atualizacoes():
     return [f for f in EXECUTORES if getattr(cfg, f'auto_{f}') and enfileirar(f, 'automática')]
 
 
+def _atualizar_boletins(out):
+    """Dados novos: as edições publicadas do boletim se refazem sozinhas. Não envia e-mail."""
+    from . import boletim
+    try:
+        meses = boletim.atualizar_publicadas()
+        if meses:
+            out.write(f'Boletim: edições publicadas atualizadas ({", ".join(meses)}); nenhum e-mail reenviado.\n')
+    except Exception as erro:  # a atualização dos dados não falha por causa do boletim
+        out.write(f'Boletim: não foi possível atualizar as edições publicadas ({type(erro).__name__}).\n')
+
+
 @shared_task
 def executar(execucao_id):
     na_fila = m.ExecucaoDados.objects.filter(pk=execucao_id, status='fila')
@@ -177,6 +188,7 @@ def executar(execucao_id):
         e.status, e.resumo = _cnpj(out, forcar=True) if e.reprocessar and e.fonte == 'cnpj' else EXECUTORES[e.fonte](out)
         if e.status == 'ok':
             cache.clear()
+            _atualizar_boletins(out)
     except Exception as erro:
         e.status, e.resumo = 'erro', f'{type(erro).__name__}: {erro}'[:300]
         out.write('\n' + traceback.format_exc())

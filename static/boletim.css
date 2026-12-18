@@ -52,7 +52,8 @@
 .kpi-bol { border-radius: 3mm; padding: 3mm 3.5mm; background: #e6effe; border-top: 1.2mm solid #0027a2; }
 .kpi-bol strong { display: block; font: 800 20pt/1.05 Arial, sans-serif; letter-spacing: -.03em; color: #0027a2; }
 .kpi-bol span { display: block; margin-top: 1mm; font-size: 7.5pt; line-height: 1.25; color: #50607a; }
-.kpi-bol.k3 { border-top-color: #ac304e; } .kpi-bol.k3 strong { color: #ac304e; }
+.kpi-bol.k3 { border-top-color: #237d69; } .kpi-bol.k3 strong { color: #237d69; }
+.kpi-bol.k4 { border-top-color: #ac304e; } .kpi-bol.k4 strong { color: #ac304e; }
 .kpi-bol.k2 { border-top-color: #3866ae; }
 .p1-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
 .bloco { border: 1px solid #e2e8f4; border-radius: 3mm; padding: 3mm 3.5mm; min-width: 0; }
