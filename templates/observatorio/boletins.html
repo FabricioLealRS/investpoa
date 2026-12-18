@@ -28,14 +28,14 @@
       {% if salvo %}<p class="escolha-ok" role="status">✓ Bairros salvos</p>{% endif %}
     </div>
     <form method="post" action="{% url 'boletim_bairros' %}" id="form-bairros" class="escolha-lista" autocomplete="off">{% csrf_token %}
-      <ul class="chips">
+      <ul class="bairros-escolhidos">
         {% for s in escolhidos %}
-        <li class="chip"><input type="hidden" name="b" value="{{ s.codigo }}"><span class="chip-forma">{{ s.forma|safe }}</span><b>{{ s.nome }}</b><button type="button" class="chip-x" aria-label="Tirar o bairro {{ s.nome }}">×</button></li>
+        <li class="bairro-chip"><input type="hidden" name="b" value="{{ s.codigo }}"><span class="bairro-forma">{{ s.forma|safe }}</span><span class="bairro-nome">{{ s.nome }}</span><button type="button" class="bairro-x" aria-label="Tirar o bairro {{ s.nome }}">×</button></li>
         {% empty %}
-        <li class="chips-vazio">Nenhum bairro escolhido ainda.</li>
+        <li class="bairros-vazio">Nenhum bairro escolhido ainda.</li>
         {% endfor %}
       </ul>
-      <div class="chip-novo">
+      <div class="bairro-novo">
         <label for="bairro-novo">Adicionar bairro</label>
         <input type="text" id="bairro-novo" list="lista-bairros" placeholder="Digite o nome do bairro…">
         <small class="slot-aviso" hidden>Escolha um bairro da lista.</small>
@@ -118,8 +118,8 @@
   }
   inp.addEventListener('change', adicionar);
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } });
-  form.querySelectorAll('.chip-x').forEach(function (b) {
-    b.addEventListener('click', function () { b.closest('.chip').querySelector('input').remove(); form.submit(); });
+  form.querySelectorAll('.bairro-x').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('.bairro-chip').querySelector('input').remove(); form.submit(); });
   });
 })();
 </script>
