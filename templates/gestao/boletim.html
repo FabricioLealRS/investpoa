@@ -11,6 +11,8 @@
 {% for l in publicados %}<tr><td><b>{{ l.nome }}</b></td><td>{{ l.pub.publicada_em|date:"d/m/Y" }}</td><td>{{ l.pub.atualizada_em|date:"d/m/Y H:i" }}</td>
 <td>{% if l.envio %}<span class="tag ok">enviado em {{ l.envio.iniciado_em|date:"d/m/Y" }}</span>{% else %}<span class="tag">não enviado</span>{% endif %}</td>
 <td style="white-space:nowrap"><a class="btn s p" href="{% url 'boletim_ver' l.mes %}" target="_blank" rel="noopener">Abrir no site</a>
+<form method="post" action="{% url 'gestao_boletim_teste' l.mes %}" style="display:inline">{% csrf_token %}<button class="btn s p">Enviar teste para mim</button></form>
+{% if not l.envio %}<form method="post" action="{% url 'gestao_boletim_enviar' l.mes %}" style="display:inline" onsubmit="return confirm('Enviar o boletim de {{ l.nome }} por e-mail para {{ destinatarios }} pessoa(s)? Cada mês só pode ser enviado uma vez.')">{% csrf_token %}<button class="btn p">Enviar por e-mail</button></form>{% endif %}
 <form method="post" action="{% url 'gestao_boletim_excluir' l.mes %}" style="display:inline" onsubmit="return confirm('Excluir o boletim de {{ l.nome }} do site? Quem já recebeu o e-mail continua com ele, mas o link deixa de abrir.')">{% csrf_token %}<button class="btn s p" style="color:#a62638">Excluir</button></form></td></tr>
 {% empty %}<tr><td colspan="5" class="cinza">Nenhum boletim publicado ainda. Veja a prévia de um mês abaixo e publique.</td></tr>{% endfor %}</table></div>
 
@@ -24,5 +26,5 @@
 <div class="cartao"><h2>Envios por e-mail</h2><table><tr><th>Assunto</th><th>Início</th><th class="n">Destinatários</th><th class="n">Falhas</th><th>Situação</th></tr>
 {% for e in envios %}<tr><td>{{ e.assunto }}</td><td>{{ e.iniciado_em|date:"d/m/Y H:i" }}</td><td class="n">{{ e.destinatarios }}</td><td class="n">{{ e.falhas }}</td><td>{% if e.concluido_em %}<span class="tag ok">concluído</span>{% else %}<span class="tag al">em andamento</span>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="5" class="cinza">Nenhum boletim enviado ainda.</td></tr>{% endfor %}</table></div>
-<div class="cartao cinza">Para enviar um teste ou um mês publicado, no servidor: <code>manage.py enviar_boletim --mes AAAA-MM --teste SEU_EMAIL</code> e <code>manage.py enviar_boletim --mes AAAA-MM --enviar</code>. Cada mês só é enviado uma vez.</div>
+<div class="cartao cinza">Também dá para enviar pelo servidor: <code>manage.py enviar_boletim --mes AAAA-MM --teste SEU_EMAIL</code> ou <code>--enviar</code>. Cada mês só é enviado uma vez.</div>
 {% endblock %}

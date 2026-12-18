@@ -123,7 +123,7 @@ def montar(mes=None):
     enc12, enc12ant, adm_saidas = g('sai_enc', um), g('sai_enc', um - 12), g('sai_adm', um)
     iss = _iss_mensal()
     iss_mes = iss.get(mes)
-    ultimo_caged = mes == nomes[-1]   # o saldo por setor só existe para os 12 meses mais recentes do CAGED
+    setores = _setores_ate(E, mes, nomes)
 
     numeros = [(sinal(saldo_mes[u]), f'saldo de empregos com carteira em {extenso(mes)}'),
                (sinal(s12), f'saldo de empregos em 12 meses até {extenso(mes)}'),
@@ -144,8 +144,7 @@ def montar(mes=None):
         frases.append(f)
         if estoque:
             frases.append(f'Isso equivale a {pct(100 * s12 / estoque)} do emprego privado formal da cidade (RAIS {E.get("ano_rais")}).')
-    setores = sorted(([x[1], x[2] - x[3]] for x in E['caged']['setores_12m']), key=lambda x: -x[1])
-    if ultimo_caged and len(setores) >= 2:
+    if len(setores) >= 2:
         pos = [x for x in setores if x[1] > 0][:2]
         neg = [x for x in setores if x[1] < 0][-2:][::-1]
         if pos:
@@ -171,11 +170,28 @@ def montar(mes=None):
     cidade = {
         'caged': [[x[0], x[1], x[2]] for x in meses[:u + 1][-36:]],
         'empresas': {'meses': mm[:um + 1][-24:], 'ab': M['ab'][:um + 1][-24:], 'enc': M['sai_enc'][:um + 1][-24:]},
-        'setores': [[nome, saldo] for nome, saldo in setores] if ultimo_caged else [],
+        'setores': [[nome, saldo] for nome, saldo in setores],
         'estoque': estoque, 'ano_rais': E.get('ano_rais'), 'iss_mes': iss_mes,
     }
     return Boletim(f'mes:{mes}', f'Boletim de conjuntura de Porto Alegre · {extenso(mes)}', numeros, frases,
                    mes, mes, cidade, _bairros(ed['cnpj'].referencia, M, um))
+
+
+def _setores_ate(E, mes, nomes):
+    """Saldo de empregos por setor nos 12 meses até `mes`: [[nome, saldo]], do maior para o menor. Vazio se a série mensal por setor não estiver carregada."""
+    mensal = E['caged'].get('setores_mensal')
+    u = nomes.index(mes)
+    if mensal and u >= 11:
+        janela = nomes[u - 11:u + 1]
+        letras = {x[0]: x[1] for x in E['caged']['setores_12m']}
+        saldos = []
+        for letra, serie in mensal.items():
+            if letra in letras and all(x in serie for x in janela):
+                saldos.append([letras[letra], sum(serie[x][0] - serie[x][1] for x in janela)])
+        return sorted(saldos, key=lambda x: -x[1])
+    if mes == nomes[-1]:   # carga antiga: só os 12 meses mais recentes
+        return sorted(([x[1], x[2] - x[3]] for x in E['caged']['setores_12m']), key=lambda x: -x[1])
+    return []
 
 
 def conteudo_publicavel(b):
@@ -351,6 +367,32 @@ def destinatarios():
     for p in perfis.select_related('usuario').order_by('pk'):
         enderecos.setdefault(p.usuario.email.lower(), p.usuario)
     return list(enderecos.values())
+
+
+def enviar_edicao(edicao, reenviar=False, aviso=None):
+    """Envia a edição publicada a todos os destinatários. Cada mês é enviado uma só vez (a não ser com reenviar=True).
+    Devolve (envio, enviado): enviado é False se o mês já tinha sido enviado."""
+    import time
+
+    from django.utils import timezone
+    b = Boletim.de_edicao(edicao)
+    envio, novo = m.BoletimEnvio.objects.get_or_create(chave=b.chave, defaults={'assunto': b.assunto})
+    if not novo and not reenviar:
+        return envio, False
+    b.envio_id = envio.pk
+    ok = falhas = 0
+    for u in destinatarios():
+        try:
+            enviar_um(b, u)
+            ok += 1
+        except Exception as e:  # um endereço ruim não derruba o lote
+            falhas += 1
+            if aviso:
+                aviso(f'Falhou para o destinatário {type(u).__name__} #{u.pk}: {type(e).__name__}')
+        time.sleep(0.1)
+    envio.destinatarios, envio.falhas, envio.concluido_em = ok, falhas, timezone.now()
+    envio.save()
+    return envio, True
 
 
 def enviar_um(b, usuario, email=None, remetente=None):

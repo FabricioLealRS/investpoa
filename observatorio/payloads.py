@@ -97,6 +97,7 @@ def dados_emprego():
             'meses': [[x.mes, x.admissoes, x.desligamentos] for x in m.MovimentoCaged.objects.all()],
             'setores_12m': [[s.secao.letra, s.secao.nome, s.caged_admissoes_12m, s.caged_desligamentos_12m]
                             for s in setores if s.caged_admissoes_12m is not None],
+            'setores_mensal': cs.get('setores_mensal'),
         },
         'bairros': bairros,
         # Massa salarial mensal (RAIS): por seção na cidade e, por bairro, estimada por seção.

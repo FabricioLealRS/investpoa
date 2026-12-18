@@ -2,7 +2,7 @@
 
 Os 7z mensais são lidos em fluxo, sem descompactar em disco, guardando só o município 431490. MOV e FOR (declarações fora do prazo) somam; EXC (exclusões)
 retira a movimentação original. Meses com poucos registros (início incompleto da série) ficam de fora. O saldo conta movimentações, não estoque de empregos.
-Também guarda, nos últimos 12 meses, admissões e desligamentos por grupo da CNAE e o salário mediano de admissão (cidade, seção e grupo;
+Guarda também admissões e desligamentos por seção em todos os meses (setores_mensal). Também guarda, nos últimos 12 meses, admissões e desligamentos por grupo da CNAE e o salário mediano de admissão (cidade, seção e grupo;
 sem trabalho intermitente; mediana só com 30 admissões ou mais). Nos mesmos 12 meses, admissões, desligamentos e salário mediano de admissão
 por ocupação (CBO 2002) de Porto Alegre. Para a conjuntura comparada, soma também o saldo mensal do RS e do Brasil (o arquivo é nacional).
 Só totais são gravados. Uso: carregar_caged (ou atualizar_caged, que também regrava os arquivos de dados)"""
@@ -56,6 +56,11 @@ class Command(BaseCommand):
                 setores[secao][0 if saldo == 1 else 1] += n
                 if grupo.isdigit():
                     grupos[grupo][0 if saldo == 1 else 1] += n
+        # Admissões e desligamentos por seção em cada mês (para o boletim de qualquer mês, não só o mais recente).
+        setores_mensal = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+        for (mes, secao, grupo, saldo), n in total.items():
+            if mes in meses:
+                setores_mensal[secao][f'{mes[:4]}-{mes[4:]}'][0 if saldo == 1 else 1] += n
         sal_secao, sal_grupo, sal_cidade = defaultdict(list), defaultdict(list), []
         for (mes, secao, grupo), v in salarios.items():
             if mes in ultimos:
@@ -67,7 +72,8 @@ class Command(BaseCommand):
             'inicio': f'{meses[-12][:4]}-{meses[-12][4:]}' if len(meses) >= 12 else None, 'fim': f'{meses[-1][:4]}-{meses[-1][4:]}' if meses else None,
             'salario_admissao_cidade': mediana(sal_cidade),
             'salario_admissao_secao': {k: mediana(v) for k, v in sal_secao.items() if mediana(v) is not None},
-            'grupos': {g: [adm, des, mediana(sal_grupo.get(g, []))] for g, (adm, des) in grupos.items()}}})
+            'grupos': {g: [adm, des, mediana(sal_grupo.get(g, []))] for g, (adm, des) in grupos.items()},
+            'setores_mensal': {s: dict(v) for s, v in setores_mensal.items()}}})
         # Ocupações (CBO 2002) que mais contrataram nos últimos 12 meses em Porto Alegre.
         cbo = defaultdict(lambda: [0, 0])
         for (mes, ocup, saldo), n in extra.get('cbo', {}).items():

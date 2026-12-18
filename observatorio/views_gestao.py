@@ -232,6 +232,46 @@ def boletim_publicar(request, mes):
 
 @gestor
 @require_POST
+def boletim_teste(request, mes):
+    """Manda a edição publicada só para o e-mail de quem está na gestão, para conferir como chega."""
+    from . import boletim as bol
+    from . import envio
+    edicao = m.EdicaoBoletim.objects.filter(mes=mes).first()
+    if edicao is None:
+        messages.error(request, 'Publique o mês antes de enviar.')
+    elif not request.user.email:
+        messages.error(request, 'Sua conta de gestão não tem e-mail.')
+    elif not envio.configurado():
+        messages.error(request, 'O envio de e-mail ainda não está configurado no servidor.')
+    else:
+        try:
+            bol.enviar_um(bol.Boletim.de_edicao(edicao), request.user, email=request.user.email)
+            messages.success(request, f'Teste de {bol.extenso(mes)} enviado para {request.user.email}. Nada foi registrado como envio.')
+        except Exception as e:
+            messages.error(request, f'Não foi possível enviar o teste: {type(e).__name__}.')
+    return redirect('gestao_boletim')
+
+
+@gestor
+@require_POST
+def boletim_enviar(request, mes):
+    """Envia a edição publicada a todos que têm o boletim marcado. Cada mês só uma vez."""
+    from . import boletim as bol
+    from . import envio
+    if not m.EdicaoBoletim.objects.filter(mes=mes).exists():
+        messages.error(request, 'Publique o mês antes de enviar.')
+    elif not envio.configurado():
+        messages.error(request, 'O envio de e-mail ainda não está configurado no servidor.')
+    elif m.BoletimEnvio.objects.filter(chave=f'mes:{mes}').exists():
+        messages.error(request, f'O boletim de {bol.extenso(mes)} já foi enviado: cada mês só sai uma vez.')
+    else:
+        tarefas.enviar_boletim_edicao.delay(mes)
+        messages.success(request, f'Envio do boletim de {bol.extenso(mes)} iniciado. O andamento aparece em "Envios por e-mail".')
+    return redirect('gestao_boletim')
+
+
+@gestor
+@require_POST
 def boletim_excluir(request, mes):
     from . import boletim as bol
     apagadas, _ = m.EdicaoBoletim.objects.filter(mes=mes).delete()
@@ -260,7 +300,7 @@ def dados(request):
 def atualizar_agora(request, fonte):
     if fonte not in tarefas.FONTES:
         return redirect('gestao_dados')
-    reprocessar = fonte == 'cnpj' and request.POST.get('reprocessar') == '1'
+    reprocessar = fonte in tarefas.REPROCESSAVEIS and request.POST.get('reprocessar') == '1'
     e = tarefas.enfileirar(fonte, request.user.email or request.user.username, reprocessar=reprocessar)
     messages.success(request, f'{"Reprocessamento" if reprocessar else "Atualização"} de {tarefas.FONTES[fonte][0]} pedido; o andamento aparece abaixo.') if e else \
         messages.error(request, f'{tarefas.FONTES[fonte][0]} já está na fila ou rodando.')

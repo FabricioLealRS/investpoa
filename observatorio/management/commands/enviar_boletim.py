@@ -5,13 +5,11 @@ Só envia edições que a gestão publicou. Sem opções gera a prévia em var/b
   --teste EMAIL   envia ao endereço indicado (com a conta de gestão como modelo), sem registrar envio
   --enviar        envia a todos que aceitaram; registra o envio e nunca repete o mesmo mês
   --reenviar      com --enviar: ignora o registro do mês já enviado"""
-import time
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
 
 from observatorio import boletim as bol
 from observatorio import models as m
@@ -45,21 +43,8 @@ class Command(BaseCommand):
         if not o['enviar']:
             self.stdout.write('Nada enviado (use --teste EMAIL ou --enviar).')
             return
-        envio, novo = m.BoletimEnvio.objects.get_or_create(chave=b.chave, defaults={'assunto': b.assunto})
-        b.envio_id = envio.pk
-        if not novo and not o['reenviar']:
+        envio, enviado = bol.enviar_edicao(edicao, reenviar=o['reenviar'], aviso=self.stderr.write)
+        if not enviado:
             self.stdout.write(f'Edição já enviada em {envio.iniciado_em:%d/%m/%Y %H:%M}: nada a fazer.')
             return
-        alvo = bol.destinatarios()
-        ok = falhas = 0
-        for u in alvo:
-            try:
-                bol.enviar_um(b, u)
-                ok += 1
-            except Exception as e:  # um endereço ruim não derruba o lote
-                falhas += 1
-                self.stderr.write(f'Falhou para o destinatário {type(u).__name__} #{u.pk}: {type(e).__name__}')
-            time.sleep(0.1)
-        envio.destinatarios, envio.falhas, envio.concluido_em = ok, falhas, timezone.now()
-        envio.save()
-        self.stdout.write(self.style.SUCCESS(f'Enviado a {ok} pessoas; {falhas} falhas.'))
+        self.stdout.write(self.style.SUCCESS(f'Enviado a {envio.destinatarios} pessoas; {envio.falhas} falhas.'))

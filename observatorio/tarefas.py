@@ -63,15 +63,15 @@ def _apagar_baixados(pasta, out):
     out.write(f'Arquivos baixados apagados: {pasta.name} ({tamanho / 1024 ** 3:.1f} GB liberados).\n')
 
 
-def _caged(out):
+def _caged(out, forcar=False):
     pasta = Path(settings.FONTES_DIR) / 'caged'
     antes = _assinatura(pasta)
     call_command('baixar_fontes', 'caged', meses_caged=21, stdout=out, stderr=out)
-    if antes == _assinatura(pasta) and m.EdicaoDados.objects.filter(fonte='caged').exists():
+    if not forcar and antes == _assinatura(pasta) and m.EdicaoDados.objects.filter(fonte='caged').exists():
         return 'sem_novidade', 'Nenhum arquivo novo do CAGED.'
     call_command('carregar_caged', stdout=out, stderr=out)
     ed = m.EdicaoDados.objects.filter(fonte='caged').first()
-    return 'ok', f'CAGED atualizado até {ed.referencia}.' if ed else 'CAGED atualizado.'
+    return 'ok', f'CAGED {"reprocessado" if forcar else "atualizado"} até {ed.referencia}.' if ed else 'CAGED atualizado.'
 
 
 def _cnpj(out, forcar=False):
@@ -133,6 +133,7 @@ def _iss(out):
 
 
 EXECUTORES = {'caged': _caged, 'cnpj': _cnpj, 'rais': _rais, 'iss': _iss}
+REPROCESSAVEIS = ('caged', 'cnpj')   # aceitam refazer a carga da edição que já está no ar
 
 
 def enfileirar(fonte, origem, reprocessar=False):
@@ -171,6 +172,17 @@ def _atualizar_boletins(out):
 
 
 @shared_task
+def enviar_boletim_edicao(mes):
+    """Envia por e-mail a edição publicada do mês (uma só vez por mês)."""
+    from . import boletim
+    edicao = m.EdicaoBoletim.objects.filter(mes=mes).first()
+    if edicao is None:
+        return 'sem edição publicada'
+    envio, enviado = boletim.enviar_edicao(edicao)
+    return f'{envio.destinatarios} enviados, {envio.falhas} falhas' if enviado else 'já enviado'
+
+
+@shared_task
 def executar(execucao_id):
     na_fila = m.ExecucaoDados.objects.filter(pk=execucao_id, status='fila')
     e = na_fila.first()
@@ -185,7 +197,7 @@ def executar(execucao_id):
         return 'ignorada'
     out = Saida(e)
     try:
-        e.status, e.resumo = _cnpj(out, forcar=True) if e.reprocessar and e.fonte == 'cnpj' else EXECUTORES[e.fonte](out)
+        e.status, e.resumo = EXECUTORES[e.fonte](out, forcar=True) if e.reprocessar and e.fonte in REPROCESSAVEIS else EXECUTORES[e.fonte](out)
         if e.status == 'ok':
             cache.clear()
             _atualizar_boletins(out)
