@@ -256,7 +256,8 @@
 .negocio-novo label { display: block; margin-bottom: .2rem; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #50607a; }
 .negocio-novo input[type=text] { width: 100%; border: 1px solid #aebcd5; border-radius: 8px; padding: .55rem .7rem; font: inherit; }
 .negocio-sugestoes { list-style: none; margin: .3rem 0 0; padding: 0; border: 1px solid #cddcf8; border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #18274622; overflow: hidden; }
-.negocio-sugestoes button { display: block; width: 100%; text-align: left; padding: .5rem .8rem; border: 0; background: #fff; font: inherit; font-size: .9rem; cursor: pointer; }
-.negocio-sugestoes button:hover, .negocio-sugestoes button:focus-visible { background: #e6effe; }
+.negocio-sugestoes li { margin: 0; padding: 0; }
+.negocio-sugestoes button { display: block; width: 100%; min-width: 0; min-height: 0; height: auto; margin: 0; padding: .55rem .8rem; border: 0; border-radius: 0; background: #fff; color: #182746; font: 400 .9rem/1.35 var(--fonte, Arial, sans-serif); text-align: left; text-transform: none; letter-spacing: 0; box-shadow: none; cursor: pointer; }
+.negocio-sugestoes button:hover, .negocio-sugestoes button:focus-visible { background: #e6effe; color: #0027a2; outline: none; }
 .negocio-sugestoes small { color: #50607a; }
 @media screen and (max-width: 800px) { .negocio-escolha { grid-template-columns: 1fr; } }
