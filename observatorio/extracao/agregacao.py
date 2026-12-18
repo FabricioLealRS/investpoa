@@ -146,6 +146,16 @@ def agregar_panorama(competencia):
     meses = [f'{a}-{mm:02d}' for a in anos for mm in range(1, 13) if date(a, mm, 1) <= hoje]
     idx_mes = {x: i for i, x in enumerate(meses)}
     mensal = {k: [0] * len(meses) for k in ('ab', 'mei_ab', 'sai_enc', 'sai_adm', 'sai_reorg', 'mei_desenq')}
+    # Mês a mês por recorte (um de cada vez: bairro, setor ou porte): aberturas, encerramentos declarados e saídas administrativas.
+    novo_mensal = lambda: {k: [0] * len(meses) for k in ('ab', 'sai_enc', 'sai_adm')}
+    mensal_bairro, mensal_secao, mensal_porte = defaultdict(novo_mensal), defaultdict(novo_mensal), defaultdict(novo_mensal)
+
+    def contar_mes(chave, mes, cod, letra, porte_i):
+        i = idx_mes[mes]
+        mensal_secao[letra][chave][i] += 1
+        mensal_porte[porte_i][chave][i] += 1
+        if cod:
+            mensal_bairro[cod][chave][i] += 1
     # Sobrevivência: (ano da coorte, seção, nasceu MEI) → por horizonte [elegíveis, ainda ativas]
     sobrev = defaultdict(lambda: {k: [0, 0] for k in SOBREVIVENCIA_ANOS})
     # Setores (grupo da CNAE, 3 dígitos), cidade inteira: série anual e sobrevivência de todas as coortes somadas, por nasceu MEI.
@@ -174,6 +184,9 @@ def agregar_panorama(competencia):
             continue
         s = simples.get(chave)
         servico = cnae in cl.MEI_SERVICO_EMPRESAS
+        letra_mes = secao(cnae)
+        porte_mes = 1 if mei_em(s, hoje) else PORTE.get(porte, 0)
+        cod_mes = cod if localizado else None
         g = G[(cnae or '???')[:3]]
         for i, t in enumerate(cortes):
             if ativa_em(t):
@@ -192,6 +205,7 @@ def agregar_panorama(competencia):
             b['ab'][ini.year - ANO_INICIAL] += 1
             g['ab'][ini.year - ANO_INICIAL] += 1
             mensal['ab'][idx_mes[f'{ini.year}-{ini.month:02d}']] += 1
+            contar_mes('ab', f'{ini.year}-{ini.month:02d}', cod_mes, letra_mes, porte_mes)
             if dmei and dmei.year == ini.year:
                 b['mei_ab'][ini.year - ANO_INICIAL] += 1
                 mensal['mei_ab'][idx_mes[f'{ini.year}-{ini.month:02d}']] += 1
@@ -206,6 +220,8 @@ def agregar_panorama(competencia):
             elif tipo == 'administrativa':
                 g['adm'][i] += 1
             mensal[chave_tipo][idx_mes[f'{dsit_ok.year}-{dsit_ok.month:02d}']] += 1
+            if chave_tipo in ('sai_enc', 'sai_adm'):
+                contar_mes(chave_tipo, f'{dsit_ok.year}-{dsit_ok.month:02d}', cod_mes, letra_mes, porte_mes)
         if xmei and ANO_INICIAL <= xmei.year <= ano_ref and xmei <= hoje and dmei and dmei <= xmei:
             i = xmei.year - ANO_INICIAL
             b['mei_sai'][i] += 1
@@ -267,7 +283,8 @@ def agregar_panorama(competencia):
                          'cap_med_nm': round(statistics.median(g['cap_nm'])) if len(g['cap_nm']) >= MIN_CAPITAL else None}
     meta = {'competencia': competencia, 'anos': anos, 'cap_teto': round(teto),
             'sem_bairro': {'est': sem_bairro['est'], 'ab': sem_bairro['ab'], 'sai_enc': sem_bairro['sai_enc'], 'sai_adm': sem_bairro['sai_adm']},
-            'mensal': {'meses': meses, **mensal},
+            'mensal': {'meses': meses, **mensal, 'bairros': dict(mensal_bairro), 'secoes': dict(mensal_secao),
+                       'portes': {str(k): v for k, v in sorted(mensal_porte.items())}},
             'sobrevivencia': {'horizontes': list(SOBREVIVENCIA_ANOS),
                               'colunas': ['coorte', 'secao', 'nasceu_mei'] + [f'{x}_{k}' for k in SOBREVIVENCIA_ANOS for x in ('n', 'vivas')],
                               'linhas': sobrevivencia}}

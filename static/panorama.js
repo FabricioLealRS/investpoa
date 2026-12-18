@@ -5,6 +5,8 @@
   var I22 = anos.indexOf(2022);
   var SECOES = D.secoes;
   var PORTES = ['Não informado', 'MEI', 'Microempresa', 'Empresa de pequeno porte', 'Demais portes'];
+  var MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function rotuloMesCurto(m) { var p = m.split('-'); return MESES_CURTOS[+p[1] - 1] + '/' + p[0].slice(2); }
   function mesEdicao() {
     var m = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     var p = T.competencia.split('-');
@@ -85,9 +87,31 @@
   var metBairro = {};
   T.bairros.forEach(function (b) { metBairro[b.c] = metricas(juntar([b])); });
 
+  // Série mensal (aberturas, encerramentos declarados, saídas administrativas) do recorte de bairros; null se a carga ainda não a traz.
+  function mensalDoRecorte() {
+    var M = T.mensal; if (!M || !M.meses || !M.meses.length) return null;
+    if (sel.length === T.bairros.length) return { ab: M.ab, enc: M.sai_enc, adm: M.sai_adm };
+    if (!M.bairros) return null;
+    var r = { ab: [], enc: [], adm: [] }; M.meses.forEach(function () { r.ab.push(0); r.enc.push(0); r.adm.push(0); });
+    sel.forEach(function (b) {
+      var x = M.bairros[b.c]; if (!x) return;
+      for (var i = 0; i < M.meses.length; i++) { r.ab[i] += x.ab[i]; r.enc[i] += x.sai_enc[i]; r.adm[i] += x.sai_adm[i]; }
+    });
+    return r;
+  }
+  function janelaMes(v, fim, tam) { if (fim - tam + 1 < 0) return null; var t = 0; for (var i = fim - tam + 1; i <= fim; i++) t += v[i]; return t; }
+
   // ------------------------------------------------------------------ cabeçalho: resumo e KPIs
   var sel, agg, met;
   function sinal(v) { return v === null || v === undefined ? '–' : (v >= 0 ? '+' : '−') + P.num(Math.abs(v)); }
+  function indicadoresMensais() {
+    var ms = mensalDoRecorte(), meses = T.mensal ? T.mensal.meses : [];
+    if (!ms) return P.numero('–', 'aberturas nos últimos 12 meses (sem informação nesta carga)') + P.numero('–', 'aberturas frente aos 12 meses anteriores (sem informação nesta carga)');
+    var fim = meses.length - 2;   // o mês da edição do cadastro vem incompleto
+    var a = janelaMes(ms.ab, fim, 12), ant = janelaMes(ms.ab, fim - 12, 12), v = a !== null && ant ? 100 * (a / ant - 1) : null;
+    return P.numero(P.num(a), 'aberturas nos 12 meses até ' + rotuloMesCurto(meses[fim]) + ' (inclui MEI)') +
+      P.numero(v === null ? '–' : (v >= 0 ? '+' : '−') + P.pct(Math.abs(v)), 'aberturas frente aos 12 meses anteriores');
+  }
   function atualizarResumo() {
     sel = selecionados(); agg = juntar(sel); met = metricas(agg);
     var todos = sel.length === T.bairros.length;
@@ -99,8 +123,8 @@
       P.numero(P.num(met.ab), 'aberturas em ' + anos[COMPLETO], '', 'aberturasAno') +
       P.numero(P.num(met.enc), 'encerramentos declarados em ' + anos[COMPLETO], '', 'encerramentos') +
       P.numero(P.pct(met.cresc), 'crescimento médio por ano, ' + anos[I22] + ' a ' + anos[COMPLETO], '', 'cresc') +
-      '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: saídas administrativas e idade</h3><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
-      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + '</div></div>';
+      '<div class="kpis-mais"><h3 class="kpis-mais-titulo">Mais indicadores: saídas administrativas, idade e ritmo de aberturas</h3><div class="kpis">' + P.numero(P.num(met.adm), 'saídas administrativas em ' + anos[COMPLETO] + ' (baixa de ofício, inaptidão)', '', 'saidasAdm') +
+      P.numero(met.idade === null ? '–' : P.fmt1.format(met.idade) + ' anos', 'idade média das empresas', '', 'idadeMedia') + indicadoresMensais() + '</div></div>';
     var topSec = Object.keys(agg.secoes).map(function (k) { return [k, agg.secoes[k]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
     if (P.sinais) P.sinais('sinais', 'Em resumo: como está o empreendedorismo' + (todos ? ' em Porto Alegre' : ' no recorte escolhido'), [
       { pergunta: 'Quantas empresas abrem e quantas pedem baixa?', resposta: P.num(met.ab) + ' aberturas e ' + P.num(met.enc) + ' baixas pedidas em ' + anos[COMPLETO],
@@ -175,6 +199,69 @@
         { t: 'Variação do estoque', v: function (i) { return i && agg.est[i - 1] ? 100 * (agg.est[i] / agg.est[i - 1] - 1) : null; }, f: P.pct }
       ], linhas, { i: 0, d: -1 });
     },
+    mensal: function () {
+      var M = T.mensal, meses = M ? M.meses : [];
+      var aviso = document.getElementById('aviso-mensal'), resumo = document.getElementById('resumo-mensal');
+      var seletorTipo = document.getElementById('mensal-tipo');
+      if (!seletorTipo.options.length) {
+        var o = document.createElement('option'); o.value = ''; o.textContent = 'Todas as empresas'; seletorTipo.appendChild(o);
+        var gs = document.createElement('optgroup'); gs.label = 'Por setor';
+        Object.keys(SECOES).forEach(function (k) { var x = document.createElement('option'); x.value = 's:' + k; x.textContent = SECOES[k]; gs.appendChild(x); });
+        var gp = document.createElement('optgroup'); gp.label = 'Por porte';
+        PORTES.forEach(function (nome, i) { var x = document.createElement('option'); x.value = 'p:' + i; x.textContent = nome; gp.appendChild(x); });
+        seletorTipo.append(gs, gp);
+      }
+      var vazio = function (texto) {
+        aviso.innerHTML = texto; aviso.hidden = false; resumo.innerHTML = '';
+        ['g-mes-ab', 'g-mes-sai'].forEach(semNovo);
+        document.getElementById('t-mensal-emp').innerHTML = '<p class="dica">Sem informação nesta carga.</p>';
+      };
+      if (!M || !meses.length) return vazio('A série mensal de empresas aparece depois da próxima atualização do cadastro.');
+      var tipo = seletorTipo.value, todosBairros = sel.length === T.bairros.length, zero = function () { return new Array(meses.length).fill(0); };
+      var serie, quem;
+      if (tipo) {
+        var fonte = tipo.charAt(0) === 's' ? M.secoes : M.portes, chave = tipo.slice(2);
+        if (!fonte) return vazio('O mês a mês por tipo de empresa aparece depois da próxima atualização do cadastro.');
+        var f = fonte[chave] || { ab: zero(), sai_enc: zero(), sai_adm: zero() };
+        serie = { ab: f.ab, enc: f.sai_enc, adm: f.sai_adm };
+        quem = seletorTipo.options[seletorTipo.selectedIndex].text + ', cidade inteira';
+        aviso.hidden = todosBairros; if (!todosBairros) aviso.innerHTML = 'O recorte por tipo vale para <strong>Porto Alegre inteira</strong>: o filtro de bairros não se combina com ele. Para ver um bairro, volte para “Todas as empresas”.';
+      } else if (!todosBairros) {
+        serie = mensalDoRecorte();
+        if (!serie) return vazio('O mês a mês por bairro aparece depois da próxima atualização do cadastro.');
+        quem = sel.length === 1 ? sel[0].n : sel.length + ' bairros';
+        aviso.hidden = true;
+      } else {
+        serie = { ab: M.ab, enc: M.sai_enc, adm: M.sai_adm }; quem = 'Porto Alegre'; aviso.hidden = true;
+      }
+      var parcial = meses.length - 1;   // o mês da edição do cadastro vem incompleto
+      var janela = janelaMes;
+      var rot = function (i) { return rotuloMesCurto(meses[i]) + (i === parcial ? '*' : ''); };
+      var ab12 = janela(serie.ab, parcial - 1, 12), ab12ant = janela(serie.ab, parcial - 13, 12), enc12 = janela(serie.enc, parcial - 1, 12);
+      var v = ab12 !== null && ab12ant ? 100 * (ab12 / ab12ant - 1) : null;
+      resumo.innerHTML = '<div class="kpis">' + P.numero(P.num(ab12), 'aberturas nos 12 meses até ' + rotuloMesCurto(meses[parcial - 1]) + ' · ' + P.esc(quem), '', '') +
+        P.numero(P.num(enc12), 'encerramentos declarados nos mesmos 12 meses', '', '') +
+        P.numero(v === null ? '–' : (v >= 0 ? '+' : '−') + P.pct(Math.abs(v)), 'aberturas frente aos 12 meses anteriores', '', '') + '</div>';
+      var por = +document.getElementById('mensal-periodo').value, ini = por ? Math.max(0, meses.length - por) : 0, idx = [];
+      for (var i = ini; i < meses.length; i++) idx.push(i);
+      var rotulos = idx.map(rot);
+      P.grafico('g-mes-ab', { type: 'bar', data: { labels: rotulos, datasets: [{ label: 'Aberturas', data: idx.map(function (i) { return serie.ab[i]; }),
+        backgroundColor: idx.map(function (i) { return i === parcial ? '#a7d3c8' : '#237d69'; }) }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: P.eixoNumero() } } });
+      P.grafico('g-mes-sai', { type: 'bar', data: { labels: rotulos, datasets: [
+        { label: 'Encerramento declarado', data: idx.map(function (i) { return serie.enc[i]; }), backgroundColor: '#b83b56', stack: 'sai' },
+        { label: 'Saída administrativa', data: idx.map(function (i) { return serie.adm[i]; }), backgroundColor: '#e3a3b1', stack: 'sai' }] },
+        options: { plugins: { legend: legendaBaixo() }, scales: { x: { stacked: true }, y: Object.assign(P.eixoNumero(), { stacked: true }) } } });
+      P.tabela('t-mensal-emp', [
+        { t: 'Mês', esq: true, v: function (i) { return meses[i]; }, f: function (x) { return rot(meses.indexOf(x)); } },
+        { t: 'Aberturas', v: function (i) { return serie.ab[i]; }, f: P.num },
+        { t: 'Frente ao mesmo mês do ano anterior', v: function (i) { return i >= 12 && serie.ab[i - 12] ? 100 * (serie.ab[i] / serie.ab[i - 12] - 1) : null; }, f: function (x) { return x === null ? '–' : (x >= 0 ? '+' : '−') + P.pct(Math.abs(x)); } },
+        { t: 'Encerramento declarado', v: function (i) { return serie.enc[i]; }, f: P.num },
+        { t: 'Saída administrativa', v: function (i) { return serie.adm[i]; }, f: P.num },
+        { t: 'Aberturas em 12 meses', v: function (i) { return janela(serie.ab, i, 12); }, f: P.num },
+        { t: 'Encerramentos em 12 meses', v: function (i) { return janela(serie.enc, i, 12); }, f: P.num }
+      ], idx, { i: 0, d: -1 });
+    },
     sobrevivencia: function () {
       var S = T.sobrevivencia;
       if (!S || !S.linhas || !S.linhas.length) {
@@ -234,6 +321,7 @@
     }
   };
   document.getElementById('mapa-ind').addEventListener('change', function () { desenho.mapas(); });
+  ['mensal-tipo', 'mensal-periodo'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { desenho.mensal(); }); });
 
   atualizarResumo();
   var abas = P.abas(desenho, 'visao');

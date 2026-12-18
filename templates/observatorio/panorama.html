@@ -58,6 +58,7 @@
   <div class="abas" role="tablist" aria-label="Seções do panorama">
     <button role="tab" data-aba="visao" aria-selected="true">Visão geral</button>
     <button role="tab" data-aba="evolucao" aria-selected="false">Evolução</button>
+    <button role="tab" data-aba="mensal" aria-selected="false">Mês a mês</button>
     <button role="tab" data-aba="sobrevivencia" aria-selected="false">Sobrevivência</button>
     <button role="tab" data-aba="detalhe" aria-selected="false">Bairro a bairro</button>
     <button role="tab" data-aba="mapas" aria-selected="false">Mapas</button>
@@ -80,6 +81,26 @@
       <div class="cartao"><h3 data-info="variacao">Variação do ano</h3><p class="nota">Quanto o número de empresas ativas variou em relação ao fim do ano anterior.</p><div class="g"><canvas id="g-variacao"></canvas></div></div>
     </div>
     <div class="cartao"><h3 data-info="tabelaAnos">Números por ano</h3><div class="tabela-rolagem" id="t-evolucao"></div></div>
+  </section>
+
+  <section id="aba-mensal" hidden>
+    <div class="barra-mapa barra-mensal">
+      <label for="mensal-tipo" style="margin:0">Tipo de empresa</label>
+      <select id="mensal-tipo" aria-label="Recorte por tipo de empresa"></select>
+      <label for="mensal-periodo" style="margin:0">Período</label>
+      <select id="mensal-periodo" aria-label="Período mostrado">
+        <option value="24">Últimos 24 meses</option>
+        <option value="36" selected>Últimos 36 meses</option>
+        <option value="0">Desde 2019</option>
+      </select>
+    </div>
+    <p class="aviso" id="aviso-mensal"></p>
+    <div class="sinais-mensal" id="resumo-mensal" aria-live="polite"></div>
+    <div class="grade2">
+      <div class="cartao"><h3>Aberturas por mês</h3><p class="nota">Empresas que iniciaram atividade no mês, segundo o cadastro (inclui MEI).</p><div class="g"><canvas id="g-mes-ab"></canvas></div></div>
+      <div class="cartao"><h3>Saídas do cadastro por mês</h3><p class="nota">Encerramento pedido pela empresa e saída administrativa, separados.</p><div class="g"><canvas id="g-mes-sai"></canvas></div></div>
+    </div>
+    <div class="cartao"><h3>Números por mês</h3><p class="nota">Clique no título de uma coluna para ordenar. O mês marcado com * vai só até a edição do cadastro.</p><div class="tabela-rolagem" id="t-mensal-emp"></div></div>
   </section>
 
   <section id="aba-sobrevivencia" hidden>
