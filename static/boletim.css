@@ -73,8 +73,8 @@
 .meia-cab p { margin: .8mm 0 0; font-size: 8pt; color: #50607a; }
 .meia-mapa { margin-left: auto; flex: none; width: 19mm; }
 .mapa-mini { width: 100%; height: auto; }
-.meia-nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; }
-.meia-nums div { background: #e6effe; border-radius: 2mm; padding: 2mm 2.2mm; }
+.meia-nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.4mm 2mm; }
+.meia-nums div { background: #e6effe; border-radius: 2mm; padding: 1.4mm 2.2mm; }
 .meia-nums strong { display: block; font: 800 12.5pt/1.1 Arial, sans-serif; color: #0027a2; letter-spacing: -.02em; }
 .meia-nums span { display: block; margin-top: .6mm; font-size: 6.4pt; line-height: 1.2; color: #50607a; }
 .meia-graf { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 4mm; min-height: 0; }
@@ -108,6 +108,16 @@
 .tab-bairros .n { text-align: right; }
 .tab-bairros td.barra { width: 22%; padding: 0 0 0 1.5mm; }
 .tab-bairros td.barra i { display: block; height: 2.2mm; background: #3866ae; border-radius: .5mm; }
+
+/* tabelas de ocupações */
+.tab-ocup { width: 100%; border-collapse: collapse; font: 7.6pt/1 Arial, sans-serif; color: #182746; margin-top: 1mm; }
+.tab-ocup th { text-align: left; font-weight: 700; font-size: 6.8pt; color: #50607a; padding: 0 1mm 1.2mm; border-bottom: 1.5px solid #0027a2; }
+.tab-ocup td { height: 5mm; padding: 0 1mm; border-bottom: .2mm solid #eef2f9; white-space: nowrap; }
+.tab-ocup .n { text-align: right; }
+.tab-ocup .pos { color: #237d69; font-weight: 700; }
+.tab-ocup .neg { color: #ac304e; font-weight: 700; }
+.bloco.leitura.simples { columns: 1; }
+.bloco.leitura.simples.lado { grid-column: auto; }
 
 @page { size: A4; margin: 0; }
 @media print {

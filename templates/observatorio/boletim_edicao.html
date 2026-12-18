@@ -31,10 +31,13 @@
   <div class="capa-centro">
     <p class="capa-sobre">Edição de {{ c.ref_caged|slice:"5:7" }}/{{ c.ref_caged|slice:":4" }}</p>
     <h1>Boletim de<br>conjuntura</h1>
-    <p class="capa-sub">A economia de Porto Alegre em números: empregos, empresas e o seu bairro.</p>
+    <p class="capa-sub">A economia de Porto Alegre em números: empregos, salários, empresas e o seu bairro.</p>
     <ul class="capa-sumario">
       <li><b>1</b> Porto Alegre</li>
-      <li><b>2</b> {% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</li>
+      {% if mercado %}<li><b>{{ mercado.n }}</b> Salários</li>{% endif %}
+      {% if ocup %}<li><b>{{ ocup.n }}</b> Quem contrata e quem trabalha</li>{% endif %}
+      {% if comp %}<li><b>{{ comp.n }}</b> Porto Alegre, RS e Brasil · sobrevivência das empresas</li>{% endif %}
+      <li><b>{{ n_bairros }}</b> {% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</li>
     </ul>
   </div>
   <div class="capa-pe">
@@ -58,10 +61,76 @@
   <footer class="folha-pe"><span class="folha-pe-txt">Fontes: Novo CAGED (MTE) e cadastro de CNPJ (Receita Federal). Dados agregados; cadastro de CNPJ é registro administrativo, não pesquisa econômica. <a href="{% url 'metodologia' %}">Metodologia</a></span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
 </section>
 
-<!-- PÁGINA 2: SEUS BAIRROS -->
+{% if mercado %}
+<!-- SALÁRIOS -->
+<section class="folha p1">
+  <header class="folha-cab"><span class="folha-num">{{ mercado.n }}</span><div><h2>Salários</h2><p>Quanto se paga a quem entra e a quem já trabalha com carteira em Porto Alegre (Novo CAGED e RAIS {{ mercado.ano_rais }})</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <div class="kpis-bol">
+    <div class="kpi-bol k1"><strong>{{ mercado.f_adm|default:"–" }}</strong><span>salário mediano de admissão{% if mercado.janela %}, 12 meses até {{ mercado.f_fim }}{% else %} (sem informação nesta edição){% endif %}</span></div>
+    <div class="kpi-bol k2"><strong>{{ mercado.f_mediana|default:"–" }}</strong><span>remuneração mediana de quem está empregado no setor privado (RAIS {{ mercado.ano_rais }})</span></div>
+    <div class="kpi-bol k3"><strong>{{ mercado.f_p90|default:"–" }}</strong><span>a partir de quanto ganha o décimo mais bem pago do setor privado</span></div>
+    <div class="kpi-bol k4"><strong>{{ mercado.f_ate2|default:"–" }}</strong><span>dos vínculos formais pagam até 2 salários mínimos</span></div>
+  </div>
+  <div class="p1-grade">
+    {% if mercado.g_setores_adm %}<div class="bloco larga"><h3>Quanto cada setor paga a quem é contratado</h3><p class="leg">Salário mediano de admissão por setor, nos 12 meses até {{ mercado.f_fim }} (setores com 100 admissões ou mais; os cinco maiores e os cinco menores)</p>{{ mercado.g_setores_adm|safe }}</div>{% endif %}
+    <div class="bloco"><h3>Faixas de remuneração</h3><p class="leg">% dos vínculos formais em salários mínimos (RAIS {{ mercado.ano_rais }}, inclui administração pública)</p>{{ mercado.g_faixas|safe }}</div>
+    <div class="bloco"><h3>Quem fica mais tempo ganha mais</h3><p class="leg">Remuneração média por tempo no emprego (RAIS {{ mercado.ano_rais }})</p>{{ mercado.g_tempo|safe }}</div>
+    <div class="bloco leitura"><h3>A leitura dos salários</h3>{% for f in mercado.frases %}<p>{{ f }}</p>{% endfor %}</div>
+  </div>
+  <footer class="folha-pe"><span class="folha-pe-txt">Fontes: Novo CAGED e RAIS (MTE). Salário de admissão é o valor do primeiro mês de quem foi contratado com carteira; a remuneração da RAIS é de quem estava empregado no ano-base. São medianas da cidade, não indicam quanto pagar. <a href="{% url 'metodologia' %}">Metodologia</a></span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+{% endif %}
+
+{% if ocup %}
+<!-- QUEM CONTRATA E QUEM TRABALHA -->
+<section class="folha p1">
+  <header class="folha-cab"><span class="folha-num">{{ ocup.n }}</span><div><h2>Quem contrata e quem trabalha</h2><p>Ocupações que mais admitem e o perfil de quem tem emprego formal (Novo CAGED e RAIS {{ ocup.ano_rais }})</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <div class="p1-grade">
+    {% if ocup.g_grupos %}<div class="bloco"><h3>Saldo por grande grupo de ocupação</h3><p class="leg">Admissões menos desligamentos, 12 meses até {{ ocup.f_fim }}</p>{{ ocup.g_grupos|safe }}</div>{% endif %}
+    <div class="bloco"><h3>Idade de quem tem emprego formal</h3><p class="leg">% dos vínculos por faixa etária (RAIS {{ ocup.ano_rais }})</p>{{ ocup.g_idade|safe }}</div>
+    {% if ocup.mais_admitem %}
+    <div class="bloco larga"><h3>Ocupações que mais admitiram</h3><p class="leg">12 meses até {{ ocup.f_fim }}; salário mediano de admissão da ocupação</p>
+      <table class="tab-ocup"><thead><tr><th>Ocupação</th><th class="n">Admissões</th><th class="n">Saldo</th><th class="n">Salário de admissão</th></tr></thead><tbody>
+      {% for x in ocup.mais_admitem %}<tr><td>{{ x.nome }}</td><td class="n">{{ x.adm }}</td><td class="n {% if x.neg %}neg{% else %}pos{% endif %}">{{ x.saldo }}</td><td class="n">{{ x.sal }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    {% endif %}
+    {% if ocup.mais_perdem %}
+    <div class="bloco larga"><h3>Ocupações com maior saldo negativo</h3><p class="leg">Mais desligamentos que admissões, 12 meses até {{ ocup.f_fim }}</p>
+      <table class="tab-ocup"><thead><tr><th>Ocupação</th><th class="n">Admissões</th><th class="n">Saldo</th><th class="n">Salário de admissão</th></tr></thead><tbody>
+      {% for x in ocup.mais_perdem|slice:":6" %}<tr><td>{{ x.nome }}</td><td class="n">{{ x.adm }}</td><td class="n neg">{{ x.saldo }}</td><td class="n">{{ x.sal }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    {% endif %}
+    <div class="bloco"><h3>Escolaridade</h3><p class="leg">% dos vínculos (RAIS {{ ocup.ano_rais }})</p>{{ ocup.g_escolaridade|safe }}</div>
+    <div class="bloco leitura simples lado"><h3>A leitura do mercado de trabalho</h3>{% for f in ocup.frases %}<p>{{ f }}</p>{% endfor %}</div>
+  </div>
+  <footer class="folha-pe"><span class="folha-pe-txt">Fontes: Novo CAGED e RAIS (MTE). Ocupações pela CBO, só as com 100 admissões ou mais na janela. A RAIS conta vínculos formais, inclusive da administração pública. Retrato descritivo: não indica quem contratar nem onde abrir. <a href="{% url 'metodologia' %}">Metodologia</a></span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+{% endif %}
+
+{% if comp %}
+<!-- PORTO ALEGRE, RS E BRASIL; SOBREVIVÊNCIA -->
+<section class="folha p1">
+  <header class="folha-cab"><span class="folha-num">{{ comp.n }}</span><div><h2>{% if comp.so_sobrev %}Sobrevivência das empresas{% else %}Porto Alegre, RS e Brasil{% endif %}</h2><p>{% if comp.so_sobrev %}Quantas empresas abertas seguem ativas depois de 1, 2, 3 e 5 anos{% else %}O emprego com carteira da capital contra o estado e o país, e quantas empresas abertas seguem ativas{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <div class="p1-grade">
+    {% if not comp.so_sobrev %}
+    <div class="bloco"><h3>Saldo em 12 meses</h3><p class="leg">% do emprego formal de cada território (estoque da RAIS {{ comp.ano_estoque }})</p>{{ comp.g_12m|safe }}</div>
+    <div class="bloco"><h3>Saldo do mês</h3><p class="leg">% do emprego formal de cada território</p>{{ comp.g_mes|safe }}</div>
+    {% if comp.g_acumulado %}<div class="bloco larga"><h3>Saldo acumulado ao longo dos 12 meses</h3><p class="leg"><i style="background:#0027a2"></i>Porto Alegre <i style="background:#0a8f7a"></i>Rio Grande do Sul <i style="background:#8a97ad"></i>Brasil</p>{{ comp.g_acumulado|safe }}</div>{% endif %}
+    {% endif %}
+    {% if sobrev %}
+    <div class="bloco"><h3>De cada 100 empresas abertas, quantas seguem ativas</h3><p class="leg">Por ano de abertura (inclui MEI): {% for r, cor in sobrev.horizontes_rot %}<i style="background:{{ cor }}"></i>{{ r }} {% endfor %}</p>{{ sobrev.g_coortes|safe }}</div>
+    <div class="bloco"><h3>Sobrevivência em {{ sobrev.horizonte_setor }} anos, por setor</h3><p class="leg">% das empresas abertas desde {{ sobrev.primeira_coorte }} (inclui MEI; setores com 30 empresas ou mais)</p>{{ sobrev.g_setores|safe }}</div>
+    {% endif %}
+    <div class="bloco leitura"><h3>A leitura</h3>{% if not comp.so_sobrev %}{% for f in comp.frases %}<p>{{ f }}</p>{% endfor %}{% endif %}{% if sobrev %}{% for f in sobrev.frases %}<p>{{ f }}</p>{% endfor %}{% endif %}</div>
+  </div>
+  <footer class="folha-pe"><span class="folha-pe-txt">Fontes: Novo CAGED e RAIS (MTE) e cadastro de CNPJ (Receita Federal{% if sobrev.competencia %}, edição {{ sobrev.competencia }}{% endif %}). Cadastro de CNPJ é registro administrativo, não pesquisa econômica. Retrato descritivo: não prevê o resultado de um negócio. <a href="{% url 'metodologia' %}">Metodologia</a></span><span class="folha-logos"><img src="{% static 'imagens/fundo-amanha.png' %}" alt="Fundo Amanhã"><img src="{% static 'imagens/prefeitura-porto-alegre.png' %}" alt="Prefeitura de Porto Alegre"></span></footer>
+</section>
+{% endif %}
+
+<!-- SEUS BAIRROS -->
 {% for f in folhas %}
 <section class="folha p2">
-  <header class="folha-cab"><span class="folha-num">{{ f.n }}</span><div><h2>{% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</h2><p>Empresas, emprego e população de cada bairro escolhido, pelo cadastro de CNPJ e pela RAIS</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <header class="folha-cab"><span class="folha-num">{{ f.n }}</span><div><h2>{% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</h2><p>Empresas, emprego, salários e população de cada bairro escolhido, pelo cadastro de CNPJ, pela RAIS e pelo Censo</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
   {% for x in f.itens %}
   {% if x %}
   <article class="meia">
@@ -73,6 +142,12 @@
       <div><strong>{{ x.f_idade|default:"–" }}</strong><span>anos de idade média das empresas</span></div>
       <div><strong>{{ x.f_vinc|default:"–" }}</strong><span>empregos formais (RAIS)</span></div>
       <div><strong>{% if x.f_renda %}R$ {{ x.f_renda }}{% else %}–{% endif %}</strong><span>renda média do responsável</span></div>
+      <div><strong>{{ x.f_emp100|default:"–" }}</strong><span>empregos formais por 100 moradores</span></div>
+      <div><strong>{% if x.f_rem %}R$ {{ x.f_rem }}{% else %}–{% endif %}</strong><span>remuneração média estimada (RAIS)</span></div>
+      <div><strong>{{ x.f_massa|default:"–" }}</strong><span>massa salarial por mês (RAIS)</span></div>
+      <div><strong>{% if x.f_publico %}{{ x.f_publico }}%{% else %}–{% endif %}</strong><span>dos empregos na administração pública</span></div>
+      <div><strong>{{ x.f_porte|default:"–" }}</strong><span>empregos por estabelecimento</span></div>
+      <div><strong>{{ x.estabelecimentos|default:"–" }}</strong><span>estabelecimentos com emprego formal</span></div>
     </div>
     <div class="meia-graf">
       <div><h4>Empresas ativas por ano</h4>{{ x.g_estoque|safe }}</div>

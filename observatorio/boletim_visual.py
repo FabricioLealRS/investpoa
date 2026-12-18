@@ -1,6 +1,6 @@
 """Gráficos em SVG puro do boletim (sem JavaScript: funcionam na tela, na impressão e em PDF) e o mapa dos bairros."""
 from functools import lru_cache
-from math import cos, radians
+from math import cos, floor, log10, radians
 
 from . import models as m
 
@@ -28,7 +28,7 @@ def _escala(vmin, vmax, passos=4):
     if vmax == vmin:
         vmax = vmin + 1
     bruto = (vmax - vmin) / passos
-    mag = 10 ** (len(str(int(bruto))) - 1) if bruto >= 1 else 1
+    mag = 10 ** (len(str(int(bruto))) - 1) if bruto >= 1 else 10 ** floor(log10(bruto))
     for k in (1, 2, 2.5, 5, 10):
         if bruto <= k * mag:
             passo = k * mag
@@ -54,7 +54,7 @@ def _eixo_y(lo, hi, passo, x0, x1, y0, y1, fmt=curto):
     return ''.join(out)
 
 
-def linha_area(rotulos, series, w=640, h=210, passo_rotulo=3):
+def linha_area(rotulos, series, w=640, h=210, passo_rotulo=3, fmt=curto):
     """series: [(nome, valores, cor, area?)]; None interrompe a linha."""
     ml, mr, mt, mb = 52, 12, 14, 26
     x0, x1, y0, y1 = ml, w - mr, mt, h - mb
@@ -65,7 +65,7 @@ def linha_area(rotulos, series, w=640, h=210, passo_rotulo=3):
     N = len(rotulos)
     X = lambda i: x0 + (x1 - x0) * (i / max(N - 1, 1))
     Y = lambda v: y1 - (v - lo) / (hi - lo) * (y1 - y0)
-    o = [_eixo_y(lo, hi, passo, x0, x1, y0, y1)]
+    o = [_eixo_y(lo, hi, passo, x0, x1, y0, y1, fmt)]
     for i, r in enumerate(rotulos):
         if (N - 1 - i) % passo_rotulo == 0:
             o.append(f'<text x="{X(i):.1f}" y="{h - 8}" text-anchor="{"end" if i == N - 1 else "middle"}" class="eixo">{r}</text>')
@@ -110,11 +110,12 @@ def barras(rotulos, series, w=640, h=210, passo_rotulo=1, ultimo_parcial=False):
     return _svg(w, h, ''.join(o), 'Gráfico de barras')
 
 
-def barras_div(itens, w=640, linha=26, cor_pos=AZUL2, cor_neg=VERM):
+def barras_div(itens, w=640, linha=26, cor_pos=AZUL2, cor_neg=VERM, fmt=None, ml=230):
     """Barras horizontais divergentes: itens = [(rótulo, valor)], já ordenados."""
     if not itens:
         return ''
-    ml, mr = 230, 54
+    mr = 54
+    fmt = fmt or (lambda v: ('+' if v > 0 else '') + n(v).replace('-', '−'))
     h = linha * len(itens) + 8
     pos = max([x for _, x in itens if x > 0], default=0)
     neg = max([-x for _, x in itens if x < 0], default=0)
@@ -129,23 +130,23 @@ def barras_div(itens, w=640, linha=26, cor_pos=AZUL2, cor_neg=VERM):
         bx = zero if v >= 0 else zero - c
         o.append(f'<text x="{ml - 8}" y="{y + 16}" text-anchor="end" class="rot">{r}</text>'
                  f'<rect x="{bx:.1f}" y="{y + 4}" width="{c:.1f}" height="16" rx="3" fill="{cor_pos if v >= 0 else cor_neg}"/>'
-                 f'<text x="{(bx + c + 6) if v >= 0 else (bx - 6):.1f}" y="{y + 17}" text-anchor="{"start" if v >= 0 else "end"}" class="val">{("+" if v > 0 else "") + n(v).replace("-", "−")}</text>')
+                 f'<text x="{(bx + c + 6) if v >= 0 else (bx - 6):.1f}" y="{y + 17}" text-anchor="{"start" if v >= 0 else "end"}" class="val">{fmt(v)}</text>')
     return _svg(w, h, ''.join(o), 'Saldo de empregos por setor')
 
 
-def barras_h(itens, w=560, linha=24, cor=AZUL2):
+def barras_h(itens, w=560, linha=24, cor=AZUL2, fmt=None, ml=200, cores=None, mr=50):
     """Barras horizontais simples: itens = [(rótulo, valor)]."""
     if not itens:
         return ''
-    ml, mr = 200, 50
+    fmt = fmt or n
     h = linha * len(itens) + 6
     vmax = max(v for _, v in itens) or 1
     o = []
     for i, (r, v) in enumerate(itens):
         y = 3 + i * linha
         c = max((w - ml - mr) * v / vmax, 2)
-        o.append(f'<text x="{ml - 8}" y="{y + 15}" text-anchor="end" class="rot">{r}</text><rect x="{ml}" y="{y + 3}" width="{c:.1f}" height="15" rx="3" fill="{cor}"/>'
-                 f'<text x="{ml + c + 6:.1f}" y="{y + 15}" class="val">{n(v)}</text>')
+        o.append(f'<text x="{ml - 8}" y="{y + 15}" text-anchor="end" class="rot">{r}</text><rect x="{ml}" y="{y + 3}" width="{c:.1f}" height="15" rx="3" fill="{(cores[i] if cores else cor)}"/>'
+                 f'<text x="{ml + c + 6:.1f}" y="{y + 15}" class="val">{fmt(v)}</text>')
     return _svg(w, h, ''.join(o), 'Barras')
 
 

@@ -10,6 +10,7 @@ from django.conf import settings
 from django.core import signing
 from django.urls import reverse
 
+from . import boletim_mercado as bm
 from . import models as m
 from . import payloads
 
@@ -172,9 +173,11 @@ def montar(mes=None):
         'empresas': {'meses': mm[:um + 1][-24:], 'ab': M['ab'][:um + 1][-24:], 'enc': M['sai_enc'][:um + 1][-24:]},
         'setores': [[nome, saldo] for nome, saldo in setores],
         'estoque': estoque, 'ano_rais': E.get('ano_rais'), 'iss_mes': iss_mes,
+        'mercado': bm.mercado(E, mes), 'ocupacoes': bm.ocupacoes(E, mes),
+        'comparacao': bm.comparacao(E, mes), 'sobrevivencia': bm.sobrevivencia(T),
     }
     return Boletim(f'mes:{mes}', f'Boletim de conjuntura de Porto Alegre · {extenso(mes)}', numeros, frases,
-                   mes, mes, cidade, _bairros(ed['cnpj'].referencia, M, um))
+                   mes, mes, cidade, _bairros(ed['cnpj'].referencia, M, um, E))
 
 
 def _setores_ate(E, mes, nomes):
@@ -221,7 +224,7 @@ def _iss_mensal():
     return {linha[0]: linha[1] for linha in (dados or {}).get('serie', []) if linha[1] is not None}
 
 
-def _bairros(ref_cnpj, M=None, um=None):
+def _bairros(ref_cnpj, M=None, um=None, E=None):
     """Resumo de cada bairro para a página 2 (guardado na edição, para a página não mudar depois)."""
     secoes = {s.letra: s.nome for s in m.Secao.objects.all()}
     ano_parcial = int(ref_cnpj[:4]) if int(ref_cnpj[5:7]) < 12 else None
@@ -244,6 +247,8 @@ def _bairros(ref_cnpj, M=None, um=None):
             'idade': round(b.idade_media_empresas, 1) if b.idade_media_empresas is not None else None,
             'vinculos': em.vinculos if em else None, 'rem': em.remuneracao_media if em else None,
             'serie': serie, 'ano_parcial': ano_parcial, 'setores': [[secoes.get(k, k), v] for k, v in top],
+            'estabelecimentos': em.estabelecimentos if em else None,
+            **(bm.extras_bairro(E or {}, b.codigo, em.vinculos, em.estabelecimentos, em.vinculos_privados, b.populacao) if em else {}),
         }
     return out
 
@@ -312,6 +317,14 @@ def html(b, usuario=None):
         f'<div style="font:700 28px/1.1 Arial,sans-serif;color:{_cor_numero(v)}">{escape(v)}</div>'
         f'<div style="font:13px/1.4 Arial,sans-serif;color:#50607a;margin-top:4px">{escape(r)}</div></div></td>' + ('</tr><tr>' if i % 2 else '')
         for i, (v, r) in enumerate(b.numeros))
+    mer = (b.cidade or {}).get('mercado') or {}
+    extras = [(_reais(mer['adm_cidade']), 'salário mediano de admissão, 12 meses até o mês'),
+              (_reais(mer['mediana']), f'remuneração mediana de quem já tem carteira (RAIS {mer.get("ano_rais")})')] if mer.get('adm_cidade') and mer.get('mediana') else []
+    cel += ''.join(
+        f'<td width="50%" style="padding:6px;vertical-align:top"><div style="background:#fff;border:1px solid #d8e0ef;border-top:3px solid #3866ae;border-radius:8px;padding:12px 14px">'
+        f'<div style="font:700 28px/1.1 Arial,sans-serif;color:#3866ae">{escape(v)}</div>'
+        f'<div style="font:13px/1.4 Arial,sans-serif;color:#50607a;margin-top:4px">{escape(r)}</div></div></td>' + ('</tr><tr>' if i % 2 else '')
+        for i, (v, r) in enumerate(extras))
     frases = ''.join(f'<p style="margin:0 0 12px;font:15px/1.55 Arial,sans-serif;color:#182746">{escape(f)}</p>' for f in b.frases[:3])
     cards = ''
     achados = [x for x in ((b.bairros or {}).get(cod) for cod in bairros_do(usuario)) if x]
@@ -348,8 +361,8 @@ def html(b, usuario=None):
 <tr><td style="padding:24px 20px 8px;background:#f3f6fc"><p style="margin:0 6px 12px;font:15px/1.5 Arial,sans-serif;color:#182746">{saudacao} O que mudou na economia de Porto Alegre:</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cel}</tr></table></td></tr>
 <tr><td style="padding:18px 26px 8px;background:#fff">{frases}{bloco_bairros}
-<p style="margin:22px 0"><a href="{url_edicao(b)}" style="background:#0027a2;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif;padding:13px 26px;border-radius:8px;display:inline-block">Abrir o boletim completo, com gráficos →</a></p>
-<p style="margin:0 0 12px;font:12px/1.5 Arial,sans-serif;color:#50607a">Fontes: Novo CAGED (Ministério do Trabalho e Emprego, referência {escape(b.ref_caged)}) e cadastro de CNPJ (Receita Federal, edição {escape(b.ref_cnpj)}). Dados agregados; cadastro de CNPJ é registro administrativo, não pesquisa econômica.</p></td></tr>
+<p style="margin:22px 0"><a href="{url_edicao(b)}" style="background:#0027a2;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif;padding:13px 26px;border-radius:8px;display:inline-block">Abrir o boletim completo, com salários, ocupações e gráficos →</a></p>
+<p style="margin:0 0 12px;font:12px/1.5 Arial,sans-serif;color:#50607a">Fontes: Novo CAGED e RAIS (Ministério do Trabalho e Emprego, CAGED referência {escape(b.ref_caged)}) e cadastro de CNPJ (Receita Federal, edição {escape(b.ref_cnpj)}). Dados agregados; cadastro de CNPJ é registro administrativo, não pesquisa econômica.</p></td></tr>
 {emails.rodape(extra)}
 </table></td></tr></table></body></html>'''
 
@@ -423,6 +436,7 @@ def contexto(c, codigos):
         pos = [x for x in st if x[1] > 0][:5]
         neg = [x for x in st if x[1] < 0][-4:]
         ctx['g_setores'] = v.barras_div([(_curto_setor(nome), s) for nome, s in pos + neg])
+    ctx.update(_contexto_cidade(cid))
     paginas = []
     for cod in codigos:
         x = (c.get('bairros') or {}).get(cod)
@@ -433,9 +447,9 @@ def contexto(c, codigos):
         anos = [s[0] for s in serie]
         completos = [s for s in serie if s[0] != ano_p]
         d = dict(x, codigo=cod, forma=v.forma(cod), mapa=v.mapa([cod], classe='mapa-mini'))
-        d['g_estoque'] = v.linha_area([str(s[0]) for s in serie], [('Empresas ativas', [s[1] for s in serie], v.AZUL, True)], w=360, h=122, passo_rotulo=2)
-        d['g_fluxo'] = v.barras([str(s[0]) for s in completos], [('Aberturas', [s[2] for s in completos], v.AZUL2), ('Saídas', [s[3] for s in completos], v.VERM)], w=360, h=122, passo_rotulo=2)
-        d['g_setores'] = v.barras_h([(_curto_setor(nome), n_) for nome, n_ in x['setores'][:3]], w=640, linha=20)
+        d['g_estoque'] = v.linha_area([str(s[0]) for s in serie], [('Empresas ativas', [s[1] for s in serie], v.AZUL, True)], w=360, h=82, passo_rotulo=2)
+        d['g_fluxo'] = v.barras([str(s[0]) for s in completos], [('Aberturas', [s[2] for s in completos], v.AZUL2), ('Saídas', [s[3] for s in completos], v.VERM)], w=360, h=82, passo_rotulo=2)
+        d['g_setores'] = v.barras_h([(_curto_setor(nome), n_) for nome, n_ in x['setores'][:3]], w=640, linha=18)
         saldo_ano = completos[-1][2] - completos[-1][3] if completos else None
         d['saldo_ano'] = saldo_ano
         d['ano_saldo'] = completos[-1][0] if completos else None
@@ -444,13 +458,90 @@ def contexto(c, codigos):
                  f_saldo=sinal(saldo_ano) if saldo_ano is not None else None,
                  f_idade=str(x['idade']).replace('.', ',') if x.get('idade') is not None else None)
         d['por_mil'] = round(1000 * x['ativas'] / x['populacao']) if x.get('ativas') and x.get('populacao') else None
+        d.update(f_emp100=_f1(x.get('emp_por_100')), f_publico=_f1(x.get('pct_publico')), f_porte=_f1(x.get('vinculos_por_estab')),
+                 f_rem=num(x['rem']) if x.get('rem') else None,
+                 f_massa=(None if not x.get('massa') else f'R$ {_f1(x["massa"] / 1e6)} mi' if x['massa'] >= 1e6 else f'R$ {num(x["massa"] / 1e3)} mil'))
         paginas.append(d)
     ctx['bairros'] = paginas
     # Página 2 em diante: dois bairros por folha; a última completa com um convite se sobrar meia página.
     itens = paginas + [None] * (-len(paginas) % 2 or (2 if not paginas else 0))
-    ctx['folhas'] = [{'n': 2 + i // 2, 'itens': itens[i:i + 2]} for i in range(0, len(itens), 2)]
+    ctx['folhas'] = [{'n': ctx['n_bairros'] + i // 2, 'itens': itens[i:i + 2]} for i in range(0, len(itens), 2)]
     return ctx
 
 
-def _curto_setor(nome):
-    return nome if len(nome) <= 32 else nome[:31].rstrip(' ,') + '…'
+def _curto_setor(nome, n=32):
+    return nome if len(nome) <= n else nome[:n - 1].rstrip(' ,') + '…'
+
+
+def _f1(v):
+    return None if v is None else f'{v:.1f}'.replace('.', ',')
+
+
+def _contexto_cidade(cid):
+    """Páginas da cidade além da primeira (salários, ocupações, comparação e sobrevivência), só nas edições que as têm guardadas."""
+    from . import boletim_visual as v
+    mer, oc, cmp_, sv = cid.get('mercado'), cid.get('ocupacoes'), cid.get('comparacao'), cid.get('sobrevivencia')
+    ctx = {'mercado': None, 'ocup': None, 'comp': None, 'sobrev': None}
+    n = 2
+    reais = lambda x: 'R$ ' + num(x)
+    pc = lambda x: _f1(x) + '%'
+    if mer:
+        d = dict(mer)
+        d['n'] = n
+        n += 1
+        d['f_fim'] = extenso(mer['janela'][1]) if mer.get('janela') else None
+        d['f_adm'] = reais(mer['adm_cidade']) if mer.get('adm_cidade') is not None else None
+        d['f_mediana'] = reais(mer['mediana']) if mer.get('mediana') else None
+        d['f_p90'] = reais(mer['p90']) if mer.get('p90') else None
+        d['f_ate2'] = pc(mer['ate2sm']) if mer.get('ate2sm') is not None else None
+        st = mer.get('setores') or []
+        if len(st) > 10:
+            st = st[:5] + st[-5:]
+        d['g_setores_adm'] = v.barras_h([(_curto_setor(x['nome']), x['adm']) for x in st], w=640, linha=23, ml=250, fmt=reais, mr=80) if st else ''
+        d['g_faixas'] = v.barras_h([(r, x) for r, x in mer['faixas'] if x is not None], w=360, linha=23, ml=95, fmt=pc, cor=v.AZUL) if mer.get('faixas') else ''
+        d['g_tempo'] = v.barras_h([(r, x) for r, x in mer['tempo']], w=360, linha=23, ml=95, fmt=reais, cor=v.AZUL2, mr=70) if mer.get('tempo') else ''
+        ctx['mercado'] = d
+    if oc:
+        d = dict(oc)
+        d['n'] = n
+        n += 1
+        d['f_fim'] = extenso(oc['janela'][1]) if oc.get('janela') else None
+        d['g_grupos'] = v.barras_div([(_curto_setor(r), x) for r, x in oc['grupos']], w=360, linha=21, ml=195) if oc.get('grupos') else ''
+        d['g_idade'] = v.barras_h([(r, x) for r, x in oc['idade']], w=360, linha=21, ml=75, fmt=pc, cor=v.AZUL) if oc.get('idade') else ''
+        d['g_escolaridade'] = v.barras_h([(r, x) for r, x in oc['escolaridade']], w=360, linha=23, ml=140, fmt=pc, cor=v.AZUL2) if oc.get('escolaridade') else ''
+        linhas = oc.get('ocupacoes') or []
+        fmt = lambda x: {'nome': _curto_setor(x['nome']), 'adm': num(x['adm']), 'saldo': sinal(x['saldo']), 'sal': reais(x['sal']) if x.get('sal') else '–',
+                         'neg': x['saldo'] < 0}
+        d['mais_admitem'] = [fmt(x) for x in sorted(linhas, key=lambda x: -x['adm'])[:8]]
+        d['mais_perdem'] = [fmt(x) for x in sorted(linhas, key=lambda x: x['saldo'])[:10] if x['saldo'] < 0][:5]
+        ctx['ocup'] = d
+    if cmp_:
+        d = dict(cmp_)
+        d['n'] = n
+        n += 1
+        nomes = {'poa': 'Porto Alegre', 'rs': 'Rio Grande do Sul', 'br': 'Brasil'}
+        pm = lambda x: ('+' if x >= 0 else '−') + _f1(abs(x)) + '%'
+        d['g_12m'] = v.barras_div([(nomes[k], cmp_['m12'][k]) for k in ('poa', 'rs', 'br') if cmp_['m12'].get(k) is not None], w=360, linha=26, ml=120, fmt=pm)
+        d['g_mes'] = v.barras_div([(nomes[k], cmp_['mes'][k]) for k in ('poa', 'rs', 'br') if cmp_['mes'].get(k) is not None], w=360, linha=26, ml=120, fmt=pm)
+        ac = cmp_.get('acumulado') or {}
+        if ac:
+            rot = [v.mes_rotulo(x) for x in cmp_['meses']]
+            d['g_acumulado'] = v.linha_area(rot, [(nomes[k], ac[k], cor, False) for k, cor in (('poa', v.AZUL), ('rs', v.VERDE), ('br', v.CINZA)) if k in ac],
+                                            w=640, h=150, passo_rotulo=2, fmt=lambda x: f'{x:.1f}'.replace('.', ',') + '%')
+        ctx['comp'] = d
+    if sv:
+        d = dict(sv)
+        d['g_coortes'] = v.barras([str(c) for c, _ in sv['coortes']],
+                                  [(f'{k} {"ano" if k == 1 else "anos"}', [t[i] for _, t in sv['coortes']], cor)
+                                   for i, (k, cor) in enumerate(zip(sv['horizontes'], (v.CLARO, v.AZUL2, v.AZUL, v.TINTA)))], w=360, h=190)
+        st = sv.get('setores') or []
+        if len(st) > 10:
+            st = st[:5] + st[-5:]
+        d['g_setores'] = v.barras_h([(_curto_setor(x['nome'], 28), x['taxa']) for x in st], w=360, linha=21, ml=200, fmt=pc, cor=v.AZUL2)
+        d['horizontes_rot'] = [(f'{k} {"ano" if k == 1 else "anos"}', cor) for k, cor in zip(sv['horizontes'], (v.CLARO, v.AZUL2, v.AZUL, v.TINTA))]
+        ctx['sobrev'] = d
+        if ctx['comp'] is None:
+            ctx['comp'] = {'n': n, 'so_sobrev': True}
+            n += 1
+    ctx['n_bairros'] = n
+    return ctx
