@@ -78,6 +78,10 @@ if not DATABASES['default']:
 DATABASES['default']['ENGINE'] = 'django.contrib.gis.db.backends.postgis'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# gis.W001 (GDAL < 3.9): o risco é abrir referências espaciais (SRS) maliciosas enviadas por terceiros. Aqui o
+# sistema só lê a malha e os pontos das fontes públicas que nós mesmos baixamos; nenhum SRS vem de usuário.
+SILENCED_SYSTEM_CHECKS = ['gis.W001']
+
 AUTHENTICATION_BACKENDS = ['observatorio.auth.EmailOuUsuarioBackend']
 
 AUTH_PASSWORD_VALIDATORS = [
