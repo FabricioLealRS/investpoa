@@ -2,7 +2,7 @@
 arquivos de dados do site em extracao/saida (exportar_dados).
 
 O download só acontece se pedido com --baixar (chama baixar_fontes caged --meses-caged N). Sem a opção, nada é baixado.
-Uso: atualizar_caged [--baixar] [--meses-caged 21] [--sem-exportar]"""
+Uso: atualizar_caged [--baixar] [--meses-caged 24] [--sem-exportar]"""
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
@@ -12,7 +12,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, p):
         p.add_argument('--baixar', action='store_true', help='Baixa antes os meses do CAGED que faltam (FTP do MTE).')
-        p.add_argument('--meses-caged', type=int, default=21, help='Com --baixar: quantos meses para trás, a partir do mês atual.')
+        p.add_argument('--meses-caged', type=int, default=24, help='Com --baixar: quantos meses para trás, a partir do mês atual.')
         p.add_argument('--sem-exportar', action='store_true', help='Não regrava extracao/saida/*.js.')
 
     def handle(self, *a, **o):

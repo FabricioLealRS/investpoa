@@ -9,7 +9,7 @@
   caged   MTE (FTP): Novo CAGED, movimentações (MOV), declarações fora do prazo (FOR) e exclusões (EXC) dos últimos meses (~50 MB por arquivo).
   iss     Receita Municipal: agregados do painel público de Transparência Ativa de ISS.
 
-Uso: baixar_fontes cnpj malha cnefe eixos censo rais caged iss [--competencia AAAA-MM] [--ano-rais 2025] [--meses-caged 21]
+Uso: baixar_fontes cnpj malha cnefe eixos censo rais caged iss [--competencia AAAA-MM] [--ano-rais 2025] [--meses-caged 24]
 Com --listar mostra o que baixaria, sem baixar nada."""
 import zipfile
 from datetime import date
@@ -41,7 +41,7 @@ class Command(BaseCommand):
         p.add_argument('fontes', nargs='+', choices=FONTES)
         p.add_argument('--competencia', help='CNPJ: AAAA-MM (padrão: a mais recente publicada).')
         p.add_argument('--ano-rais', type=int, default=2025)
-        p.add_argument('--meses-caged', type=int, default=21, help='Quantos meses para trás, a partir do mês atual.')
+        p.add_argument('--meses-caged', type=int, default=24, help='Quantos meses para trás, a partir do mês atual.')
         p.add_argument('--listar', action='store_true', help='Só mostra o que seria baixado.')
 
     def progresso(self, nome):

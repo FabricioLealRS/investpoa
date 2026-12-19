@@ -66,7 +66,7 @@ def _apagar_baixados(pasta, out):
 def _caged(out, forcar=False):
     pasta = Path(settings.FONTES_DIR) / 'caged'
     antes = _assinatura(pasta)
-    call_command('baixar_fontes', 'caged', meses_caged=21, stdout=out, stderr=out)
+    call_command('baixar_fontes', 'caged', meses_caged=24, stdout=out, stderr=out)
     if not forcar and antes == _assinatura(pasta) and m.EdicaoDados.objects.filter(fonte='caged').exists():
         return 'sem_novidade', 'Nenhum arquivo novo do CAGED.'
     call_command('carregar_caged', stdout=out, stderr=out)
