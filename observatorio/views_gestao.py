@@ -395,6 +395,27 @@ def atualizar_agora(request, fonte):
 
 @gestor
 @require_POST
+def cancelar_execucao(request, pk):
+    e = get_object_or_404(m.ExecucaoDados, pk=pk)
+    r = tarefas.cancelar(e, request.user.email or request.user.username)
+    if r is None:
+        messages.error(request, 'Essa execução já terminou: não há o que cancelar.')
+    else:
+        messages.success(request, f'{tarefas.FONTES.get(e.fonte, (e.fonte,))[0]} cancelado. {r[0]} arquivo(s) incompleto(s) apagado(s). Já dá para chamar de novo.')
+    return redirect('gestao_dados')
+
+
+@gestor
+@require_POST
+def limpar_incompletos(request, fonte):
+    if fonte in tarefas.FONTES:
+        n, total = tarefas.limpar_incompletos(fonte)
+        messages.success(request, f'{n} arquivo(s) incompleto(s) de {tarefas.FONTES[fonte][0]} apagado(s) ({total / 1024 ** 2:.0f} MB).' if n else 'Nenhum arquivo incompleto.')
+    return redirect('gestao_dados')
+
+
+@gestor
+@require_POST
 def automatico(request, fonte):
     if fonte in tarefas.FONTES:
         cfg = m.ConfigAtualizacao.obter()

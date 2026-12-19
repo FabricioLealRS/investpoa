@@ -31,6 +31,10 @@ FONTES = {
 ESPACO_MINIMO_CNPJ = 30 * 1024 ** 3
 
 
+class Cancelada(Exception):
+    """A execução foi cancelada na gestão: a carga para no próximo aviso que ela escrever."""
+
+
 class Saida(io.StringIO):
     """Guarda o que os comandos dizem e o copia para a execução a cada poucos segundos, para a gestão mostrar o andamento."""
     def __init__(self, execucao):
@@ -45,12 +49,41 @@ class Saida(io.StringIO):
 
     def salvar(self):
         self._t = time.time()
+        if m.ExecucaoDados.objects.filter(pk=self.execucao.pk, status='cancelada').exists():
+            raise Cancelada()
         m.ExecucaoDados.objects.filter(pk=self.execucao.pk).update(saida=self.getvalue()[-30000:])
 
 
 def _assinatura(pasta):
     pasta = Path(pasta)
     return sorted((str(p.relative_to(pasta)), p.stat().st_size) for p in pasta.rglob('*') if p.is_file()) if pasta.is_dir() else []
+
+
+def limpar_incompletos(fonte):
+    """Apaga os downloads que ficaram pela metade (`*.part`) da fonte, só dentro de FONTES_DIR. Devolve (arquivos, bytes). Os arquivos completos ficam."""
+    base = Path(settings.FONTES_DIR).resolve()
+    pasta = (base / fonte).resolve()
+    if base not in pasta.parents or not pasta.is_dir():
+        return 0, 0
+    n = total = 0
+    for p in pasta.rglob('*.part'):
+        if p.is_file():
+            total += p.stat().st_size
+            p.unlink()
+            n += 1
+    return n, total
+
+
+def cancelar(execucao, quem):
+    """Marca a execução (na fila ou rodando) como cancelada, libera a fonte para uma nova tentativa e apaga os downloads incompletos.
+    Se o processo ainda estiver vivo, ele para no próximo aviso que escrever; se morreu (por exemplo, num deploy), nada mais acontece."""
+    if not m.ExecucaoDados.objects.filter(pk=execucao.pk, status__in=('fila', 'rodando')).update(
+            status='cancelada', concluida_em=timezone.now(), resumo=f'Cancelada por {quem}.'):
+        return None
+    n, total = limpar_incompletos(execucao.fonte)
+    if n:
+        m.ExecucaoDados.objects.filter(pk=execucao.pk).update(resumo=f'Cancelada por {quem}. {n} arquivo(s) incompleto(s) apagado(s) ({total / 1024 ** 2:.0f} MB).')
+    return n, total
 
 
 def _apagar_baixados(pasta, out):
@@ -201,9 +234,15 @@ def executar(execucao_id):
         if e.status == 'ok':
             cache.clear()
             _atualizar_boletins(out)
+    except Cancelada:
+        limpar_incompletos(e.fonte)
+        m.ExecucaoDados.objects.filter(pk=e.pk).update(saida=out.getvalue()[-30000:] + '\nCancelada na gestão.\n')
+        return 'cancelada'
     except Exception as erro:
         e.status, e.resumo = 'erro', f'{type(erro).__name__}: {erro}'[:300]
         out.write('\n' + traceback.format_exc())
+    if m.ExecucaoDados.objects.filter(pk=e.pk, status='cancelada').exists():
+        return 'cancelada'
     e.saida, e.concluida_em = out.getvalue()[-30000:], timezone.now()
     e.save(update_fields=['status', 'resumo', 'saida', 'concluida_em'])
     return e.status

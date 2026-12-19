@@ -363,7 +363,7 @@ class ConfigAtualizacao(models.Model):
 
 class ExecucaoDados(models.Model):
     """Uma execução da atualização de uma fonte (automática ou pedida na gestão), com o resultado e o que foi dito durante a carga."""
-    STATUS = [('fila', 'Na fila'), ('rodando', 'Rodando'), ('ok', 'Atualizado'), ('sem_novidade', 'Sem novidade'), ('erro', 'Erro')]
+    STATUS = [('fila', 'Na fila'), ('rodando', 'Rodando'), ('ok', 'Atualizado'), ('sem_novidade', 'Sem novidade'), ('erro', 'Erro'), ('cancelada', 'Cancelada')]
     fonte = models.CharField(max_length=10)
     origem = models.CharField(max_length=60, help_text="'automática' ou o e-mail de quem pediu.")
     reprocessar = models.BooleanField(default=False, help_text='Refaz a carga da edição que já está no ar (só o cadastro CNPJ).')
