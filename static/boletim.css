@@ -27,6 +27,9 @@
 .capa h1 { font: 800 46pt/1 Arial, sans-serif; letter-spacing: -.04em; margin: 0 0 7mm; color: #fff; }
 .capa-sub { max-width: 110mm; font-size: 14pt; line-height: 1.4; color: #dde7ff; margin: 0 0 9mm; }
 .capa-sumario { list-style: none; margin: 0; padding: 0; display: grid; gap: 3mm; font-size: 12pt; }
+.capa-sumario a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+.capa-sumario a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.folha[id^="pg-"] { scroll-margin-top: 12px; }
 .capa-sumario b { display: inline-grid; place-items: center; width: 8mm; height: 8mm; margin-right: 3mm; border-radius: 50%; background: #fff; color: #0027a2; }
 .capa-para { margin: 0 0 6mm; font-size: 11pt; color: #dde7ff; }
 .capa-logos { display: flex; gap: 8mm; align-items: center; margin: 0; }

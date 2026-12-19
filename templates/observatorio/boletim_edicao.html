@@ -33,12 +33,12 @@
     <h1>Boletim de<br>conjuntura</h1>
     <p class="capa-sub">A economia de Porto Alegre em números: empregos, salários, empresas e o seu bairro.</p>
     <ul class="capa-sumario">
-      <li><b>1</b> Porto Alegre</li>
-      {% if mercado %}<li><b>{{ mercado.n }}</b> Salários</li>{% endif %}
-      {% if ocup %}<li><b>{{ ocup.n }}</b> Quem contrata e quem trabalha</li>{% endif %}
-      {% if comp %}<li><b>{{ comp.n }}</b> Porto Alegre, RS e Brasil · sobrevivência das empresas</li>{% endif %}
-      {% if emp %}<li><b>{{ emp.n }}</b> Empresas: MEI e demais</li>{% endif %}
-      <li><b>{{ n_bairros }}</b> {% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</li>
+      <li><a href="#pg-cidade"><b>1</b> Porto Alegre</a></li>
+      {% if mercado %}<li><a href="#pg-salarios"><b>{{ mercado.n }}</b> Salários</a></li>{% endif %}
+      {% if ocup %}<li><a href="#pg-ocupacoes"><b>{{ ocup.n }}</b> Quem contrata e quem trabalha</a></li>{% endif %}
+      {% if comp %}<li><a href="#pg-comparacao"><b>{{ comp.n }}</b> Porto Alegre, RS e Brasil · sobrevivência das empresas</a></li>{% endif %}
+      {% if emp %}<li><a href="#pg-empresas"><b>{{ emp.n }}</b> Empresas: MEI e demais</a></li>{% endif %}
+      <li><a href="#pg-bairros"><b>{{ n_bairros }}</b> {% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</a></li>
     </ul>
   </div>
   <div class="capa-pe">
@@ -48,7 +48,7 @@
 </section>
 
 <!-- PÁGINA 1: PORTO ALEGRE -->
-<section class="folha p1">
+<section id="pg-cidade" class="folha p1">
   <header class="folha-cab"><span class="folha-num">1</span><div><h2>Porto Alegre</h2><p>Empregos e empresas de {{ c.ref_caged|slice:"5:7" }}/{{ c.ref_caged|slice:":4" }} (CAGED e cadastro de CNPJ)</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   <div class="kpis-bol">
     {% for x in c.numeros %}<div class="kpi-bol k{{ forloop.counter }}"><strong>{{ x.0 }}</strong><span>{{ x.1 }}</span></div>{% endfor %}
@@ -64,7 +64,7 @@
 
 {% if mercado %}
 <!-- SALÁRIOS -->
-<section class="folha p1">
+<section id="pg-salarios" class="folha p1">
   <header class="folha-cab"><span class="folha-num">{{ mercado.n }}</span><div><h2>Salários</h2><p>Quanto se paga a quem entra e a quem já trabalha com carteira em Porto Alegre (Novo CAGED e RAIS {{ mercado.ano_rais }})</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   <div class="kpis-bol">
     <div class="kpi-bol k1"><strong>{{ mercado.f_adm|default:"–" }}</strong><span>salário mediano de admissão{% if mercado.janela %}, 12 meses até {{ mercado.f_fim }}{% else %} (sem informação nesta edição){% endif %}</span></div>
@@ -85,7 +85,7 @@
 
 {% if ocup %}
 <!-- QUEM CONTRATA E QUEM TRABALHA -->
-<section class="folha p1">
+<section id="pg-ocupacoes" class="folha p1">
   <header class="folha-cab"><span class="folha-num">{{ ocup.n }}</span><div><h2>Quem contrata e quem trabalha</h2><p>Ocupações que mais admitem e o perfil de quem tem emprego formal (Novo CAGED e RAIS {{ ocup.ano_rais }})</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   <div class="p1-grade">
     {% if ocup.g_grupos %}<div class="bloco"><h3>Saldo por grande grupo de ocupação</h3><p class="leg">Admissões menos desligamentos, 12 meses até {{ ocup.f_fim }}</p>{{ ocup.g_grupos|safe }}</div>{% endif %}
@@ -111,7 +111,7 @@
 
 {% if comp %}
 <!-- PORTO ALEGRE, RS E BRASIL; SOBREVIVÊNCIA -->
-<section class="folha p1">
+<section id="pg-comparacao" class="folha p1">
   <header class="folha-cab"><span class="folha-num">{{ comp.n }}</span><div><h2>{% if comp.so_sobrev %}Sobrevivência das empresas{% else %}Porto Alegre, RS e Brasil{% endif %}</h2><p>{% if comp.so_sobrev %}Quantas empresas abertas seguem ativas depois de 1, 2, 3 e 5 anos{% else %}O emprego com carteira da capital contra o estado e o país, e quantas empresas abertas seguem ativas{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   <div class="p1-grade">
     {% if not comp.so_sobrev %}
@@ -131,7 +131,7 @@
 
 {% if emp %}
 <!-- EMPRESAS: MEI E DEMAIS -->
-<section class="folha p1">
+<section id="pg-empresas" class="folha p1">
   <header class="folha-cab"><span class="folha-num">{{ emp.n }}</span><div><h2>Empresas: MEI e demais</h2><p>Aberturas, empresas ativas e sobrevivência com o MEI separado das outras empresas (cadastro de CNPJ)</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   <div class="kpis-bol">{% for x in emp.k %}<div class="kpi-bol k{{ forloop.counter }}"><strong>{{ x.0 }}</strong><span>{{ x.1 }}</span></div>{% endfor %}</div>
   <div class="p1-grade">
@@ -146,7 +146,7 @@
 
 <!-- SEUS BAIRROS -->
 {% for f in folhas %}
-<section class="folha p2">
+<section {% if forloop.first %}id="pg-bairros" {% endif %}class="folha p2">
   <header class="folha-cab"><span class="folha-num">{{ f.n }}</span><div><h2>{% if bairros|length == 1 %}Seu bairro{% else %}Seus bairros{% endif %}</h2><p>Empresas, emprego, salários e população de cada bairro escolhido, pelo cadastro de CNPJ, pela RAIS e pelo Censo</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   {% for x in f.itens %}
   {% if x %}
