@@ -56,6 +56,7 @@
 .kpi-bol.k4 { border-top-color: #ac304e; } .kpi-bol.k4 strong { color: #ac304e; }
 .kpi-bol.k2 { border-top-color: #3866ae; }
 .p1-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.folha .p1-grade { flex: 1; min-height: 0; align-content: space-between; grid-auto-rows: min-content; margin-bottom: 4mm; }
 .bloco { border: 1px solid #e2e8f4; border-radius: 3mm; padding: 3mm 3.5mm; min-width: 0; }
 .bloco h3 { margin: 0 0 1mm; font: 700 10pt/1.2 Arial, sans-serif; color: #182746; letter-spacing: -.01em; }
 .bloco.larga { grid-column: 1 / -1; }

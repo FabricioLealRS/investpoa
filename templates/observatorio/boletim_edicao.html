@@ -74,7 +74,7 @@
   </div>
   <div class="p1-grade">
     {% if mercado.g_serie %}<div class="bloco larga"><h3>Como está a mediana do salário de admissão</h3><p class="leg"><i style="background:#0027a2"></i>mediana dos 12 meses até cada mês <i style="background:#b7ccfc"></i>mediana de cada mês (Novo CAGED, só admissões com carteira)</p>{{ mercado.g_serie|safe }}</div>{% endif %}
-    {% if mercado.g_setores_adm %}<div class="bloco larga"><h3>Quanto cada setor paga a quem é contratado</h3><p class="leg">Salário mediano de admissão por setor, nos 12 meses até {{ mercado.f_fim }} (setores com 100 admissões ou mais; os quatro maiores e os quatro menores)</p>{{ mercado.g_setores_adm|safe }}</div>{% endif %}
+    {% if mercado.g_setores_adm %}<div class="bloco larga"><h3>Quanto cada setor paga a quem é contratado</h3><p class="leg">Mediana de admissão, 12 meses até {{ mercado.f_fim }} (setores com 100 admissões ou mais; 4 maiores e 4 menores)</p>{{ mercado.g_setores_adm|safe }}</div>{% endif %}
     <div class="bloco"><h3>Faixas de remuneração</h3><p class="leg">% dos vínculos formais em salários mínimos (RAIS {{ mercado.ano_rais }}, inclui administração pública)</p>{{ mercado.g_faixas|safe }}</div>
     <div class="bloco"><h3>Quem fica mais tempo ganha mais</h3><p class="leg">Remuneração média por tempo no emprego (RAIS {{ mercado.ano_rais }})</p>{{ mercado.g_tempo|safe }}</div>
     <div class="bloco leitura"><h3>A leitura dos salários</h3>{% for f in mercado.frases %}<p>{{ f }}</p>{% endfor %}</div>

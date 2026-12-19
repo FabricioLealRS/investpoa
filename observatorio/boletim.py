@@ -483,6 +483,13 @@ def _f1(v):
     return None if v is None else f'{v:.1f}'.replace('.', ',')
 
 
+PREENCHIMENTO_MINIMO = 150   # mm de conteúdo (a folha útil tem uns 255): página com menos que isso não é montada, para nunca sobrar um vazio grande
+
+
+def _mm_leitura(frases):
+    return 14 + 9 * -(-len(frases or []) // 2)
+
+
 def _contexto_cidade(cid):
     """Páginas da cidade além da primeira (salários, ocupações, comparação e sobrevivência), só nas edições que as têm guardadas."""
     from . import boletim_visual as v
@@ -510,8 +517,12 @@ def _contexto_cidade(cid):
         if serie:
             rot = [v.mes_rotulo(x) for x in serie['meses']]
             d['g_serie'] = v.linha_area(rot, [('Mediana de cada mês', serie['mensal'], v.CLARO, False), ('Mediana dos 12 meses', serie['m12'], v.AZUL, False)],
-                                        w=640, h=108, passo_rotulo=3, fmt=lambda x: 'R$ ' + num(x), zero=False)
-        ctx['mercado'] = d
+                                        w=640, h=92, passo_rotulo=3, fmt=lambda x: 'R$ ' + num(x), zero=False)
+        mm = 24 + _mm_leitura(d.get('frases')) + (55 if d.get('g_serie') else 0) + (20 + 5.2 * len(st) if d.get('g_setores_adm') else 0) + (62 if d.get('g_faixas') or d.get('g_tempo') else 0)
+        if mm >= PREENCHIMENTO_MINIMO:
+            ctx['mercado'] = d
+        else:
+            n -= 1
     if oc:
         d = dict(oc)
         d['n'] = n
@@ -525,7 +536,12 @@ def _contexto_cidade(cid):
                          'neg': x['saldo'] < 0}
         d['mais_admitem'] = [fmt(x) for x in sorted(linhas, key=lambda x: -x['adm'])[:8]]
         d['mais_perdem'] = [fmt(x) for x in sorted(linhas, key=lambda x: x['saldo'])[:10] if x['saldo'] < 0][:5]
-        ctx['ocup'] = d
+        mm = (55 if d.get('g_grupos') or d.get('g_idade') else 0) + (18 + 5.6 * len(d['mais_admitem']) if d['mais_admitem'] else 0) \
+            + (18 + 5.6 * len(d['mais_perdem']) if d['mais_perdem'] else 0) + 48
+        if mm >= PREENCHIMENTO_MINIMO:
+            ctx['ocup'] = d
+        else:
+            n -= 1
     if cmp_:
         d = dict(cmp_)
         d['n'] = n
@@ -539,6 +555,7 @@ def _contexto_cidade(cid):
             rot = [v.mes_rotulo(x) for x in cmp_['meses']]
             d['g_acumulado'] = v.linha_area(rot, [(nomes[k], ac[k], cor, False) for k, cor in (('poa', v.AZUL), ('rs', v.VERDE), ('br', v.CINZA)) if k in ac],
                                             w=640, h=150, passo_rotulo=2, fmt=lambda x: f'{x:.1f}'.replace('.', ',') + '%')
+        d['_mm'] = 38 + (52 if d.get('g_acumulado') else 0) + _mm_leitura(cmp_.get('frases'))
         ctx['comp'] = d
     if sv:
         d = dict(sv)
@@ -552,8 +569,12 @@ def _contexto_cidade(cid):
         d['horizontes_rot'] = [(f'{k} {"ano" if k == 1 else "anos"}', cor) for k, cor in zip(sv['horizontes'], (v.CLARO, v.AZUL2, v.AZUL, v.TINTA))]
         ctx['sobrev'] = d
         if ctx['comp'] is None:
-            ctx['comp'] = {'n': n, 'so_sobrev': True}
+            ctx['comp'] = {'n': n, 'so_sobrev': True, '_mm': 0}
             n += 1
+        ctx['comp']['_mm'] += 70 + _mm_leitura(sv.get('frases'))
+    if ctx['comp'] is not None and ctx['comp'].pop('_mm') < PREENCHIMENTO_MINIMO:
+        ctx['comp'], ctx['sobrev'] = None, None
+        n -= 1
     emp = cid.get('empresas_mei')
     if emp:
         d = dict(emp)
@@ -572,6 +593,10 @@ def _contexto_cidade(cid):
                   (num(mm['mei']) if mm['mei'] is not None else '–', 'MEI abertos no mês'),
                   (_f1(sv['mei']) + '%' if sv and sv['mei'] is not None else '–', 'dos MEI abertos desde ' + str(sv['primeira']) + ' seguiam ativos em 3 anos' if sv else 'sobrevivência dos MEI em 3 anos'),
                   (_f1(sv['demais']) + '%' if sv and sv['demais'] is not None else '–', 'das demais empresas seguiam ativas em 3 anos')]
-        ctx['emp'] = d
+        mm = 24 + 62 + (62 if d.get('g_ativas') or d.get('g_sv') else 0) + _mm_leitura(d.get('frases'))
+        if mm >= PREENCHIMENTO_MINIMO:
+            ctx['emp'] = d
+        else:
+            n -= 1
     ctx['n_bairros'] = n
     return ctx
