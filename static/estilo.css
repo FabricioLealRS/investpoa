@@ -1309,6 +1309,8 @@ section.aprofundar-bairro > .ficha-grade { margin: 0 0 14px; }
 .rn-linha input { flex: 1; min-width: 0; min-height: 42px; padding: 8px 12px; border: 0; border-radius: 8px; background: #fff; color: var(--tinta); font: inherit; }
 .rn-linha button { flex: none; min-height: 42px; padding: 0 1.1rem; border: 0; border-radius: 8px; background: #fff; color: var(--marca); font: 700 .9rem var(--fonte, Arial, sans-serif); cursor: pointer; }
 .rn-linha button:hover { background: #dde7ff; }
+.rn-botao { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 1.1rem; border-radius: 8px; background: #fff; color: var(--marca); font: 700 .9rem var(--fonte, Arial, sans-serif); text-decoration: none; }
+.rn-botao:hover { background: #dde7ff; }
 .rn-aceite { display: flex; align-items: flex-start; gap: .5rem; margin: 0; font-size: .85rem; font-weight: 500; color: #f3f6ff; }
 .rn-aceite input { flex: none; margin-top: .15rem; accent-color: #b7ccfc; }
 .rn-retorno { margin: 0; padding: .5rem .7rem; border-radius: 8px; background: #e1f1e8; color: #19513d; font-size: .85rem; }

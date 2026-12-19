@@ -1,5 +1,4 @@
 import logging
-from datetime import timedelta
 from html import escape
 from pathlib import Path
 
@@ -19,7 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods, require_safe
 
 from . import models as m
-from .forms import CadastroForm, ContatoForm, InscricaoBoletimForm, PerfilForm
+from .forms import CadastroForm, ContatoForm, PerfilForm
 from . import indicadores_iss, payloads, seguranca
 
 log = logging.getLogger(__name__)
@@ -30,39 +29,10 @@ def inicio(request):
     return _inicio(request)
 
 
-def _inicio(request, *, form_boletim=None, form_contato=None, status=200):
+def _inicio(request, *, form_contato=None, status=200):
     return render(request, 'observatorio/index.html', {
-        'form_boletim': form_boletim if form_boletim is not None else InscricaoBoletimForm(prefix='boletim'),
         'form_contato': form_contato if form_contato is not None else ContatoForm(prefix='contato'),
     }, status=status)
-
-
-@require_POST
-def boletim_inscrever(request):
-    from . import boletim
-
-    form = InscricaoBoletimForm(request.POST, prefix='boletim')
-    if not form.is_valid():
-        return _inicio(request, form_boletim=form, status=422)
-    if not seguranca.permitir_formulario(request, 'boletim', 10):
-        form.add_error(None, 'Muitas solicitações em pouco tempo. Tente novamente em alguns minutos.')
-        return _inicio(request, form_boletim=form, status=429)
-
-    inscricao, _ = m.InscricaoBoletim.objects.get_or_create(email=form.cleaned_data['email'])
-    agora = timezone.now()
-    pendente = m.InscricaoBoletim.objects.filter(pk=inscricao.pk, confirmada_em__isnull=True)
-    reservar = pendente.filter(Q(solicitada_em__isnull=True) | Q(solicitada_em__lt=agora - timedelta(minutes=2)))
-    if reservar.update(solicitada_em=agora):
-        try:
-            boletim.enviar_confirmacao(inscricao)
-        except Exception as erro:
-            pendente.filter(solicitada_em=agora).update(solicitada_em=inscricao.solicitada_em)
-            log.warning('Falha ao enviar confirmação de boletim: %s', type(erro).__name__)
-            form.add_error(None, 'Não foi possível enviar a confirmação agora. Tente novamente mais tarde.')
-            return _inicio(request, form_boletim=form, status=503)
-    messages.success(request, 'Se o endereço ainda não estiver inscrito, confira seu e-mail para confirmar a inscrição.',
-                     extra_tags='boletim')
-    return redirect(reverse('inicio') + '#novidades')
 
 
 @require_POST
@@ -544,26 +514,6 @@ termos = _legal('termos')
 privacidade = _legal('privacidade')
 
 
-@cache_control(no_store=True)
-@require_http_methods(['GET', 'POST'])
-def boletim_confirmar(request, chave):
-    from . import boletim
-
-    try:
-        codigo = signing.loads(chave, salt=boletim.SAL_CONFIRMACAO, max_age=boletim.VALIDADE_CONFIRMACAO)
-        inscricao = m.InscricaoBoletim.objects.filter(chave=codigo).first()
-    except signing.BadSignature:
-        inscricao = None
-    if inscricao and request.method == 'POST' and inscricao.confirmada_em is None:
-        inscricao.confirmada_em = timezone.now()
-        m.InscricaoBoletim.objects.filter(pk=inscricao.pk, confirmada_em__isnull=True).update(
-            confirmada_em=inscricao.confirmada_em,
-        )
-    return render(request, 'observatorio/boletim_confirmar.html', {
-        'valido': inscricao is not None, 'feito': bool(inscricao and inscricao.confirmada_em),
-    })
-
-
 @csrf_exempt
 @cache_control(no_store=True)
 @require_http_methods(['GET', 'POST'])
@@ -581,4 +531,4 @@ def boletim_cancelar(request, token):
             )
             m.InscricaoBoletim.objects.filter(email__iexact=usuario.email).delete()
         feito = True
-    return render(request, 'observatorio/boletim_cancelar.html', {'feito': feito, 'novidades': isinstance(usuario, m.InscricaoBoletim)})
+    return render(request, 'observatorio/boletim_cancelar.html', {'feito': feito})

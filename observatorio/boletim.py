@@ -16,8 +16,6 @@ from . import payloads
 
 MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 SAL = 'boletim-cancelar'
-SAL_CONFIRMACAO = 'boletim-confirmar-inscricao'
-VALIDADE_CONFIRMACAO = 2 * 24 * 60 * 60
 
 
 def num(v):
@@ -266,8 +264,7 @@ def base_url():
 
 
 def token(usuario):
-    valor = {'inscricao': str(usuario.chave)} if isinstance(usuario, m.InscricaoBoletim) else usuario.pk
-    return signing.dumps(valor, salt=SAL)
+    return signing.dumps(usuario.pk, salt=SAL)
 
 
 def usuario_do_token(t):
@@ -276,24 +273,9 @@ def usuario_do_token(t):
         valor = signing.loads(t, salt=SAL)
     except signing.BadSignature:
         return None
-    if isinstance(valor, dict):
-        return m.InscricaoBoletim.objects.filter(chave=valor['inscricao'], confirmada_em__isnull=False).first()
+    if not isinstance(valor, int):
+        return None   # links de inscrição sem conta, que não existem mais
     return get_user_model().objects.filter(pk=valor).first()
-
-
-def enviar_confirmacao(inscricao):
-    from . import emails, envio
-
-    chave = signing.dumps(str(inscricao.chave), salt=SAL_CONFIRMACAO)
-    link = base_url() + reverse('boletim_confirmar', args=[chave])
-    assunto = 'Confirme sua inscrição nas novidades do InvestPOA'
-    html, texto = emails.montar(
-        assunto,
-        ['Alguém usou este endereço para receber as novidades do InvestPOA, o observatório econômico de Porto Alegre. O link para confirmar vale por 48 horas.'],
-        botao=('Confirmar inscrição', link),
-        nota='Se você não fez o pedido, basta ignorar este e-mail.',
-    )
-    envio.enviar(inscricao.email, '', assunto, html, texto, tags=['boletim-confirmacao'])
 
 
 def link_cancelar(usuario):
@@ -343,10 +325,7 @@ def html(b, usuario=None):
         bloco_bairros = (f'<p style="margin:22px 0 4px;font:700 16px Arial,sans-serif;color:#182746">Seus bairros</p>'
                          f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>')
     else:
-        if isinstance(usuario, m.InscricaoBoletim):
-            convite = f'<a href="{base}{reverse("cadastrar")}" style="color:#0027a2">Crie uma conta</a> para escolher os bairros e personalizar seu boletim.'
-        else:
-            convite = f'Escolha seus bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.'
+        convite = f'Escolha seus bairros no <a href="{base}{reverse("perfil")}" style="color:#0027a2">seu perfil</a> para receber a página deles no boletim.'
         bloco_bairros = (f'<p style="margin:18px 0;padding:12px 14px;background:#f3f6fc;border-radius:8px;'
                          f'font:14px/1.5 Arial,sans-serif;color:#50607a">{convite}</p>')
     nome = getattr(usuario, 'first_name', '')
@@ -354,8 +333,7 @@ def html(b, usuario=None):
     extra = ''
     if usuario:
         extra = f'Você solicitou este boletim. <a href="{link_cancelar(usuario)}" style="color:#50607a">Deixar de receber</a>'
-        if not isinstance(usuario, m.InscricaoBoletim):
-            extra += f' · <a href="{base}{reverse("perfil")}" style="color:#50607a">Seu perfil</a>'
+        extra += f' · <a href="{base}{reverse("perfil")}" style="color:#50607a">Seu perfil</a>'
         extra += '<br>'
     return f'''<!DOCTYPE html><html lang="pt-BR"><body style="margin:0;background:#f3f6fc">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 10px">
