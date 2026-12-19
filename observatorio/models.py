@@ -396,3 +396,38 @@ class PontoReferencia(models.Model):
 
 
 from .models_trabalho import *  # noqa: E402,F401,F403  (tabelas de trabalho da extração)
+
+
+class MensagemContato(models.Model):
+    """Mensagem enviada pelo formulário de contato do site. Fica guardada para a gestão ler, além de seguir por e-mail."""
+    nome = models.CharField(max_length=120)
+    email = models.EmailField(max_length=254)
+    mensagem = models.TextField(max_length=4000)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    lida = models.BooleanField(default=False)
+    enviada_para = models.CharField('encaminhada para', max_length=500, blank=True)
+    erro_envio = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = 'mensagem de contato'
+        verbose_name_plural = 'mensagens de contato'
+        ordering = ['-criada_em']
+
+
+class ConfigContato(models.Model):
+    """Para onde vão as mensagens do formulário de contato (uma linha só). Vazio = o endereço padrão do servidor (INVESTPOA_CONTATO_DESTINO)."""
+    destinos = models.TextField('e-mails que recebem as mensagens', blank=True, help_text='Um por linha ou separados por vírgula.')
+
+    class Meta:
+        verbose_name = 'configuração do contato'
+
+    @classmethod
+    def obter(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    def lista(self):
+        """Endereços de destino: os da gestão ou, sem nenhum, o padrão do servidor."""
+        from django.conf import settings
+        brutos = [x.strip().lower() for linha in (self.destinos or '').splitlines() for x in linha.split(',')]
+        unicos = list(dict.fromkeys(x for x in brutos if x))
+        return unicos or [settings.CONTATO_DESTINO]

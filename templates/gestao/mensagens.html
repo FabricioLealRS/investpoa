@@ -1,0 +1,19 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>Mensagens</h1><p class="sub">O que as pessoas escrevem pelo formulário de contato do site. Cada mensagem fica guardada aqui e também segue por e-mail para os endereços abaixo.</p>
+<div class="cartao"><h2>Para onde vão as mensagens</h2>
+<p class="cinza" style="margin-top:0">{% if usa_padrao %}Nenhum endereço configurado: as mensagens vão para o padrão do servidor, <b>{{ padrao }}</b>.{% else %}Hoje vão para: <b>{{ destinos_atuais|join:", " }}</b>.{% endif %} Quem responde usa o e-mail de quem escreveu (o "responder" já aponta para ele).</p>
+<form method="post" action="{% url 'gestao_mensagens_config' %}">{% csrf_token %}
+<label>E-mails que recebem as mensagens (um por linha ou separados por vírgula)</label>
+<textarea name="destinos" rows="3" style="width:100%" placeholder="{{ padrao }}">{{ config.destinos }}</textarea>
+<p style="margin:.6rem 0 0"><button class="btn">Salvar</button> <span class="cinza">Deixe vazio para usar o padrão do servidor.</span></p></form></div>
+
+<div class="cartao"><h2>Recebidas <span class="cinza" style="font-weight:400">({{ total }}{% if total > 200 %}, mostrando as 200 mais recentes{% endif %})</span></h2>
+{% for x in lista %}<div style="border-top:1px solid #e2e8f4;padding:.8rem 0{% if not x.lida %};background:#f5f8ff;margin:0 -.6rem;padding-left:.6rem;padding-right:.6rem{% endif %}">
+<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><b>{{ x.nome }}</b> · <a href="mailto:{{ x.email }}">{{ x.email }}</a> <span class="cinza">· {{ x.criada_em|date:"d/m/Y H:i" }}</span> {% if not x.lida %}<span class="tag az">nova</span>{% endif %}</div>
+<div style="white-space:nowrap"><form method="post" action="{% url 'gestao_mensagem_lida' x.pk %}" style="display:inline">{% csrf_token %}<button class="btn s p">{% if x.lida %}Marcar como não lida{% else %}Marcar como lida{% endif %}</button></form>
+<form method="post" action="{% url 'gestao_mensagem_excluir' x.pk %}" style="display:inline" onsubmit="return confirm('Excluir esta mensagem de {{ x.nome|escapejs }}? Não dá para desfazer.')">{% csrf_token %}<button class="btn s p" style="color:#a62638">Excluir</button></form></div></div>
+<p style="margin:.5rem 0 .2rem;white-space:pre-wrap">{{ x.mensagem }}</p>
+<p class="cinza" style="margin:0;font-size:.82rem">{% if x.enviada_para %}Encaminhada para {{ x.enviada_para }}.{% endif %}{% if x.erro_envio %} <span style="color:#a62638">Falha no e-mail ({{ x.erro_envio }}); a mensagem está só aqui.</span>{% endif %}</p></div>
+{% empty %}<p class="cinza">Nenhuma mensagem recebida ainda.</p>{% endfor %}</div>
+{% endblock %}

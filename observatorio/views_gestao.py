@@ -54,7 +54,7 @@ def _nomes(tipo, valores):
 
 
 def _pagina(request, nome, secao, **ctx):
-    return render(request, f'gestao/{nome}.html', {'secao': secao, **ctx})
+    return render(request, f'gestao/{nome}.html', {'secao': secao, 'mensagens_novas': m.MensagemContato.objects.filter(lida=False).count(), **ctx})
 
 
 @gestor
@@ -280,6 +280,49 @@ def boletim_excluir(request, mes):
     apagadas, _ = m.EdicaoBoletim.objects.filter(mes=mes).delete()
     messages.success(request, f'Boletim de {bol.extenso(mes)} excluído do site.') if apagadas else messages.error(request, 'Essa edição não está publicada.')
     return redirect('gestao_boletim')
+
+
+@gestor
+def mensagens(request):
+    """Mensagens do formulário de contato e para onde elas são encaminhadas."""
+    cfg = m.ConfigContato.obter()
+    return _pagina(request, 'mensagens', 'mensagens', lista=m.MensagemContato.objects.all()[:200], total=m.MensagemContato.objects.count(),
+                   config=cfg, destinos_atuais=cfg.lista(), padrao=settings.CONTATO_DESTINO, usa_padrao=not (cfg.destinos or '').strip())
+
+
+@gestor
+@require_POST
+def mensagens_config(request):
+    cfg = m.ConfigContato.obter()
+    brutos = [x.strip().lower() for linha in request.POST.get('destinos', '').splitlines() for x in linha.split(',')]
+    enderecos = list(dict.fromkeys(x for x in brutos if x))
+    for e in enderecos:
+        try:
+            validate_email(e)
+        except ValidationError:
+            messages.error(request, f'"{e}" não é um e-mail válido. Nada foi alterado.')
+            return redirect('gestao_mensagens')
+    cfg.destinos = '\n'.join(enderecos)
+    cfg.save()
+    messages.success(request, 'As mensagens passam a ir para: ' + ', '.join(cfg.lista()) + '.')
+    return redirect('gestao_mensagens')
+
+
+@gestor
+@require_POST
+def mensagem_lida(request, pk):
+    msg = get_object_or_404(m.MensagemContato, pk=pk)
+    msg.lida = not msg.lida
+    msg.save(update_fields=['lida'])
+    return redirect('gestao_mensagens')
+
+
+@gestor
+@require_POST
+def mensagem_excluir(request, pk):
+    get_object_or_404(m.MensagemContato, pk=pk).delete()
+    messages.success(request, 'Mensagem excluída.')
+    return redirect('gestao_mensagens')
 
 
 @gestor

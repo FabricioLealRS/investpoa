@@ -47,15 +47,20 @@ def contato(request):
         return _inicio(request, form_contato=form, status=429)
 
     nome, email, mensagem = (form.cleaned_data[campo] for campo in ('nome', 'email', 'mensagem'))
+    registro = m.MensagemContato.objects.create(nome=nome, email=email, mensagem=mensagem)
     texto = f'Mensagem enviada pelo site InvestPOA.\n\nNome: {nome}\nE-mail: {email}\n\n{mensagem}'
     html = '<p>' + escape(texto).replace('\n', '<br>') + '</p>'
-    try:
-        envio.enviar(settings.CONTATO_DESTINO, 'InvestPOA', 'Mensagem pelo site InvestPOA', html, texto,
-                     tags=['contato-site'], reply_to=email)
-    except Exception as erro:
-        log.warning('Falha no envio de contato: %s', type(erro).__name__)
-        form.add_error(None, 'Não foi possível enviar sua mensagem agora. Tente novamente em alguns minutos.')
-        return _inicio(request, form_contato=form, status=503)
+    enviados, erro = [], ''
+    for destino in m.ConfigContato.obter().lista():
+        try:
+            envio.enviar(destino, 'InvestPOA', 'Mensagem pelo site InvestPOA', html, texto, tags=['contato-site'], reply_to=email)
+            enviados.append(destino)
+        except Exception as e:
+            erro = type(e).__name__
+            log.warning('Falha no envio de contato: %s', erro)
+    registro.enviada_para, registro.erro_envio = ', '.join(enviados)[:500], erro
+    registro.save(update_fields=['enviada_para', 'erro_envio'])
+    # A mensagem já está guardada na gestão: quem escreveu recebe a confirmação mesmo se o e-mail falhar.
     messages.success(request, 'Mensagem enviada! A equipe responde no e-mail que você informou.', extra_tags='contato')
     return redirect(reverse('inicio') + '#contato')
 
