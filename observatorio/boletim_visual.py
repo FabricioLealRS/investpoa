@@ -54,14 +54,14 @@ def _eixo_y(lo, hi, passo, x0, x1, y0, y1, fmt=curto):
     return ''.join(out)
 
 
-def linha_area(rotulos, series, w=640, h=210, passo_rotulo=3, fmt=curto):
+def linha_area(rotulos, series, w=640, h=210, passo_rotulo=3, fmt=curto, zero=True):
     """series: [(nome, valores, cor, area?)]; None interrompe a linha."""
     ml, mr, mt, mb = 52, 12, 14, 26
     x0, x1, y0, y1 = ml, w - mr, mt, h - mb
     vals = [v for _, vs, _, _ in series for v in vs if v is not None]
     if not vals:
         return ''
-    lo, hi, passo = _escala(min(0, min(vals)), max(0, max(vals)))
+    lo, hi, passo = _escala(min(0, min(vals)), max(0, max(vals))) if zero else _escala(min(vals), max(vals))
     N = len(rotulos)
     X = lambda i: x0 + (x1 - x0) * (i / max(N - 1, 1))
     Y = lambda v: y1 - (v - lo) / (hi - lo) * (y1 - y0)

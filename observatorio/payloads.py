@@ -108,6 +108,16 @@ def dados_emprego():
     }
 
 
+def caged_janelas():
+    """Janelas de 12 meses do CAGED por mês de referência (salário de admissão e ocupações, com o nome de cada ocupação) e a mediana de admissão de cada
+    mês. Fica fora do dados_emprego para não pesar nos arquivos que o navegador baixa. Vazio se ainda não foi carregado."""
+    r = m.ResumoCidade.objects.filter(chave='caged_janelas').first()
+    d = r.dados if r else {}
+    nomes = ((m.ResumoCidade.objects.filter(chave='cbo_nomes').first() or m.ResumoCidade(dados={})).dados or {}).get('nomes') or {}
+    janelas = {mes: {**j, 'nomes': {o[0]: nomes[o[0]] for o in j.get('ocupacoes', []) if o[0] in nomes}} for mes, j in (d.get('janelas') or {}).items()}
+    return {'janelas': janelas, 'salario_mensal': d.get('salario_mensal') or {}}
+
+
 def _ocupacoes_com_nomes(ocupacoes, dicionario):
     """Junta ao bloco de ocupações o nome de cada código listado (dicionário da CBO), se já foi carregado."""
     if not ocupacoes or not dicionario:

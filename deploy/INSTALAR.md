@@ -1,4 +1,4 @@
-# Instalar e atualizar o Invest POA no VPS (pelo git)
+# Instalar e atualizar o InvestPOA no VPS (pelo git)
 
 O código vai por **commit**: o VPS faz `git pull` do GitHub com uma chave de deploy somente leitura. Dados e segredos nunca vão no git (o `.env` nasce no servidor).
 

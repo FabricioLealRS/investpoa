@@ -1,4 +1,4 @@
-"""Celery do Invest POA: worker e agendador (beat) rodam como serviços systemd; a fila é o Redis local (INVESTPOA_REDIS_URL)."""
+"""Celery do InvestPOA: worker e agendador (beat) rodam como serviços systemd; a fila é o Redis local (INVESTPOA_REDIS_URL)."""
 import os
 
 from celery import Celery

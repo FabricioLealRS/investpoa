@@ -1,4 +1,4 @@
-"""Configuração do Invest POA. Tudo o que muda por ambiente vem do .env (ver .env.example)."""
+"""Configuração do InvestPOA. Tudo o que muda por ambiente vem do .env (ver .env.example)."""
 import os
 import re
 from pathlib import Path

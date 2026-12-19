@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# Deploy do Invest POA: um script so. Roda como root no servidor, sem perguntas.
+# Deploy do InvestPOA: um script so. Roda como root no servidor, sem perguntas.
 #
 #   bash /home/investpoa/investpoa/deploy/deploy.sh [acao] [opcoes]
 #

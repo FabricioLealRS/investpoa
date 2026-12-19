@@ -1,4 +1,4 @@
-# Invest POA (Observatório Econômico)
+# InvestPOA (Observatório Econômico)
 
 Um mapa de Porto Alegre para quem tem ou quer abrir uma empresa.
 
@@ -69,7 +69,7 @@ cp .env.example .env          # ajuste DJANGO_SECRET_KEY e, em produção, DATAB
 ## Dados e extração
 
 Os dados do site são agregados por bairro e ficam no banco (PostgreSQL com PostGIS). A carga inicial veio de uma cópia única, em
-`extracao/saida/*.js` (`manage.py carregar_dados`). O Invest POA não se conecta a nenhum banco de outro sistema: os extratores
+`extracao/saida/*.js` (`manage.py carregar_dados`). O InvestPOA não se conecta a nenhum banco de outro sistema: os extratores
 foram copiados de outra plataforma (só o código) e leem as fontes públicas direto.
 
 Fluxo, cada passo é um comando (`observatorio/management/commands/`, código em `observatorio/extracao/`):

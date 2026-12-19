@@ -101,7 +101,7 @@ def montar(mes=None):
     ed = edicoes()
     if 'caged' not in ed or 'cnpj' not in ed:
         raise RuntimeError('Faltam as edições do CAGED e/ou do CNPJ carregadas.')
-    E, T = payloads.dados_emprego(), payloads.dados_territorial()
+    E, T, J = payloads.dados_emprego(), payloads.dados_territorial(), payloads.caged_janelas()
     disponiveis = meses_disponiveis(E, T)
     if not disponiveis:
         raise RuntimeError(f'Ainda não há mês completo de {extenso(INICIO)} em diante.')
@@ -152,7 +152,9 @@ def montar(mes=None):
             frases.append('Quem mais contratou: ' + ' e '.join(f'{x[0].lower()} ({sinal(x[1])})' for x in pos) + '.')
         if neg:
             frases.append('Quem mais cortou: ' + ' e '.join(f'{x[0].lower()} ({sinal(x[1])})' for x in neg) + '.')
-    f = f'No cadastro de CNPJ, {num(ab_mes)} empresas abriram em {extenso(mes)} e {num(enc_mes)} pediram baixa'
+    mei_mes = M['mei_ab'][um] if M.get('mei_ab') else None
+    sep = f' ({num(mei_mes)} MEI e {num(ab_mes - mei_mes)} de outros tipos)' if mei_mes is not None and ab_mes is not None else ''
+    f = f'No cadastro de CNPJ, {num(ab_mes)} empresas abriram em {extenso(mes)}{sep} e {num(enc_mes)} pediram baixa'
     if ab12 is not None:
         v = variacao(ab12, ab12ant)
         f += f'. Nos 12 meses até o mês, foram {num(ab12)} aberturas'
@@ -173,7 +175,7 @@ def montar(mes=None):
         'empresas': {'meses': mm[:um + 1][-24:], 'ab': M['ab'][:um + 1][-24:], 'enc': M['sai_enc'][:um + 1][-24:]},
         'setores': [[nome, saldo] for nome, saldo in setores],
         'estoque': estoque, 'ano_rais': E.get('ano_rais'), 'iss_mes': iss_mes,
-        'mercado': bm.mercado(E, mes), 'ocupacoes': bm.ocupacoes(E, mes),
+        'mercado': bm.mercado(E, J, mes), 'ocupacoes': bm.ocupacoes(E, J, mes), 'empresas_mei': bm.empresas(T, mes),
         'comparacao': bm.comparacao(E, mes), 'sobrevivencia': bm.sobrevivencia(T),
     }
     return Boletim(f'mes:{mes}', f'Boletim de conjuntura de Porto Alegre · {extenso(mes)}', numeros, frases,
@@ -235,6 +237,7 @@ def _bairros(ref_cnpj, M=None, um=None, E=None):
     out = {}
     for b in m.Bairro.objects.prefetch_related('serie'):
         serie = [[s.ano, s.ativas, s.aberturas, s.saidas] for s in b.serie.all()]
+        serie_mei = [s.mei for s in b.serie.all()]
         em = emprego.get(b.id)
         top = sorted((b.secoes or {}).items(), key=lambda kv: -kv[1])[:5]
         # Aberturas dos 12 meses até o mês da edição: só com a série mensal por bairro; sem ela, o número seria de outra data.
@@ -248,6 +251,8 @@ def _bairros(ref_cnpj, M=None, um=None, E=None):
             'vinculos': em.vinculos if em else None, 'rem': em.remuneracao_media if em else None,
             'serie': serie, 'ano_parcial': ano_parcial, 'setores': [[secoes.get(k, k), v] for k, v in top],
             'estabelecimentos': em.estabelecimentos if em else None,
+            'mei': serie_mei[-1] if serie_mei else None,
+            'mei_pct': round(100 * serie_mei[-1] / serie[-1][1], 1) if serie_mei and serie_mei[-1] is not None and serie and serie[-1][1] else None,
             **(bm.extras_bairro(E or {}, b.codigo, em.vinculos, em.estabelecimentos, em.vinculos_privados, b.populacao) if em else {}),
         }
     return out
@@ -460,6 +465,7 @@ def contexto(c, codigos):
         d['por_mil'] = round(1000 * x['ativas'] / x['populacao']) if x.get('ativas') and x.get('populacao') else None
         d.update(f_emp100=_f1(x.get('emp_por_100')), f_publico=_f1(x.get('pct_publico')), f_porte=_f1(x.get('vinculos_por_estab')),
                  f_rem=num(x['rem']) if x.get('rem') else None,
+                 f_mei=num(x['mei']) if x.get('mei') is not None else None, f_mei_pct=_f1(x.get('mei_pct')),
                  f_massa=(None if not x.get('massa') else f'R$ {_f1(x["massa"] / 1e6)} mi' if x['massa'] >= 1e6 else f'R$ {num(x["massa"] / 1e3)} mil'))
         paginas.append(d)
     ctx['bairros'] = paginas
@@ -481,7 +487,7 @@ def _contexto_cidade(cid):
     """Páginas da cidade além da primeira (salários, ocupações, comparação e sobrevivência), só nas edições que as têm guardadas."""
     from . import boletim_visual as v
     mer, oc, cmp_, sv = cid.get('mercado'), cid.get('ocupacoes'), cid.get('comparacao'), cid.get('sobrevivencia')
-    ctx = {'mercado': None, 'ocup': None, 'comp': None, 'sobrev': None}
+    ctx = {'mercado': None, 'ocup': None, 'comp': None, 'sobrev': None, 'emp': None}
     n = 2
     reais = lambda x: 'R$ ' + num(x)
     pc = lambda x: _f1(x) + '%'
@@ -495,11 +501,16 @@ def _contexto_cidade(cid):
         d['f_p90'] = reais(mer['p90']) if mer.get('p90') else None
         d['f_ate2'] = pc(mer['ate2sm']) if mer.get('ate2sm') is not None else None
         st = mer.get('setores') or []
-        if len(st) > 10:
-            st = st[:5] + st[-5:]
-        d['g_setores_adm'] = v.barras_h([(_curto_setor(x['nome']), x['adm']) for x in st], w=640, linha=23, ml=250, fmt=reais, mr=80) if st else ''
-        d['g_faixas'] = v.barras_h([(r, x) for r, x in mer['faixas'] if x is not None], w=360, linha=23, ml=95, fmt=pc, cor=v.AZUL) if mer.get('faixas') else ''
-        d['g_tempo'] = v.barras_h([(r, x) for r, x in mer['tempo']], w=360, linha=23, ml=95, fmt=reais, cor=v.AZUL2, mr=70) if mer.get('tempo') else ''
+        if len(st) > 8:
+            st = st[:4] + st[-4:]
+        d['g_setores_adm'] = v.barras_h([(_curto_setor(x['nome']), x['adm']) for x in st], w=640, linha=17, ml=250, fmt=reais, mr=80) if st else ''
+        d['g_faixas'] = v.barras_h([(r, x) for r, x in mer['faixas'] if x is not None], w=360, linha=19, ml=95, fmt=pc, cor=v.AZUL) if mer.get('faixas') else ''
+        d['g_tempo'] = v.barras_h([(r, x) for r, x in mer['tempo']], w=360, linha=19, ml=95, fmt=reais, cor=v.AZUL2, mr=70) if mer.get('tempo') else ''
+        serie = mer.get('serie')
+        if serie:
+            rot = [v.mes_rotulo(x) for x in serie['meses']]
+            d['g_serie'] = v.linha_area(rot, [('Mediana de cada mês', serie['mensal'], v.CLARO, False), ('Mediana dos 12 meses', serie['m12'], v.AZUL, False)],
+                                        w=640, h=108, passo_rotulo=3, fmt=lambda x: 'R$ ' + num(x), zero=False)
         ctx['mercado'] = d
     if oc:
         d = dict(oc)
@@ -543,5 +554,24 @@ def _contexto_cidade(cid):
         if ctx['comp'] is None:
             ctx['comp'] = {'n': n, 'so_sobrev': True}
             n += 1
+    emp = cid.get('empresas_mei')
+    if emp:
+        d = dict(emp)
+        d['n'] = n
+        n += 1
+        rot = [v.mes_rotulo(x) for x in emp['meses']]
+        d['g_ab'] = v.barras(rot, [('Demais empresas', emp['ab_demais'], v.AZUL2), ('MEI', emp['ab_mei'], v.VERDE), ('Encerramentos', emp['enc'], v.VERM)],
+                             w=640, h=190, passo_rotulo=3)
+        at = emp.get('ativas')
+        d['g_ativas'] = v.barras([str(a) for a in at['anos']], [('MEI', at['mei'], v.VERDE), ('Demais empresas', at['demais'], v.AZUL2)], w=360, h=190, passo_rotulo=1) if at else ''
+        sv = emp.get('sv3')
+        d['g_sv'] = v.barras([str(x[0]) for x in sv['coortes']], [('MEI', [x[1] for x in sv['coortes']], v.VERDE), ('Demais empresas', [x[2] for x in sv['coortes']], v.AZUL2)],
+                             w=360, h=190) if sv else ''
+        a, mm = emp.get('a12') or {}, emp['mes']
+        d['k'] = [(num(mm['demais']) if mm['demais'] is not None else '–', 'empresas de outros tipos abertas no mês'),
+                  (num(mm['mei']) if mm['mei'] is not None else '–', 'MEI abertos no mês'),
+                  (_f1(sv['mei']) + '%' if sv and sv['mei'] is not None else '–', 'dos MEI abertos desde ' + str(sv['primeira']) + ' seguiam ativos em 3 anos' if sv else 'sobrevivência dos MEI em 3 anos'),
+                  (_f1(sv['demais']) + '%' if sv and sv['demais'] is not None else '–', 'das demais empresas seguiam ativas em 3 anos')]
+        ctx['emp'] = d
     ctx['n_bairros'] = n
     return ctx

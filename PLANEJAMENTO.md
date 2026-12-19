@@ -1,4 +1,4 @@
-# Invest POA: planejamento para virar um sistema
+# InvestPOA: planejamento para virar um sistema
 
 Origem: o site estático "Observatório Econômico" que vivia em outra plataforma. Foi movido sem alterações para esta pasta.
 Este documento serve de ponto de partida para montar o sistema em outra sessão.
@@ -15,7 +15,7 @@ Este documento serve de ponto de partida para montar o sistema em outra sessão.
 
 Pontos de atenção do código atual:
 - Os dados são arquivos JS carregados no navegador. Não há API, servidor, banco nem login.
-- O nome interno ainda é "observatório" (variável `OBSERVATORIO_FONTE_DB`, comentários). O nome do produto é **Invest POA**.
+- O nome interno ainda é "observatório" (variável `OBSERVATORIO_FONTE_DB`, comentários). O nome do produto é **InvestPOA**.
 - Regra de privacidade já respeitada: nenhum CNPJ, nome, endereço, contato ou posição de empresa sai da extração. Só contagens. Manter isso.
 
 ## 2. Fontes de dados
@@ -26,7 +26,7 @@ Pontos de atenção do código atual:
 - Malha oficial de bairros de Porto Alegre.
 - Recorte territorial: somente Porto Alegre (IBGE `4314902`, Receita `8801`).
 
-Os dados foram **copiados uma única vez** de outra plataforma (que tem outro propósito) e nunca mais. O Invest POA tem banco próprio (`investpoa_db`) e não faz conexão com banco de outro sistema. Se precisar de extrator, copiar o código de lá para cá.
+Os dados foram **copiados uma única vez** de outra plataforma (que tem outro propósito) e nunca mais. O InvestPOA tem banco próprio (`investpoa_db`) e não faz conexão com banco de outro sistema. Se precisar de extrator, copiar o código de lá para cá.
 
 ## 3. Arquitetura proposta (igual aos outros sistemas)
 
@@ -63,7 +63,7 @@ Seguir o padrão técnico das outras plataformas: Django 5, PostgreSQL, gunicorn
 2. Modelos e migrations; comando de carga a partir dos `extracao/gerar_*.py`.
 3. Rotas das 4 páginas servindo os HTML atuais como templates, ainda com os dados em JS (site idêntico ao de hoje, já dentro do Django).
 4. API JSON e troca gradual dos `dados.js` por chamadas; remover os arquivos grandes de `site/dados/`.
-5. Nome e textos: trocar "observatório" por Invest POA em variáveis e comentários.
+5. Nome e textos: trocar "observatório" por InvestPOA em variáveis e comentários.
 6. Deploy: `deploy/` com `DEPLOY_E_BACKUP.md`, script, systemd, Nginx e sudoers, copiando o modelo de outra plataforma; registrar o sistema na chave `vps-deploy`.
 7. Só depois: contas de empreendedor, salvar buscas, novas fontes, atualização automática dos dados.
 
@@ -78,5 +78,5 @@ Seguir o padrão técnico das outras plataformas: Django 5, PostgreSQL, gunicorn
 ## 7. Pendências em aberto
 
 - Nome do pacote Django e do domínio.
-- O Invest POA terá algum login de público ou é 100% aberto?
+- O InvestPOA terá algum login de público ou é 100% aberto?
 - Fundo Amanhã e Prefeitura: confirmar uso das marcas no sistema público.

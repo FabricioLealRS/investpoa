@@ -1,5 +1,5 @@
 [Unit]
-Description=Invest POA (celery worker: atualizacao automatica dos dados)
+Description=InvestPOA (celery worker: atualizacao automatica dos dados)
 After=network.target postgresql.service redis-server.service
 
 [Service]

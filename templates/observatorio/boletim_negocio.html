@@ -50,7 +50,7 @@
 {% for x in negocios %}
 <!-- MAPAS -->
 <section class="folha neg">
-  <header class="folha-cab"><span class="folha-num">{{ forloop.counter }}</span><div><h2>{{ x.descricao }}</h2><p>Atividade {{ x.codigo }} da CNAE · onde estão as empresas, no cadastro de CNPJ de {{ c.ref_cnpj|slice:"5:7" }}/{{ c.ref_cnpj|slice:":4" }}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <header class="folha-cab"><span class="folha-num">{{ forloop.counter }}</span><div><h2>{{ x.descricao }}</h2><p>Atividade {{ x.codigo }} da CNAE · onde estão as empresas, no cadastro de CNPJ de {{ c.ref_cnpj|slice:"5:7" }}/{{ c.ref_cnpj|slice:":4" }}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   <div class="kpis-bol">
     <div class="kpi-bol k1"><strong>{{ x.f_total }}</strong><span>empresas ativas com esta atividade (inclui MEI)</span></div>
     <div class="kpi-bol k2"><strong>{{ x.n_bairros }} de {{ x.n_total_bairros }}</strong><span>bairros com ao menos uma empresa</span></div>
@@ -73,7 +73,7 @@
 
 <!-- CIDADE -->
 <section class="folha neg">
-  <header class="folha-cab"><span class="folha-num">{{ forloop.counter }}</span><div><h2>{{ x.descricao }}</h2><p>Porto Alegre{% if x.grupo_nome %} · grupo {{ x.grupo }}: {{ x.grupo_nome }}{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <header class="folha-cab"><span class="folha-num">{{ forloop.counter }}</span><div><h2>{{ x.descricao }}</h2><p>Porto Alegre{% if x.grupo_nome %} · grupo {{ x.grupo }}: {{ x.grupo_nome }}{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   {% if x.serie %}
   <div class="neg-kpis">
     {% for v, r in x.kpis_grupo %}<div class="kpi-bol"><strong>{{ v }}</strong><span>{{ r }}</span></div>{% endfor %}
@@ -92,7 +92,7 @@
 <!-- BAIRRO A BAIRRO -->
 {% for f in x.folhas_bairros %}
 <section class="folha neg">
-  <header class="folha-cab"><span class="folha-num">{{ forloop.parentloop.counter }}</span><div><h2>Bairro a bairro</h2><p>{{ x.descricao }}{% if x.folhas_bairros|length > 1 %} · parte {{ forloop.counter }} de {{ x.folhas_bairros|length }}{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30">Invest<b>POA</b></span></header>
+  <header class="folha-cab"><span class="folha-num">{{ forloop.parentloop.counter }}</span><div><h2>Bairro a bairro</h2><p>{{ x.descricao }}{% if x.folhas_bairros|length > 1 %} · parte {{ forloop.counter }} de {{ x.folhas_bairros|length }}{% endif %}</p></div><span class="folha-marca"><img src="{% static 'marca.png' %}" alt="" width="30" height="30"><span>Invest<b>POA</b></span></span></header>
   <div class="tab-bairros">
     {% for col in f.colunas %}
     <table>

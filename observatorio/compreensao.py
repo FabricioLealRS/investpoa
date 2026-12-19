@@ -257,7 +257,7 @@ NOMES_FONTE_DE = {
 GLOSSARIO = {
     "mei": ("MEI (microempreendedor individual)",
             "É o regime mais simples de empresa, para quem fatura até o limite anual da lei e tem no máximo um empregado. "
-            "O Invest POA não trata o MEI à parte: as contagens de empresas das telas incluem os MEI, sem separá-los por tipo.", ["cnpj"]),
+            "O InvestPOA não trata o MEI à parte: as contagens de empresas das telas incluem os MEI, sem separá-los por tipo.", ["cnpj"]),
     "cnae": ("CNAE (Classificação Nacional de Atividades Econômicas)",
              "É o código da atividade principal de cada empresa. As seções (letras, como G = comércio) são as grandes áreas da economia; "
              "o grupo são os 3 primeiros dígitos; a subclasse é a atividade exata. Por bairro, as seções representam as grandes áreas da economia.", ["cnpj"]),

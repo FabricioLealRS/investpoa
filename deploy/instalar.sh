@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# Instalacao do Invest POA no VPS (Ubuntu 24.04), pelo git. Rode como root. Este arquivo e o unico
+# Instalacao do InvestPOA no VPS (Ubuntu 24.04), pelo git. Rode como root. Este arquivo e o unico
 # que precisa ser enviado antes (scp); o resto vem do clone.
 #
 #   bash instalar.sh [opcoes]        (rode duas vezes: a 1a para na chave de deploy do GitHub)
@@ -13,7 +13,7 @@
 #   --sem-dados           nao carrega extracao/saida/*.js no banco
 #   --ajuda
 #
-# Repetivel: nao recria banco, nao troca .env, nao reescreve o que ja existe. Cria SO o que e do Invest POA
+# Repetivel: nao recria banco, nao troca .env, nao reescreve o que ja existe. Cria SO o que e do InvestPOA
 # (usuario, banco, servico, vhost); nao mexe nos outros sistemas. Nao baixa fontes publicas nem faz backup.
 # =============================================================================
 set -euo pipefail
@@ -150,7 +150,7 @@ mkdir -p /var/www/certbot
 NG=/etc/nginx/sites-available/investpoa
 CERT=/etc/letsencrypt/live/$DOMINIO/fullchain.pem
 instalar_conf() { install -m 644 "$AQUI/nginx/$1" "$NG"; sed -i "s|investpoa\.com\.br|$DOMINIO|g" "$NG"; ln -sf "$NG" /etc/nginx/sites-enabled/investpoa
-  nginx -t || { rm -f /etc/nginx/sites-enabled/investpoa; die "nginx -t falhou; vhost do Invest POA removido, os outros sites nao foram tocados."; }
+  nginx -t || { rm -f /etc/nginx/sites-enabled/investpoa; die "nginx -t falhou; vhost do InvestPOA removido, os outros sites nao foram tocados."; }
   systemctl reload nginx; }
 if [ -n "$EMAIL_CERT" ] && [ ! -f "$CERT" ]; then
   instalar_conf investpoa-bootstrap.conf
@@ -163,7 +163,7 @@ else instalar_conf investpoa-bootstrap.conf; warn "Sem HTTPS ainda: rode de novo
 
 CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMINIO" --unix-socket /run/investpoa/gunicorn.sock http://localhost/ || true)
 echo -e "${V}=========================================
-  Invest POA instalado (gunicorn respondeu HTTP $CODIGO em /)
+  InvestPOA instalado (gunicorn respondeu HTTP $CODIGO em /)
   Site:   https://$DOMINIO/
   Gestao: /$(grep -m1 '^INVESTPOA_GESTAO_URL' "$APP/.env" | cut -d= -f2)
 =========================================${N}"

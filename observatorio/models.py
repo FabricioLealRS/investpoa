@@ -1,4 +1,4 @@
-"""Modelos do Invest POA.
+"""Modelos do InvestPOA.
 
 Regras (ver CLAUDE.md): só Porto Alegre; só dados agregados (nunca CNPJ, nome, endereço ou posição de empresa);
 dado ausente é NULL ("sem informação"), nunca zero.
@@ -253,7 +253,7 @@ class PerfilUsuario(models.Model):
     usuario = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='perfil')
     aceite_termos_em = models.DateTimeField(null=True, blank=True)
     versao_termos = models.CharField(max_length=20, blank=True)
-    comunicacoes = models.BooleanField(default=False, help_text='Novidades e avisos sobre o Invest POA.')
+    comunicacoes = models.BooleanField(default=False, help_text='Novidades e avisos sobre o InvestPOA.')
     boletim_conjuntura = models.BooleanField(default=False, help_text='Boletim de conjuntura por e-mail.')
     email_marketing = models.BooleanField(default=False, help_text='Divulgação de iniciativas, eventos e convites.')
     bairros_boletim = models.ManyToManyField('Bairro', blank=True, related_name='+', help_text='Bairros do boletim: cada um ganha meia página, em quantas páginas forem precisas.')

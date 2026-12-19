@@ -237,15 +237,18 @@ def boletim_teste(request, mes):
     from . import boletim as bol
     from . import envio
     edicao = m.EdicaoBoletim.objects.filter(mes=mes).first()
-    if edicao is None:
-        messages.error(request, 'Publique o mês antes de enviar.')
-    elif not request.user.email:
+    try:
+        b = bol.Boletim.de_edicao(edicao) if edicao else bol.montar(mes)   # mês ainda não publicado: o teste usa a prévia
+    except RuntimeError as e:
+        messages.error(request, str(e))
+        return redirect('gestao_boletim')
+    if not request.user.email:
         messages.error(request, 'Sua conta de gestão não tem e-mail.')
     elif not envio.configurado():
         messages.error(request, 'O envio de e-mail ainda não está configurado no servidor.')
     else:
         try:
-            bol.enviar_um(bol.Boletim.de_edicao(edicao), request.user, email=request.user.email)
+            bol.enviar_um(b, request.user, email=request.user.email)
             messages.success(request, f'Teste de {bol.extenso(mes)} enviado para {request.user.email}. Nada foi registrado como envio.')
         except Exception as e:
             messages.error(request, f'Não foi possível enviar o teste: {type(e).__name__}.')

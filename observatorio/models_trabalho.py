@@ -1,4 +1,4 @@
-"""Tabelas de trabalho da extração (método copiado de outra plataforma, só o que o Invest POA precisa).
+"""Tabelas de trabalho da extração (método copiado de outra plataforma, só o que o InvestPOA precisa).
 
 Servem para achar o bairro de cada empresa e depois são esvaziadas (`manage.py limpar_trabalho`). Mesmo assim:
 nada de nome, CNPJ, telefone ou e-mail. A empresa é identificada só por uma chave embaralhada (hash com sal aleatório de cada carga),
@@ -96,7 +96,7 @@ class SimplesTrabalho(models.Model):
 
 
 class SetorCensitario(models.Model):
-    """Setor censitário de Porto Alegre com as variáveis do Censo 2022 que o Invest POA usa. Serve ao rateio por área para os bairros."""
+    """Setor censitário de Porto Alegre com as variáveis do Censo 2022 que o InvestPOA usa. Serve ao rateio por área para os bairros."""
     codigo = models.CharField(max_length=15, unique=True)
     bairro_ibge = models.CharField(max_length=10, blank=True)
     pessoas = models.FloatField(null=True, help_text='V0001 (arquivo básico).')

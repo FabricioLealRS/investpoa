@@ -91,22 +91,22 @@ Cada item diz o que o sistema faz hoje, onde está no código, por que é um pro
 - **Datas diferentes:** Censo 2022, RAIS 2025, CNPJ 2026-11. Mostrar a data de cada número ao lado dele, não só no rodapé.
 - **6,4% dos ativos sem bairro** (19.155) somem dos totais por bairro. Mostrar essa diferença na soma da cidade.
 
-## Novas funcionalidades sem invadir o Nomiq
+## Novas funcionalidades sem invadir o outra plataforma
 
-O InvestPOA deve ser o observatório público da economia da cidade, para gestor público, imprensa, pesquisador e quem quer entender a conjuntura; o Nomiq é a ferramenta paga para a decisão de um negócio específico (onde abrir, qual endereço, quanto custa, o que falta no bairro para a minha atividade). A linha divisória prática:
+O InvestPOA deve ser o observatório público da economia da cidade, para gestor público, imprensa, pesquisador e quem quer entender a conjuntura; o outra plataforma é a ferramenta paga para a decisão de um negócio específico (onde abrir, qual endereço, quanto custa, o que falta no bairro para a minha atividade). A linha divisória prática:
 
 - **InvestPOA responde "como vai a economia da cidade e dos bairros?"**: cidade inteira, bairro só por grandes setores (seção CNAE), séries no tempo, emprego, formalização, política pública.
 - **InvestPOA não faz:** atividade específica × bairro, endereço, raio, comparação de pontos, "lacunas" de mercado, aluguel/ITBI, regras urbanísticas, potencial de consumo, sobrevivência por atividade no bairro.
 
-**Risco que já existe hoje:** o Mapa do InvestPOA pede a atividade (subclasse CNAE) e mostra "mesma atividade" e "parecidas" por bairro, e a API pública entrega contagens bairro × subclasse. É exatamente o começo da pergunta que o Nomiq vende. Sugiro decidir se isso fica (ver decisões abaixo).
+**Risco que já existe hoje:** o Mapa do InvestPOA pede a atividade (subclasse CNAE) e mostra "mesma atividade" e "parecidas" por bairro, e a API pública entrega contagens bairro × subclasse. É exatamente o começo da pergunta que o outra plataforma vende. Sugiro decidir se isso fica (ver decisões abaixo).
 
-| Funcionalidade | Para quem | O que mostra | Distância do Nomiq |
+| Funcionalidade | Para quem | O que mostra | Distância do outra plataforma |
 | --- | --- | --- | --- |
 | Boletim mensal de conjuntura | Prefeitura, imprensa, Fundo Amanhã | Emprego formal (CAGED acumulado 12 meses, por setor), aberturas de empregadores, saídas por motivo, com texto curto gerado a cada carga | Grande: é cidade inteira e tempo, não local |
 | Painel de formalização e trabalho por conta própria | Política de emprego, pesquisadores | A tipologia do diagnóstico (empregadores, negócios por conta própria, PJ de serviço) e sua evolução; quantos MEI viram ME | Grande: tema de política pública, não de escolha de ponto |
-| Sobrevivência de empresas por coorte, só cidade e seção CNAE | Gestor público, Sebrae, universidades | % de empresas abertas em cada ano ainda ativas após 1, 3 e 5 anos | Média: o Nomiq tem sobrevivência por atividade e bairro; manter o InvestPOA no nível cidade × seção |
+| Sobrevivência de empresas por coorte, só cidade e seção CNAE | Gestor público, Sebrae, universidades | % de empresas abertas em cada ano ainda ativas após 1, 3 e 5 anos | Média: o outra plataforma tem sobrevivência por atividade e bairro; manter o InvestPOA no nível cidade × seção |
 | Polos de emprego e bairros-dormitório | Planejamento urbano, mobilidade | Razão empregos formais / moradores por bairro, e onde estão os empregos por grande setor | Grande: é estrutura urbana, não mercado consumidor |
-| Monitor de recuperação da cheia de 2024 | Prefeitura, Fundo Amanhã | Bairros atingidos × não atingidos: estoque de empregadores, saídas e emprego antes e depois de maio de 2024 | Grande se ficar no bairro inteiro; o Nomiq mostra a mancha da cheia em volta de um ponto |
+| Monitor de recuperação da cheia de 2024 | Prefeitura, Fundo Amanhã | Bairros atingidos × não atingidos: estoque de empregadores, saídas e emprego antes e depois de maio de 2024 | Grande se ficar no bairro inteiro; o outra plataforma mostra a mancha da cheia em volta de um ponto |
 | Estrutura e especialização da economia | Desenvolvimento econômico | Peso de cada grande setor no emprego e na remuneração, e quais seções crescem ou encolhem | Grande: só seção CNAE, sem descer para atividade |
 | Página de metodologia e qualidade dos dados | Todos | Definições, o que cada fonte mede e não mede, data de cada número, conferência com o CEMPRE/IBGE | Nenhuma sobreposição; dá credibilidade de observatório |
 | Dados abertos agregados | Pesquisadores, imprensa | Download em CSV das séries da cidade e de bairro × seção | Grande, desde que nunca abra bairro × subclasse |
@@ -126,4 +126,4 @@ Decisões que são suas:
 - [ ] Aprovar a etapa 1 (correções)
 - [ ] Aprovar a etapa 2, incluindo a lista de CNAEs de "PJ de serviço" (vale revisar com o economista)
 - [ ] Escolher quais funcionalidades da tabela entram e em que ordem
-- [ ] Decidir se o Mapa continua com "mesma atividade / parecidas" por bairro e a API bairro × subclasse, ou se isso sobe para seção CNAE para não encostar no Nomiq
+- [ ] Decidir se o Mapa continua com "mesma atividade / parecidas" por bairro e a API bairro × subclasse, ou se isso sobe para seção CNAE para não encostar no outra plataforma

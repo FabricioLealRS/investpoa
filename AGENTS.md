@@ -1,4 +1,4 @@
-# Invest POA
+# InvestPOA
 
 Mapa de Porto Alegre para quem tem ou quer abrir uma empresa (Fundo Amanhã + Prefeitura de Porto Alegre). Django 5, PostgreSQL em produção (SQLite só em desenvolvimento), gunicorn atrás do Nginx.
 
@@ -10,7 +10,7 @@ Mapa de Porto Alegre para quem tem ou quer abrir uma empresa (Fundo Amanhã + Pr
 - `observatorio/extracao/` e os comandos `baixar_fontes`, `carregar_malha`, `carregar_enderecos`, `carregar_cnpj`, `geocodificar`, `agregar_empresas`, `limpar_trabalho`: extratores copiados (só o código) de outra plataforma; leem fontes públicas, nunca o banco dela. Downloads só quando o usuário pedir. Geocodificação só local (sem serviços externos).
 
 ## Regras
-- **Atenção permanente:** o Invest POA é independente de qualquer outra plataforma: propósito e banco próprios. Os dados foram copiados uma única vez e nunca mais. Sem conexão com banco, API ou arquivos de outra plataforma, em nenhum ambiente. Se precisar de extrator, copiar o código de lá e adaptar; nada de ligação.
+- **Atenção permanente:** o InvestPOA é independente de qualquer outra plataforma: propósito e banco próprios. Os dados foram copiados uma única vez e nunca mais. Sem conexão com banco, API ou arquivos de outra plataforma, em nenhum ambiente. Se precisar de extrator, copiar o código de lá e adaptar; nada de ligação.
 - **Nunca citar o nome de outra plataforma** no código, nos comentários, nos textos, na documentação nem nas mensagens de commit: escrever só "outra plataforma" ou "outras plataformas". Antes de cada commit, conferir com `grep -rni` nos nomes das plataformas conhecidas.
 - Commit e push direto na `main`; deploy só quando o usuário pedir; backup só com "sim" claro.
 - Só Porto Alegre. Só dados agregados: nunca CNPJ, nome, endereço ou posição de empresa.

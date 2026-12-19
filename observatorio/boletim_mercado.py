@@ -54,33 +54,46 @@ def _agrupar_escolaridade(linhas):
     return [[r, _pct(v, total)] for r, v in grupos] if total else []
 
 
-def mercado(E, mes):
-    """Salários da cidade: salário de admissão (CAGED), remuneração de quem está empregado (RAIS), faixas, tempo de emprego e por setor."""
+def _meses_da_janela(E, mes, inicio):
+    nomes = [x[0] for x in (E.get('caged') or {}).get('meses', [])]
+    return [x for x in nomes if inicio <= x <= mes]
+
+
+def mercado(E, J, mes):
+    """Salários da cidade: salário de admissão (CAGED, janela de 12 meses até `mes`), remuneração de quem está empregado (RAIS), faixas,
+    tempo de emprego, por setor e a linha do tempo da mediana de admissão."""
     r = E.get('remuneracao') or {}
     priv = r.get('resumo_privado') or {}
-    adm = E.get('salario_admissao') or {}
-    janela_ok = bool(adm) and adm.get('fim') == mes
+    jan = (J.get('janelas') or {}).get(mes)
     faixas = r.get('faixas_sm') or []
     total = sum(v for _, v in faixas)
     sexo = {x[0]: x[2] for x in (r.get('por_sexo') or []) if len(x) > 2}
     out = {
         'ano_rais': E.get('ano_rais'),
-        'janela': [adm.get('inicio'), adm.get('fim')] if janela_ok else None,
-        'adm_cidade': adm.get('cidade') if janela_ok else None,
+        'janela': [jan['inicio'], mes] if jan else None,
+        'adm_cidade': jan.get('salario_cidade') if jan else None,
         'mediana': priv.get('p50'), 'media': priv.get('media'), 'p10': priv.get('p10'), 'p90': priv.get('p90'), 'gini': priv.get('gini'),
         'faixas': [[rot, _pct(v, total)] for rot, v in faixas] if total else [],
         'ate2sm': _pct(sum(v for _, v in faixas[:2]), total) if total else None,
         'tempo': [[rot, v] for rot, v in (r.get('por_tempo') or [])],
         'mediana_homens': sexo.get('Homens'), 'mediana_mulheres': sexo.get('Mulheres'),
-        'setores': [],
+        'setores': [], 'serie': None,
     }
-    if janela_ok:
+    if jan:
         mediana_setor = {x[0]: x[4] for x in (r.get('por_setor') or []) if len(x) > 4}
-        for letra, nome, admissoes, _des in (E.get('caged') or {}).get('setores_12m', []):
-            sal = (adm.get('secoes') or {}).get(letra)
-            if sal is not None and admissoes >= MIN_ADMISSOES:
-                out['setores'].append({'letra': letra, 'nome': nome, 'adm': sal, 'rais': mediana_setor.get(letra), 'n': admissoes})
+        nomes_setor = {x[0]: x[1] for x in (E.get('vinculos_setor') or [])}
+        mensal = (E.get('caged') or {}).get('setores_mensal') or {}
+        janela_meses = _meses_da_janela(E, mes, jan['inicio'])
+        for letra, sal in (jan.get('salario_secao') or {}).items():
+            admissoes = sum((mensal.get(letra, {}).get(x) or [0])[0] for x in janela_meses)
+            if letra in nomes_setor and admissoes >= MIN_ADMISSOES:
+                out['setores'].append({'letra': letra, 'nome': nomes_setor[letra], 'adm': sal, 'rais': mediana_setor.get(letra), 'n': admissoes})
         out['setores'].sort(key=lambda x: -x['adm'])
+    mensal_sal = J.get('salario_mensal') or {}
+    meses = [x for x in sorted(mensal_sal) if x <= mes][-24:]
+    if len(meses) >= 3 and any(mensal_sal[x] is not None for x in meses):
+        out['serie'] = {'meses': meses, 'mensal': [mensal_sal[x] for x in meses],
+                        'm12': [((J.get('janelas') or {}).get(x) or {}).get('salario_cidade') for x in meses]}
     if not out['mediana'] and out['adm_cidade'] is None:
         return None
     out['frases'] = _frases_mercado(out)
@@ -102,27 +115,23 @@ def _frases_mercado(d):
         f.append(f'{_virgula(d["ate2sm"])}% dos vínculos formais pagam até 2 salários mínimos (todos os vínculos, inclusive a administração pública).')
     if d['mediana_homens'] and d['mediana_mulheres']:
         f.append(f'A remuneração mediana das mulheres é {_reais(d["mediana_mulheres"])} e a dos homens, {_reais(d["mediana_homens"])}: '
-                 f'{_virgula(_pct(d["mediana_mulheres"], d["mediana_homens"]), 0)}% do valor deles (RAIS {d["ano_rais"]}). A diferença mistura setor, cargo e horas: não compara pessoas na mesma função.')
-    if len(d['setores']) >= 2:
-        a, b = d['setores'][0], d['setores'][-1]
-        f.append(f'Entre os setores com 100 admissões ou mais na janela, o salário de admissão mediano é o maior em {a["nome"].lower()} ({_reais(a["adm"])}) e o menor em {b["nome"].lower()} ({_reais(b["adm"])}).')
+                 f'{_virgula(_pct(d["mediana_mulheres"], d["mediana_homens"]), 0)}% do valor deles (RAIS {d["ano_rais"]}).')
     return f
 
 
-def ocupacoes(E, mes):
-    """Ocupações (CBO) da janela de 12 meses do CAGED que termina em `mes`; perfil de quem tem vínculo formal (RAIS)."""
-    o = E.get('ocupacoes') or {}
+def ocupacoes(E, J, mes):
+    """Ocupações (CBO, pelo nome) da janela de 12 meses do CAGED até `mes`; perfil de quem tem vínculo formal (RAIS)."""
+    jan = (J.get('janelas') or {}).get(mes)
     perfil = E.get('perfil') or {}
-    nomes = o.get('nomes') or {}
-    ok = bool(o) and o.get('fim') == mes
-    out = {'janela': [o.get('inicio'), o.get('fim')] if ok else None, 'ano_rais': E.get('ano_rais'), 'ocupacoes': [], 'grupos': []}
-    if ok:
-        for x in o.get('ocupacoes') or []:
+    nomes = (jan or {}).get('nomes') or {}
+    out = {'janela': [jan['inicio'], mes] if jan else None, 'ano_rais': E.get('ano_rais'), 'ocupacoes': [], 'grupos': []}
+    if jan:
+        for x in jan.get('ocupacoes') or []:
             cbo, adm, des = x[0], x[1], x[2]
             if adm >= MIN_ADMISSOES:
-                out['ocupacoes'].append({'cbo': cbo, 'nome': nomes.get(cbo) or cbo, 'adm': adm, 'des': des, 'saldo': adm - des,
+                out['ocupacoes'].append({'nome': nomes.get(cbo) or f'Ocupação sem nome no dicionário (CBO {cbo})', 'adm': adm, 'des': des, 'saldo': adm - des,
                                          'sal': x[3] if len(x) > 3 else None})
-        for g, (a, d) in sorted((o.get('grandes_grupos') or {}).items()):
+        for g, (a, d) in sorted((jan.get('grandes_grupos') or {}).items()):
             if g in GRANDES_GRUPOS:
                 out['grupos'].append([GRANDES_GRUPOS[g], a - d])
     faixa = perfil.get('faixa_etaria') or []
@@ -261,3 +270,72 @@ def extras_bairro(E, cod, vinculos, estabelecimentos, privados, populacao):
         'massa': round(sum(massa.values())) if massa else None,
         'estabelecimentos': estabelecimentos,
     }
+
+
+def empresas(T, mes):
+    """Empresas abertas e ativas com o MEI separado das demais, e a sobrevivência de cada grupo. A Receita informa o MEI nas aberturas, nas empresas
+    ativas e na coorte de sobrevivência; os encerramentos não vêm separados, então ficam só no total."""
+    M = T.get('mensal') or {}
+    meses = M.get('meses') or []
+    if mes not in meses or not M.get('mei_ab') or not M.get('ab'):
+        return None
+    u = meses.index(mes)
+    ab, mei = M['ab'], M['mei_ab']
+    rec = [x for x in range(max(0, u - 23), u + 1)]
+    out = {
+        'meses': [meses[i] for i in rec],
+        'ab_demais': [ab[i] - mei[i] if ab[i] is not None and mei[i] is not None else None for i in rec],
+        'ab_mei': [mei[i] for i in rec],
+        'enc': [M['sai_enc'][i] if M.get('sai_enc') else None for i in rec],
+        'mes': {'mei': mei[u], 'demais': ab[u] - mei[u] if ab[u] is not None and mei[u] is not None else None},
+    }
+    if u >= 11 and all(x is not None for x in ab[u - 11:u + 1]) and all(x is not None for x in mei[u - 11:u + 1]):
+        a12, m12 = sum(ab[u - 11:u + 1]), sum(mei[u - 11:u + 1])
+        out['a12'] = {'mei': m12, 'demais': a12 - m12, 'pct_mei': _pct(m12, a12)}
+    # Empresas ativas por ano (bairros com endereço identificado), no fim de cada ano; o último ano é o da edição do cadastro.
+    anos = T.get('anos') or []
+    tot, mei_at = [0] * len(anos), [0] * len(anos)
+    for b in T.get('bairros') or []:
+        for i in range(len(anos)):
+            if i < len(b.get('est') or []) and i < len(b.get('mei') or []) and b['est'][i] is not None and b['mei'][i] is not None:
+                tot[i] += b['est'][i]
+                mei_at[i] += b['mei'][i]
+    if any(tot):
+        out['ativas'] = {'anos': anos, 'mei': mei_at, 'demais': [t - x for t, x in zip(tot, mei_at)], 'pct_mei': [_pct(x, t) for x, t in zip(mei_at, tot)]}
+    S = T.get('sobrevivencia') or {}
+    linhas, horizontes = S.get('linhas') or [], S.get('horizontes') or []
+    if linhas and horizontes and 3 in horizontes:
+        def taxa(coorte, mei_flag):
+            c = 3 + 2 * horizontes.index(3)
+            n = v = 0
+            for ln in linhas:
+                if (coorte is None or ln[0] == coorte) and int(ln[2]) == mei_flag:
+                    n += ln[c]
+                    v += ln[c + 1]
+            return (round(100 * v / n, 1), n) if n >= MIN_ACOMPANHADAS else (None, n)
+        coortes = sorted({ln[0] for ln in linhas})
+        sv = [[c, taxa(c, 1)[0], taxa(c, 0)[0]] for c in coortes]
+        sv = [x for x in sv if x[1] is not None or x[2] is not None]
+        if sv:
+            out['sv3'] = {'coortes': sv, 'mei': taxa(None, 1)[0], 'demais': taxa(None, 0)[0], 'primeira': coortes[0]}
+    out['frases'] = _frases_empresas(out, mes)
+    return out
+
+
+def _frases_empresas(d, mes):
+    f = []
+    mm = d['mes']
+    if mm['demais'] is not None and mm['mei'] is not None:
+        f.append(f'No mês da edição abriram {_milhar(mm["mei"])} MEI e {_milhar(mm["demais"])} empresas de outros tipos (o cadastro da Receita separa o MEI na abertura).')
+    a = d.get('a12')
+    if a:
+        f.append(f'Nos 12 meses até o mês da edição, {_virgula(a["pct_mei"], 0)}% das aberturas foram de MEI ({_milhar(a["mei"])}), contra {_milhar(a["demais"])} de outros tipos.')
+    at = d.get('ativas')
+    if at and at['pct_mei'] and at['pct_mei'][-1] is not None:
+        f.append(f'Entre as empresas ativas com bairro identificado, {_virgula(at["pct_mei"][-1], 0)}% são MEI.')
+    sv = d.get('sv3')
+    if sv and sv['mei'] is not None and sv['demais'] is not None:
+        f.append(f'Das empresas abertas desde {sv["primeira"]}, seguiam ativas 3 anos depois {_virgula(sv["mei"], 0)} de cada 100 MEI e {_virgula(sv["demais"], 0)} de cada 100 empresas de outros tipos. '
+                 'Saída administrativa conta como fechamento, então é um piso. O MEI pode deixar de ser MEI sem fechar; aqui só conta se o CNPJ saiu do cadastro de ativas.')
+    f.append('O cadastro não separa o MEI nos encerramentos pedidos: eles aparecem só no total.')
+    return f

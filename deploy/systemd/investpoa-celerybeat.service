@@ -1,5 +1,5 @@
 [Unit]
-Description=Invest POA (celery beat: agenda a verificacao diaria das fontes)
+Description=InvestPOA (celery beat: agenda a verificacao diaria das fontes)
 After=network.target postgresql.service redis-server.service
 
 [Service]

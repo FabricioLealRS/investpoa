@@ -19,7 +19,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('aceite_termos_em', models.DateTimeField(blank=True, null=True)),
                 ('versao_termos', models.CharField(blank=True, max_length=20)),
-                ('comunicacoes', models.BooleanField(default=False, help_text='Novidades e avisos sobre o Invest POA.')),
+                ('comunicacoes', models.BooleanField(default=False, help_text='Novidades e avisos sobre o InvestPOA.')),
                 ('boletim_conjuntura', models.BooleanField(default=False, help_text='Boletim de conjuntura por e-mail.')),
                 ('email_marketing', models.BooleanField(default=False, help_text='Divulgação de iniciativas, eventos e convites.')),
                 ('atualizado_em', models.DateTimeField(auto_now=True)),
