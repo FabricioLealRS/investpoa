@@ -103,6 +103,12 @@ def _caged(out, forcar=False):
     if not forcar and antes == _assinatura(pasta) and m.EdicaoDados.objects.filter(fonte='caged').exists():
         return 'sem_novidade', 'Nenhum arquivo novo do CAGED.'
     call_command('carregar_caged', stdout=out, stderr=out)
+    if not m.ResumoCidade.objects.filter(chave='cbo_nomes').exists():
+        # Nomes das ocupações (dicionário público do MTE, uns 300 KB): sem eles o boletim e a Rê mostram só o código.
+        try:
+            call_command('carregar_cbo', baixar=True, stdout=out, stderr=out)
+        except Exception as erro:
+            out.write(f'Não foi possível carregar os nomes das ocupações ({type(erro).__name__}); o CAGED foi carregado mesmo assim.\n')
     ed = m.EdicaoDados.objects.filter(fonte='caged').first()
     return 'ok', f'CAGED {"reprocessado" if forcar else "atualizado"} até {ed.referencia}.' if ed else 'CAGED atualizado.'
 

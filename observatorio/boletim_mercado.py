@@ -129,7 +129,7 @@ def ocupacoes(E, J, mes):
         for x in jan.get('ocupacoes') or []:
             cbo, adm, des = x[0], x[1], x[2]
             if adm >= MIN_ADMISSOES:
-                out['ocupacoes'].append({'nome': nomes.get(cbo) or f'Ocupação sem nome no dicionário (CBO {cbo})', 'adm': adm, 'des': des, 'saldo': adm - des,
+                out['ocupacoes'].append({'nome': nomes.get(cbo) or f'Ocupação CBO {cbo}', 'adm': adm, 'des': des, 'saldo': adm - des,
                                          'sal': x[3] if len(x) > 3 else None})
         for g, (a, d) in sorted((jan.get('grandes_grupos') or {}).items()):
             if g in GRANDES_GRUPOS:

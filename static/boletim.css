@@ -7,7 +7,7 @@
 .bol-barra button.sec { background: #e6effe; color: var(--marca); }
 .bol-barra button { padding: .55rem 1.1rem; border: 0; border-radius: 8px; background: var(--marca); color: #fff; font: 700 .9rem var(--fonte); cursor: pointer; }
 .bol { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 16px 0 48px; }
-.folha { position: relative; width: 210mm; height: 297mm; background: #fff; box-shadow: 0 10px 40px #1827464d; overflow: hidden; padding: 12mm 13mm; display: flex; flex-direction: column; color: var(--tinta); }
+.folha { position: relative; width: 210mm; height: 297mm; background: #fff; box-shadow: 0 10px 40px #1827464d; overflow: hidden; padding: 12mm 13mm 6mm; display: flex; flex-direction: column; color: var(--tinta); }
 .graf { width: 100%; height: auto; display: block; }
 .graf .eixo { font: 11px Arial, sans-serif; fill: #6b7a96; }
 .graf .rot { font: 12px Arial, sans-serif; fill: #182746; }
