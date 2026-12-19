@@ -40,6 +40,7 @@ canvas{max-height:280px}
 <a class="i{% if secao == 're' %} at{% endif %}" href="{% url 'gestao_re' %}">{{ produto.assistente }}, a assistente</a>
 <a class="i{% if secao == 'usuarios' %} at{% endif %}" href="{% url 'gestao_usuarios' %}">Usuários</a>
 <a class="i{% if secao == 'boletim' %} at{% endif %}" href="{% url 'gestao_boletim' %}">Boletim</a>
+<a class="i{% if secao == 'novidades' %} at{% endif %}" href="{% url 'gestao_novidades' %}">Novidades (lista)</a>
 <a class="i{% if secao == 'mensagens' %} at{% endif %}" href="{% url 'gestao_mensagens' %}">Mensagens{% if mensagens_novas %} <span class="tag er">{{ mensagens_novas }}</span>{% endif %}</a>
 <a class="i{% if secao == 'dados' %} at{% endif %}" href="{% url 'gestao_dados' %}">Dados</a>
 <div class="rodape"><a href="{% url 'inicio' %}" target="_blank">Ver o site ↗</a><br><a href="{% url 'gestao_conta' %}">{{ user.email|default:user.get_username }}</a><br>

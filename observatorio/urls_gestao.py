@@ -17,6 +17,7 @@ urlpatterns = [
     path('boletim/<str:mes>/excluir', v.boletim_excluir, name='gestao_boletim_excluir'),
     path('boletim/<str:mes>/teste', v.boletim_teste, name='gestao_boletim_teste'),
     path('boletim/<str:mes>/enviar', v.boletim_enviar, name='gestao_boletim_enviar'),
+    path('novidades', v.novidades, name='gestao_novidades'),
     path('mensagens', v.mensagens, name='gestao_mensagens'),
     path('mensagens/destinos', v.mensagens_config, name='gestao_mensagens_config'),
     path('mensagens/<int:pk>/lida', v.mensagem_lida, name='gestao_mensagem_lida'),

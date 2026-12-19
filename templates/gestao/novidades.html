@@ -1,0 +1,10 @@
+{% extends 'gestao/base.html' %}
+{% block conteudo %}
+<h1>Novidades do InvestPOA</h1><p class="sub">Quem aceitou receber as novidades por e-mail: contas com a opção marcada no perfil e inscrições antigas, feitas sem conta, que já estavam confirmadas. Quem desmarcar no perfil ou cancelar sai da lista.</p>
+<div class="grade"><div class="kpi"><b>{{ lista|length }}</b><span>Querem receber</span><em>endereços diferentes</em></div><div class="kpi"><b>{{ contas }}</b><span>Com conta</span><em>marcaram no perfil</em></div><div class="kpi"><b>{{ antigos }}</b><span>Formulário antigo</span><em>sem conta, confirmados</em></div></div>
+<div class="cartao"><p style="margin:0 0 .8rem"><a class="btn" href="{% url 'gestao_novidades' %}?csv=1">Baixar lista (CSV)</a></p>
+<div style="overflow-x:auto"><table><tr><th>Nome</th><th>E-mail</th><th>Origem</th><th>Desde</th><th>Também aceitou</th></tr>
+{% for x in lista %}<tr><td>{{ x.nome|default:"—" }}</td><td>{{ x.email }}</td><td>{{ x.origem }}</td><td>{{ x.desde|date:"d/m/Y" }}</td>
+<td>{% if x.boletim %}<span class="tag ok">boletim</span> {% endif %}{% if x.divulgacao %}<span class="tag">divulgação</span>{% endif %}{% if not x.boletim and not x.divulgacao %}—{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="cinza">Ninguém marcou receber as novidades ainda.</td></tr>{% endfor %}</table></div></div>
+{% endblock %}

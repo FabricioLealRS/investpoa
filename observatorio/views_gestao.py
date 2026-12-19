@@ -282,6 +282,46 @@ def boletim_excluir(request, mes):
     return redirect('gestao_boletim')
 
 
+def _quem_quer_novidades():
+    """Quem aceitou receber as Novidades do InvestPOA: contas ativas com a opção marcada no perfil e inscrições antigas (sem conta) já confirmadas.
+    Um endereço aparece uma vez só (a conta vale mais que a inscrição antiga). Ordem: quem entrou por último primeiro."""
+    linhas = {}
+    perfis = m.PerfilUsuario.objects.filter(comunicacoes=True, usuario__is_active=True).exclude(usuario__email='').select_related('usuario')
+    for p in perfis:
+        email = p.usuario.email.lower()
+        linhas[email] = {'nome': p.usuario.first_name, 'email': email, 'origem': 'Conta', 'desde': p.atualizado_em,
+                         'boletim': p.boletim_conjuntura, 'divulgacao': p.email_marketing}
+    for i in m.InscricaoBoletim.objects.filter(confirmada_em__isnull=False):
+        linhas.setdefault(i.email.lower(), {'nome': '', 'email': i.email.lower(), 'origem': 'Formulário antigo (sem conta)', 'desde': i.confirmada_em,
+                                            'boletim': False, 'divulgacao': False})
+    return sorted(linhas.values(), key=lambda x: x['desde'], reverse=True)
+
+
+def _celula_csv(v):
+    v = str(v or '')
+    return "'" + v if v[:1] in ('=', '+', '-', '@', '\t', '\r') else v   # texto que o usuário digitou não vira fórmula na planilha
+
+
+@gestor
+def novidades(request):
+    """Lista de quem quer receber as Novidades do InvestPOA; com ?csv=1 baixa nome, e-mail e origem."""
+    lista = _quem_quer_novidades()
+    if request.GET.get('csv') == '1':
+        import csv
+
+        from django.http import HttpResponse
+        resp = HttpResponse(content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = 'attachment; filename="novidades-investpoa.csv"'
+        resp.write('\ufeff')
+        w = csv.writer(resp, delimiter=';')
+        w.writerow(['Nome', 'E-mail', 'Origem', 'Desde'])
+        for x in lista:
+            w.writerow([_celula_csv(x['nome']), _celula_csv(x['email']), x['origem'], timezone.localtime(x['desde']).strftime('%d/%m/%Y')])
+        return resp
+    return _pagina(request, 'novidades', 'novidades', lista=lista, contas=sum(1 for x in lista if x['origem'] == 'Conta'),
+                   antigos=sum(1 for x in lista if x['origem'] != 'Conta'))
+
+
 @gestor
 def mensagens(request):
     """Mensagens do formulário de contato e para onde elas são encaminhadas."""
