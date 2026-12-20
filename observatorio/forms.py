@@ -1,4 +1,7 @@
+import time
+
 from django import forms
+from django.core import signing
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
@@ -94,3 +97,21 @@ class ContatoForm(forms.Form):
     email = forms.EmailField(label='Seu e-mail', max_length=254, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
     mensagem = forms.CharField(label='Mensagem', min_length=10, max_length=4000,
                                widget=forms.Textarea(attrs={'rows': 4}))
+    # Antirrobô: "site" é uma armadilha (pessoas não veem nem preenchem) e "carimbo" marca quando o formulário foi aberto.
+    site = forms.CharField(required=False, widget=forms.TextInput(attrs={'tabindex': '-1', 'autocomplete': 'off'}))
+    carimbo = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound:
+            self.initial['carimbo'] = signing.dumps(int(time.time()), salt='contato-carimbo')
+
+    def parece_robo(self):
+        d = self.cleaned_data
+        if d.get('site'):
+            return True
+        try:
+            aberto = signing.loads(d.get('carimbo') or '', salt='contato-carimbo', max_age=6 * 3600)
+        except signing.BadSignature:
+            return True
+        return time.time() - aberto < 4

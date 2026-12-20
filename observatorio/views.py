@@ -42,6 +42,11 @@ def contato(request):
     form = ContatoForm(request.POST, prefix='contato')
     if not form.is_valid():
         return _inicio(request, form_contato=form, status=422)
+    if form.parece_robo():
+        # Responde como se tivesse enviado, mas não guarda nem manda e-mail.
+        log.info('Contato descartado como robô (ip %s)', seguranca.ip_do_cliente(request))
+        messages.success(request, 'Mensagem enviada! A equipe responde no e-mail que você informou.', extra_tags='contato')
+        return redirect(reverse('inicio') + '#contato')
     if not seguranca.permitir_formulario(request, 'contato', 5):
         form.add_error(None, 'Muitas mensagens em pouco tempo. Tente novamente em alguns minutos.')
         return _inicio(request, form_contato=form, status=429)

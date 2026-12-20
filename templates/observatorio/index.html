@@ -227,6 +227,8 @@
         {% csrf_token %}
         {% for mensagem in messages %}{% if 'contato' in mensagem.tags %}<p class="formulario-retorno" role="status">{{ mensagem }}</p>{% endif %}{% endfor %}
         {{ form_contato.non_field_errors }}
+        <div style="position:absolute;left:-9999px;height:0;overflow:hidden" aria-hidden="true">{{ form_contato.site }}</div>
+        {{ form_contato.carimbo }}
         <div class="ct-duplo">
           <div>{{ form_contato.nome.label_tag }}{{ form_contato.nome }}{{ form_contato.nome.errors }}</div>
           <div>{{ form_contato.email.label_tag }}{{ form_contato.email }}{{ form_contato.email.errors }}</div>
