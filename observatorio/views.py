@@ -283,10 +283,15 @@ def cadastrar(request):
     if request.user.is_authenticated:
         return redirect('inicio')
     form = CadastroForm(request.POST or None)
+    ativo = seguranca.turnstile_ativo()
     if request.method == 'POST' and form.is_valid():
-        login(request, form.save())
-        return redirect('inicio')
-    return render(request, 'observatorio/cadastrar.html', {'form': form})
+        if ativo and not seguranca.turnstile_valido(request):
+            form.add_error(None, 'Não conseguimos confirmar que você não é um robô. Atualize a página e tente de novo.')
+        else:
+            login(request, form.save())
+            return redirect('inicio')
+    return render(request, 'observatorio/cadastrar.html', {'form': form, 'turnstile_chave': settings.TURNSTILE_CHAVE_SITE if ativo else ''},
+                  status=422 if request.method == 'POST' else 200)
 
 
 SAL_EMAIL = 'troca-email'

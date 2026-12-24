@@ -4,3 +4,5 @@
 {% block intro %}Crie sua conta para conversar com a {{ produto.assistente }}, receber o boletim de conjuntura com os seus bairros e cuidar do seu perfil.{% endblock %}
 {% block botao %}Cadastrar{% endblock %}
 {% block links %}<p class="conta-ou"><span>já tem conta?</span></p><a href="{% url 'entrar' %}" class="conta-secundario">Entrar</a>{% endblock %}
+{% block extra %}{% if turnstile_chave %}<div class="cf-turnstile" data-sitekey="{{ turnstile_chave }}" data-language="pt-br" style="margin:.9rem 0"></div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}{% endblock %}
