@@ -152,7 +152,7 @@
 .entrar { padding: 1.5rem; }
 .conta { width: min(980px, 100%); display: grid; grid-template-columns: 1fr 1.05fr; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px #00104a66; background: #fff; }
 .conta-lado { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 1.6rem; padding: 2.2rem; color: #fff; background: linear-gradient(160deg, #001670 0%, #0027a2 55%, #2c5bc2 100%); overflow: hidden; }
-.conta-mapa { position: absolute; right: -45%; bottom: -12%; width: 130%; opacity: .9; pointer-events: none; }
+.conta-mapa { position: absolute; right: -38%; top: 16%; width: 125%; opacity: .9; pointer-events: none; }
 .conta-mapa svg { width: 100%; height: auto; }
 .conta-lado > *:not(.conta-mapa) { position: relative; z-index: 1; }
 .conta-marca { display: flex; align-items: center; gap: .8rem; color: #fff; text-decoration: none; font: 800 1.35rem/1.05 Arial, sans-serif; letter-spacing: -.02em; }
