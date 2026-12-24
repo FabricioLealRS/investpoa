@@ -21,6 +21,9 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_O
 # Endereço público do site, usado no QR code do telão (vazio: usa o endereço da requisição).
 URL_PUBLICA = os.environ.get('INVESTPOA_URL_PUBLICA', '').strip()
 CONTATO_DESTINO = os.environ.get('INVESTPOA_CONTATO_DESTINO', '').strip() or 'contato@fundoamanha.com'  # recebe as mensagens do formulário de contato
+# Cloudflare Turnstile no formulário de contato (desafio invisível contra robôs). Sem as duas chaves, o desafio fica desligado.
+TURNSTILE_CHAVE_SITE = os.environ.get('INVESTPOA_TURNSTILE_CHAVE_SITE', '').strip()
+TURNSTILE_CHAVE_SECRETA = os.environ.get('INVESTPOA_TURNSTILE_CHAVE_SECRETA', '').strip()
 CONTATO_PRIVACIDADE = os.environ.get('INVESTPOA_CONTATO_PRIVACIDADE', '').strip()  # e-mail do encarregado/canal de privacidade
 GESTAO_URL = os.environ.get('INVESTPOA_GESTAO_URL', 'gestao/').strip('/') + '/'
 LOGIN_URL = '/' + GESTAO_URL + 'entrar'
@@ -173,7 +176,7 @@ SEGURANCA_CSP_BLOQUEAR = os.environ.get('INVESTPOA_CSP_BLOQUEAR', '0') == '1'
 SEGURANCA_CSP = os.environ.get('INVESTPOA_CSP', (
     "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; "
     "script-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; connect-src 'self' https:; "
-    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"))
+    "frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"))
 
 # Origens autorizadas a exibir o /telao dentro de outra página (iframe). Vazio = ninguém (padrão: bloqueio total).
 # Só aceita https://host[:porta]; qualquer outro formato é descartado, para o valor nunca virar cabeçalho malformado.

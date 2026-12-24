@@ -32,6 +32,7 @@ def inicio(request):
 def _inicio(request, *, form_contato=None, status=200):
     return render(request, 'observatorio/index.html', {
         'form_contato': form_contato if form_contato is not None else ContatoForm(prefix='contato'),
+        'turnstile_chave': settings.TURNSTILE_CHAVE_SITE if seguranca.turnstile_ativo() else '',
     }, status=status)
 
 
@@ -47,6 +48,9 @@ def contato(request):
         log.info('Contato descartado como robô (ip %s)', seguranca.ip_do_cliente(request))
         messages.success(request, 'Mensagem enviada! A equipe responde no e-mail que você informou.', extra_tags='contato')
         return redirect(reverse('inicio') + '#contato')
+    if seguranca.turnstile_ativo() and not seguranca.turnstile_valido(request):
+        form.add_error(None, 'Não conseguimos confirmar que você não é um robô. Atualize a página e tente de novo.')
+        return _inicio(request, form_contato=form, status=422)
     if not seguranca.permitir_formulario(request, 'contato', 5):
         form.add_error(None, 'Muitas mensagens em pouco tempo. Tente novamente em alguns minutos.')
         return _inicio(request, form_contato=form, status=429)

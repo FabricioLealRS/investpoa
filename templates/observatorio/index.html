@@ -234,6 +234,8 @@
           <div>{{ form_contato.email.label_tag }}{{ form_contato.email }}{{ form_contato.email.errors }}</div>
         </div>
         {{ form_contato.mensagem.label_tag }}{{ form_contato.mensagem }}{{ form_contato.mensagem.errors }}
+        {% if turnstile_chave %}<div class="cf-turnstile ct-turnstile" data-sitekey="{{ turnstile_chave }}" data-language="pt-br"></div>
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
         <div class="ct-rodape">
           <p class="nota">Usamos esses dados só para responder. <a href="{% url 'privacidade' %}">Política de privacidade</a></p>
           <button class="perfil-botao" type="submit">Enviar mensagem</button>

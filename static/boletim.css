@@ -226,6 +226,7 @@
 .ct-form .ct-duplo + label { margin-top: .9rem; }
 .ct-form textarea { min-height: 7.5rem; padding: .7rem .8rem; background: var(--superficie); }
 .ct-form input:focus, .ct-form textarea:focus, .nv-form input:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-color: var(--marca); }
+.ct-turnstile { margin-top: .9rem; }
 .ct-rodape { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
 .ct-rodape .nota { margin: 0; }
 .ct-rodape .perfil-botao { min-height: 44px; flex: none; }

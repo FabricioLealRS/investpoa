@@ -142,6 +142,25 @@ def uma_vez(marca, ttl=300):
     return _incr(_UMA_VEZ.format(marca=marca), ttl) == 1
 
 
+def turnstile_ativo():
+    return bool(settings.TURNSTILE_CHAVE_SITE and settings.TURNSTILE_CHAVE_SECRETA)
+
+
+def turnstile_valido(request):
+    """Confere com a Cloudflare o desafio resolvido no navegador. Se a Cloudflare não responder, deixa passar (as outras proteções continuam)."""
+    import requests
+    token = request.POST.get('cf-turnstile-response', '')
+    if not token:
+        return False
+    try:
+        r = requests.post('https://challenges.cloudflare.com/turnstile/v0/siteverify', timeout=5,
+                          data={'secret': settings.TURNSTILE_CHAVE_SECRETA, 'response': token, 'remoteip': ip_do_cliente(request) or ''})
+        return bool(r.json().get('success'))
+    except Exception as erro:
+        logging.getLogger(__name__).warning('Turnstile indisponível: %s', type(erro).__name__)
+        return True
+
+
 def permitir_formulario(request, finalidade, limite):
     """Limita formulários públicos que geram e-mail a uma janela de 10 minutos."""
     ip = ip_do_cliente(request)
