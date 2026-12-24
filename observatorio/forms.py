@@ -1,7 +1,10 @@
+import re
+import secrets
 import time
 
 from django import forms
 from django.core import signing
+from django.core.cache import caches
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
@@ -92,26 +95,36 @@ class PerfilForm(forms.Form):
         return d['email'] if d['email'] != (u.email or '').lower() else None
 
 
+# Sinais de spam em formulário de contato: links e convites para chamar em mensageiros.
+SPAM = re.compile(r'https?://|www\.|\bt\.me/|telegram|whats\s*app\s*me|crypto|bitcoin|casino|\bseo\b', re.I)
+
+
 class ContatoForm(forms.Form):
     nome = forms.CharField(label='Nome', max_length=120, widget=forms.TextInput(attrs={'autocomplete': 'name'}))
     email = forms.EmailField(label='Seu e-mail', max_length=254, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
     mensagem = forms.CharField(label='Mensagem', min_length=10, max_length=4000,
                                widget=forms.Textarea(attrs={'rows': 4}))
-    # Antirrobô: "site" é uma armadilha (pessoas não veem nem preenchem) e "carimbo" marca quando o formulário foi aberto.
-    site = forms.CharField(required=False, widget=forms.TextInput(attrs={'tabindex': '-1', 'autocomplete': 'off'}))
+    # Antirrobô: "website" é uma armadilha (pessoas não veem nem preenchem) e "carimbo" marca quando o formulário foi aberto.
+    website = forms.CharField(required=False, widget=forms.TextInput(attrs={'tabindex': '-1', 'autocomplete': 'off'}))
     carimbo = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.is_bound:
-            self.initial['carimbo'] = signing.dumps(int(time.time()), salt='contato-carimbo')
+            self.initial['carimbo'] = signing.dumps({'t': int(time.time()), 'n': secrets.token_hex(8)}, salt='contato-carimbo')
 
     def parece_robo(self):
         d = self.cleaned_data
-        if d.get('site'):
+        if d.get('website'):
             return True
         try:
-            aberto = signing.loads(d.get('carimbo') or '', salt='contato-carimbo', max_age=6 * 3600)
-        except signing.BadSignature:
+            carimbo = signing.loads(d.get('carimbo') or '', salt='contato-carimbo', max_age=6 * 3600)
+            aberto, nonce = carimbo['t'], carimbo['n']
+        except (signing.BadSignature, TypeError, KeyError):
             return True
-        return time.time() - aberto < 4
+        if time.time() - aberto < 4:
+            return True
+        # Cada carimbo vale para um único envio: reaproveitar o mesmo carimbo é coisa de robô.
+        if not caches['seguranca'].add(f'contato:carimbo:{nonce}', 1, 6 * 3600):
+            return True
+        return bool(SPAM.search(f"{d.get('nome', '')} {d.get('mensagem', '')}"))
